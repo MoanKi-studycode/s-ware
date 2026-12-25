@@ -19,7 +19,7 @@ const T = {
   sections: { app: 'Ứng dụng', bg: 'Tiến trình nền', windows: 'Tiến trình Windows' },
   sectionCount: (name, n) => `${name} (${n})`,
   col: {
-    name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Đọc/ghi',
+    name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Đọc/ghi', net: 'Mạng',
     user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
     about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm',
   },
@@ -28,6 +28,7 @@ const T = {
     gpu: 'Phần trăm card đồ họa trong vài giây gần nhất',
     score: 'Tổng điểm của các dấu hiệu. Từ 35 là đáng ngờ, từ 70 là nguy hiểm',
     mem: 'RAM riêng của chương trình, không tính phần dùng chung với chương trình khác',
+    net: 'Tốc độ mạng, cả gửi lẫn nhận. Windows không tách riêng hai chiều cho từng chương trình. Ô trống là không dùng mạng, hoặc Windows không cho xem',
     io: 'Tốc độ đọc và ghi của chương trình, gồm cả đĩa lẫn mạng',
     hnd: 'Số file, khóa và đối tượng Windows mà chương trình đang giữ',
     pub: 'Tên trong chữ ký số của file',
@@ -53,10 +54,12 @@ const T = {
     unsigned: ['Không có chữ ký được tin', () => 'Không ai bảo đảm nguồn gốc file này. Nhiều phần mềm nhỏ cũng không ký nên riêng điều này chưa nói lên gì.'],
     temp: ['Chạy từ thư mục tạm hoặc thư mục tải về', () => 'Phần mềm đã cài thường không nằm ở đây.'],
     replaced: ['Một chương trình khác được chạy thay', (d) => `Mỗi lần mở chương trình này, Windows sẽ chạy: ${d}. Công cụ thay Task Manager cũng làm vậy, nên hãy nhớ lại xem bạn có tự cài không.`],
+    relay: ['Truyền dữ liệu đều đặn mà không có cửa sổ', (d) => `Dùng mạng liên tục hơn ${d} phút. Ứng dụng đồng bộ file cũng làm vậy, nhưng phần mềm lén bán đường mạng của bạn cũng thế.`],
     busy: ['Dùng nhiều CPU hoặc GPU kéo dài', (d) => `Chạy nặng hơn ${d} phút mà không có cửa sổ nào. Trình đào coin thường như vậy.`],
     dodge: ['Ngừng chạy nặng mỗi khi mở Task Manager', (d) => `Đã thấy ${d} lần liên tiếp. Trình đào coin hay làm vậy để không bị phát hiện.`],
     com: ['Thư viện không có chữ ký được đăng ký cho riêng bạn', (d) => `Ứng dụng khác có thể nạp file này: ${d}`],
     sideload: ['Nạp một thư viện không có chữ ký', (d) => `Ứng dụng này có chữ ký nhưng đã nạp file không rõ nguồn gốc nằm cùng thư mục: ${d}. Nhiều ứng dụng nhỏ quên ký thư viện của mình, nhưng kẻ xấu cũng hay đặt thư viện giả cạnh ứng dụng thật.`],
+    proxy: ['Phần mềm bán đường mạng của bạn', (d) => `${d} trả tiền để người lạ truy cập Internet qua mạng nhà bạn. Nếu họ làm việc xấu, địa chỉ mạng của bạn bị ghi lại. Kẻ xấu hay lén cài phần mềm này. Nếu bạn tự cài và hiểu rủi ro thì bấm tin cậy.`],
     fetch: ['Tự chạy lệnh tải mã từ mạng hoặc che nội dung lệnh', (d) => `Lệnh: ${d}`],
     weakened: ['Lớp bảo vệ của máy bị nới lỏng', (d) => `Thấy: ${d}. Nếu bạn không tự đặt, có thể mã độc đã làm để khỏi bị phát hiện.`],
     hijack: ['Chương trình lạ được gắn vào chỗ của Windows', (d) => `Windows sẽ tự chạy: ${d}`],
@@ -112,14 +115,14 @@ const T = {
   on: 'Bật', off: 'Tắt', yes: 'Có', no: 'Không',
   from: { user: 'Registry của bạn', machine: 'Registry của máy', machine32: 'Registry của máy (32 bit)', folder: 'Thư mục Startup của bạn', folderAll: 'Thư mục Startup chung', store: 'Gói ứng dụng Windows', wmi: 'Bộ kích hoạt WMI' },
   prio: { idle: 'Rất thấp', below: 'Dưới bình thường', normal: 'Bình thường', above: 'Trên bình thường', high: 'Cao', realtime: 'Thời gian thực' },
-  tcp: { listen: 'đang chờ kết nối tới', established: 'đang kết nối', syn: 'đang mở', closing: 'đang đóng', closed: 'đã đóng' },
+  tcp: { listen: 'đang chờ kết nối tới', established: 'đang kết nối', syn: 'đang mở', closing: 'đang đóng', closed: 'đã đóng', udp: 'UDP, đang mở cổng' },
   d: {
     use: 'Đang dùng', file: 'File', proc: 'Tiến trình', net: 'Kết nối mạng', path: 'Đường dẫn', cmd: 'Dòng lệnh', signer: 'Người ký', via: 'Cách chạy', pkg: 'Gói ứng dụng', where: 'Thư mục tác vụ', next: 'Lần chạy tới', result: 'Kết quả lần cuối', author: 'Người tạo tự khai', hidden: 'Bị ẩn', good: 'Thành công', also: 'Chạy thêm',
    
     sig: 'Chữ ký số', version: 'Phiên bản', company: 'Công ty tự khai', size: 'Kích thước', modified: 'Sửa lần cuối', parent: 'Được mở bởi',
     parentGone: 'Chương trình đã đóng', started: 'Bắt đầu lúc', count: 'Số tiến trình', window: 'Cửa sổ', ws: 'RAM cả dùng chung',
     commit: 'Bộ nhớ đã xin', read: 'Đọc', write: 'Ghi', prio: 'Mức ưu tiên', services: 'Dịch vụ bên trong', name: 'Tên dịch vụ', close: 'Đóng',
-    noPath: 'Windows không cho biết', noNet: 'Không có kết nối TCP nào.', more: (n) => `và ${n} kết nối khác`,
+    noPath: 'Windows không cho biết', noNet: 'Không có kết nối TCP hay cổng UDP nào.', more: (n) => `và ${n} kết nối khác`,
   },
   locked: 'Đây là phần lõi của Windows, dừng nó có thể làm máy tắt đột ngột. S-ware chỉ cho xem.',
   waiting: 'Hãy trả lời hộp xác nhận của S-ware.',
@@ -326,10 +329,10 @@ function programs(list) {
     // Mỗi svchost.exe chạy dịch vụ khác nhau nên để riêng, gộp lại thì không biết cái nào đang tốn máy.
     const key = low(own.name) === 'svchost.exe' ? own.id : `${own.name}|${own.path || ''}`.toLowerCase();
     let g = out.get(key);
-    if (!g) out.set(key, g = { key, items: [], gpu: 0, cpu: 0, mem: 0, io: 0, first: own });
+    if (!g) out.set(key, g = { key, items: [], gpu: 0, cpu: 0, mem: 0, io: 0, net: 0, first: own });
     if (own === r && r.at < g.first.at) g.first = own;
     g.items.push(r);
-    g.gpu = Math.min(g.gpu + (r.gpu || 0), 100); g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0);
+    g.gpu = Math.min(g.gpu + (r.gpu || 0), 100); g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0); g.net += r.net || 0;
   }
   for (const g of out.values()) {
     g.kind = g.items.some((r) => r.win) ? 'app' : ofWindows(g.first.cat) ? 'windows' : 'bg';
@@ -337,7 +340,7 @@ function programs(list) {
   }
   return [...out.values()];
 }
-const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, gpu: r.gpu || 0, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), name: titleOf(r), ...extra });
+const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, gpu: r.gpu || 0, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), net: r.net || 0, name: titleOf(r), ...extra });
 
 const KEEP = {
   all: () => true,
@@ -568,6 +571,7 @@ const grids = {
     { ...gpuCol },
     { ...memCol, sum: () => pct((100 * (info.machine?.memUsed || 0)) / (info.machine?.memTotal || 1)) },
     { k: 'io', w: 92, num: true, opt: 3, val: (l) => l.io, get: (l) => (l.io ? speed(l.io) : '0'), heat: (l) => step(l.io, 5e4, 1e6, 1e7, 1e8), sum: () => speed(sum((r) => (r.rd || 0) + (r.wr || 0))) },
+    { k: 'net', w: 88, num: true, opt: 3, val: (l) => l.net, get: (l) => (l.net ? bits(l.net) : ''), heat: (l) => step(l.net, 1e4, 1.25e5, 1.25e6, 1.25e7), sum: () => bits((info.now?.nets || []).reduce((t, n) => t + n[0] + n[1], 0)) },
   ], 'name'),
   details: new Grid('details', [
     { k: 'name', val: (l) => l.name }, { ...pidCol, opt: 9 }, { ...stateCol, opt: 6 }, textCol('user', 100, (l) => l.first.user || '', 7),
@@ -926,7 +930,7 @@ function aboutProc(l) {
   const add = (k) => l.items.reduce((t, x) => t + (x[k] || 0), 0);
   const win = l.items.find((x) => x.win)?.win;
   const use = [['CPU', pct(l.cpu)], [T.col.mem, bytes(l.mem)], [T.d.ws, bytes(add('ws'))], [T.d.commit, bytes(add('com'))],
-    [T.d.read, speed(add('rd'))], [T.d.write, speed(add('wr'))], [T.col.thr, n0.format(add('thr'))], [T.col.hnd, n0.format(add('hnd'))], [T.col.time, clock(add('time'))]];
+    [T.d.read, speed(add('rd'))], [T.d.write, speed(add('wr'))], [T.col.net, bits(add('net'))], [T.col.thr, n0.format(add('thr'))], [T.col.hnd, n0.format(add('hnd'))], [T.col.time, clock(add('time'))]];
   if (many) use.unshift([T.d.count, n0.format(l.items.length)]);
   const par = r.par && rows.get(r.par);
   const proc = [['PID', pidOf(r.id)], [T.col.state, stateOf(l.items) || T.running]];
@@ -945,7 +949,7 @@ function aboutProc(l) {
 }
 function connList(list) {
   if (!list.length) return T.d.noNet;
-  const most = 30, sorted = [...list].sort((a, b) => (a.state === 'listen') - (b.state === 'listen'));
+  const most = 30, sorted = [...list].sort((a, b) => !a.remote - !b.remote);
   const items = sorted.slice(0, most).map((c) => h('li', null, c.remote || c.local, ' ', h('span', null, T.tcp[c.state])));
   if (list.length > most) items.push(h('li', null, T.d.more(list.length - most)));
   return h('ul', { class: 'conns' }, ...items);

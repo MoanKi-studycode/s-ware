@@ -187,3 +187,24 @@ func TestIconPNG(t *testing.T) {
 		t.Fatal("nền phải trong suốt")
 	}
 }
+
+func TestParseTCPAndUDP(t *testing.T) {
+	four := make([]byte, 4+2*12)
+	four[0] = 9 // nhiều hơn số dòng thật có
+	copy(four[4:], []byte{127, 0, 0, 1})
+	binary.BigEndian.PutUint16(four[8:], 5353)
+	four[12] = 10
+	four[4+12+8] = 11 // của tiến trình khác
+	if got := parseUDP(four, false, 10, nil); len(got) != 1 || got[0] != (model.Conn{Local: "127.0.0.1:5353", State: "udp"}) {
+		t.Fatalf("%+v", got)
+	}
+	six := make([]byte, 4+28)
+	six[0], six[4+15], six[4+24] = 1, 1, 10
+	binary.BigEndian.PutUint16(six[4+20:], 500)
+	if got := parseUDP(six, true, 10, nil); len(got) != 1 || got[0].Local != "[::1]:500" {
+		t.Fatalf("%+v", got)
+	}
+	for n := range len(six) {
+		parseUDP(six[:n], true, 10, nil)
+	}
+}

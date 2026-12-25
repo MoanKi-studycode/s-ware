@@ -74,10 +74,12 @@ The table below holds the values used in the code. They will be tuned as more re
 | Not signed, or signed with a certificate Windows does not trust | 10 | |
 | Runs from a temporary or downloads folder | 15 | |
 | Runs in place of another program, but is signed or could not be checked | 20 | |
+| Unsigned program moving data steadily for over 10 minutes with no window | 20 | |
 | Unsigned program using a lot of CPU or GPU for over 5 minutes with no window | 25 | |
 | CPU or GPU use drops the moment Task Manager opens, twice in a row | 30 | |
 | Per-user COM registration points to an unsigned file | 30 | |
 | A signed app loads an unsigned DLL next to it, in a user folder | 30 | |
+| Software that resells your internet connection (proxyware), recognized by file name | 40 | |
 | Item that starts by itself downloads code or hides its command | 45 | |
 | Defender turned off, an overly broad exclusion, or security sites blocked in the hosts file | 50 | |
 | Unknown program attached to IFEO, Winlogon, AppInit_DLLs, or overriding Windows COM | 50 | |

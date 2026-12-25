@@ -115,10 +115,14 @@ func commandLine(h syscall.Handle) string {
 
 var tcpStates = []string{"", "closed", "listen", "syn", "syn", "established", "closing", "closing", "closing", "closing", "closing", "closing", "closing"}
 
+// connections liệt kê kết nối TCP rồi tới cổng UDP của một tiến trình.
 func connections(pid uint32) []model.Conn {
-	out := []model.Conn{}
+	const tcpByProcess, udpByProcess = 5, 1
+	return table(procUDPTable, udpByProcess, parseUDP, pid, table(procTCPTable, tcpByProcess, parseTCP, pid, []model.Conn{}))
+}
+
+func table(call *syscall.LazyProc, class uintptr, parse func([]byte, bool, uint32, []model.Conn) []model.Conn, pid uint32, out []model.Conn) []model.Conn {
 	for _, v6 := range []bool{false, true} {
-		const allByProcess = 5
 		family := uintptr(2)
 		if v6 {
 			family = 23
@@ -126,9 +130,9 @@ func connections(pid uint32) []model.Conn {
 		n := uint32(64 << 10)
 		for range 4 {
 			buf := make([]byte, n)
-			r, _, _ := procTCPTable.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)), 0, family, allByProcess, 0)
+			r, _, _ := call.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)), 0, family, class, 0)
 			if r == 0 {
-				out = parseTCP(buf, v6, pid, out)
+				out = parse(buf, v6, pid, out)
 				break
 			}
 			if syscall.Errno(r) != syscall.ERROR_INSUFFICIENT_BUFFER {
@@ -136,6 +140,30 @@ func connections(pid uint32) []model.Conn {
 			}
 			n += 16 << 10
 		}
+	}
+	return out
+}
+
+// parseUDP đọc MIB_UDPTABLE_OWNER_PID, hoặc bản IPv6 của nó. UDP không có khái niệm kết nối nên Windows
+// chỉ biết cổng đang mở, không biết đang nói chuyện với ai.
+func parseUDP(b []byte, v6 bool, pid uint32, out []model.Conn) []model.Conn {
+	if len(b) < 4 {
+		return out
+	}
+	size, offPort := 12, 4
+	if v6 {
+		size, offPort = 28, 20
+	}
+	count := int(binary.LittleEndian.Uint32(b))
+	for b = b[4:]; count > 0 && len(b) >= size; b, count = b[size:], count-1 {
+		if binary.LittleEndian.Uint32(b[size-4:]) != pid {
+			continue
+		}
+		ip := netip.AddrFrom4([4]byte(b))
+		if v6 {
+			ip = netip.AddrFrom16([16]byte(b))
+		}
+		out = append(out, model.Conn{Local: netip.AddrPortFrom(ip, binary.BigEndian.Uint16(b[offPort:])).String(), State: "udp"})
 	}
 	return out
 }

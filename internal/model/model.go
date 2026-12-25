@@ -56,6 +56,7 @@ type Proc struct {
 	Commit    uint64        // bộ nhớ đã xin, gồm cả phần nằm trong file trang
 	Read      uint64        // tổng byte đã đọc: đĩa, mạng và đường ống
 	Written   uint64
+	Net       uint64 // tổng byte gửi và nhận qua mạng; 0 khi Windows không cho biết
 	Threads   uint32
 	Handles   uint32
 	Suspended bool
@@ -157,10 +158,10 @@ type Sample struct {
 	NonPaged    uint64
 }
 
-// Conn là một kết nối TCP.
+// Conn là một kết nối TCP, hoặc một cổng UDP đang mở.
 type Conn struct {
 	Local  string `json:"local"`
-	Remote string `json:"remote,omitempty"` // trống khi đang chờ người khác gọi tới
+	Remote string `json:"remote,omitempty"` // trống khi đang chờ người khác gọi tới, và luôn trống với UDP
 	State  string `json:"state"`
 }
 
@@ -345,7 +346,8 @@ type Row struct {
 	Commit    uint64  `json:"com"`
 	Read      uint64  `json:"rd,omitempty"` // byte mỗi giây
 	Write     uint64  `json:"wr,omitempty"`
-	CPUTime   int64   `json:"time"` // giây
+	Net       uint64  `json:"net,omitempty"` // byte mỗi giây, cả gửi lẫn nhận
+	CPUTime   int64   `json:"time"`          // giây
 	Threads   uint32  `json:"thr"`
 	Handles   uint32  `json:"hnd"`
 	Suspended bool    `json:"susp,omitempty"`

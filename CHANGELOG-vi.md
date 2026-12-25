@@ -23,6 +23,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 - Tab An toàn: dịch vụ và tác vụ bị giấu, lệnh bị lừa dán vào hộp Run, chương trình gắn vào IFEO, Winlogon, AppInit_DLLs và COM, lớp bảo vệ bị nới lỏng. Chỗ nào chưa kiểm tra được thì nói rõ.
 - Nhận ra trình đào coin chạy lâu bằng CPU hoặc GPU, kể cả loại ngừng khi mở Task Manager.
 - Nhận ra DLL không ký đặt cạnh ứng dụng có ký, tiến trình bị thay ruột, và driver nằm trong danh sách chặn của Microsoft.
+- Tốc độ mạng của từng tiến trình, cổng UDP đang mở, và cảnh báo phần mềm bán đường mạng của bạn.
 - Cột GPU theo từng tiến trình.
 - Dừng, tạm dừng và chạy tiếp chương trình, có hộp xác nhận của Windows. Phần lõi của Windows chỉ xem.
 - Giao diện tiếng Việt, nền sáng và nền tối, chạy qua máy chủ nội bộ chỉ nghe `127.0.0.1`.

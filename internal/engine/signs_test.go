@@ -84,6 +84,7 @@ func TestFileSigns(t *testing.T) {
 		{`C:\x\hoadon.pdf.exe`, sig(model.SigValid, false), "trick"},
 		{"C:\\x\\anh\u202egpj.exe", nil, "trick"},
 		{`C:\Users\a\Downloads\setup.exe`, sig(model.SigValid, false), "temp"},
+		{`C:\Program Files (x86)\EarnApp\EarnApp.exe`, sig(model.SigValid, false), "proxy"},
 		// Dễ báo nhầm
 		{`C:\Windows\System32\svchost.exe`, sig(model.SigValid, true), ""},
 		{`C:\Windows\System32\svchost.exe`, nil, ""},
@@ -361,5 +362,35 @@ func TestDrivers(t *testing.T) {
 		if FindingRisk(&f, nil); f.Risk != nil {
 			t.Errorf("báo nhầm %+v", f.Risk)
 		}
+	}
+}
+
+func TestSteadyTraffic(t *testing.T) {
+	var sent uint64
+	feed := func(m *machine, p model.Proc, times int, perSecond uint64) string {
+		for range times {
+			sent += 2 * perSecond
+			p.Net = sent
+			m.step(1, run{p, 1})
+		}
+		return m.risk(p.ID.PID)
+	}
+	loose := named(50, `C:\x\agent.exe`, sig(model.SigNone, false))
+	m := newMachine()
+	if got := feed(m, loose, 8*minute, 50<<10); got != "unsigned" {
+		t.Fatalf("tải vài phút là chuyện thường: %q", got)
+	}
+	if got := feed(m, loose, 4*minute, 50<<10); got != "unsigned relay" || m.st.Rows[0].Net != 50<<10 || m.st.Rows[0].Risk.Level != "" {
+		t.Fatalf("được %q, %d byte mỗi giây, %+v", got, m.st.Rows[0].Net, m.st.Rows[0].Risk)
+	}
+	seen := loose
+	seen.Window = "Đang tải phim"
+	for name, p := range map[string]model.Proc{"đồng bộ có ký": named(51, `C:\x\sync.exe`, sig(model.SigValid, false)), "có cửa sổ": seen} {
+		if got := feed(newMachine(), p, 15*minute, 50<<10); strings.Contains(got, "relay") {
+			t.Errorf("%s: báo nhầm %q", name, got)
+		}
+	}
+	if got := feed(newMachine(), loose, 15*minute, 2<<10); strings.Contains(got, "relay") {
+		t.Errorf("lưu lượng nhỏ: báo nhầm %q", got)
 	}
 }

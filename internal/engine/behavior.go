@@ -10,11 +10,13 @@ import (
 )
 
 const (
-	busyCPU  = 15.0            // phần trăm của cả máy
-	busyGPU  = 50.0            // phần trăm của card đồ họa
-	busyFor  = 5 * time.Minute // tổng thời gian bận trước khi coi là kéo dài
-	dodgeFor = 20 * time.Second
-	dodges   = 2 // một lần có thể chỉ là trùng hợp với lúc công việc vừa xong
+	busyCPU   = 15.0            // phần trăm của cả máy
+	busyGPU   = 50.0            // phần trăm của card đồ họa
+	busyFor   = 5 * time.Minute // tổng thời gian bận trước khi coi là kéo dài
+	dodgeFor  = 20 * time.Second
+	relayRate = 20 << 10         // byte mỗi giây
+	relayFor  = 10 * time.Minute // lâu hơn hẳn một lần tải bản cập nhật thông thường
+	dodges    = 2                // một lần có thể chỉ là trùng hợp với lúc công việc vừa xong
 )
 
 // watchers là các công cụ mà trình đào coin hay né.
@@ -81,13 +83,12 @@ func (e *Engine) after(at time.Time, now map[string]load) {
 }
 
 // worn cộng dồn thời gian bận. Nghỉ thì trừ dần thay vì về 0 ngay, để loại chạy ngắt quãng không thoát.
-func (t *track) worn(l load, dt time.Duration) {
+func worn(sum time.Duration, active bool, dt, most time.Duration) time.Duration {
 	dt = min(dt, 10*time.Second) // máy vừa ngủ dậy thì khoảng này không có nghĩa
-	if l.heavy() {
-		t.busy = min(t.busy+dt, 2*busyFor)
-	} else {
-		t.busy = max(t.busy-2*dt, 0)
+	if active {
+		return min(sum+dt, most)
 	}
+	return max(sum-2*dt, 0)
 }
 
 // shown cho biết người dùng có đang thấy chương trình này không: chính nó hoặc chương trình đã mở nó có
@@ -116,6 +117,9 @@ func (e *Engine) risk(p *model.Proc, t *track) *model.Risk {
 	loose := p.File != nil && (p.File.Sig.State == model.SigNone || p.File.Sig.State == model.SigUntrusted || p.File.Sig.State == model.SigBroken)
 	if loose && !t.exempt && t.busy >= busyFor {
 		signs = append(signs, sign("busy", fmt.Sprintf("%d", int(busyFor/time.Minute))))
+	}
+	if loose && !t.exempt && t.relay >= relayFor {
+		signs = append(signs, sign("relay", fmt.Sprintf("%d", int(relayFor/time.Minute))))
 	}
 	if h := e.habits[t.path]; h != nil && h.drops >= dodges && !t.exempt && t.path != "" {
 		signs = append(signs, sign("dodge", fmt.Sprintf("%d", h.drops)))

@@ -24,6 +24,9 @@ type track struct {
 	read    uint64
 	written uint64
 	rd, wr  float64
+	sent    uint64  // tổng byte qua mạng ở lần chụp trước
+	net     float64 // byte mỗi giây
+	relay   time.Duration
 	name    string
 	path    string
 	seen    uint64
@@ -105,7 +108,7 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 		}
 		switch {
 		case t == nil:
-			t = &track{name: Clean(p.Name), path: Clean(p.Path), read: p.Read, written: p.Written}
+			t = &track{name: Clean(p.Name), path: Clean(p.Path), read: p.Read, written: p.Written, sent: p.Net}
 			e.procs[p.ID] = t
 			// Tiến trình sinh ra giữa hai lần chụp: toàn bộ CPU của nó thuộc khoảng này.
 			if valid {
@@ -115,8 +118,9 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 			t.cpu += weight * (percent(p.CPUTime-t.cpuTime, total) - t.cpu)
 			t.rd += weight * (rate(p.Read, t.read, seconds) - t.rd)
 			t.wr += weight * (rate(p.Written, t.written, seconds) - t.wr)
+			t.net += weight * (rate(p.Net, t.sent, seconds) - t.net)
 		}
-		t.cpuTime, t.read, t.written = p.CPUTime, p.Read, p.Written
+		t.cpuTime, t.read, t.written, t.sent = p.CPUTime, p.Read, p.Written, p.Net
 		t.seen, t.gpu = e.turn, p.GPU
 		t.exempt = p.Locked || genuine(p.System, p.File) || shown(p, find)
 		if valid {
@@ -124,7 +128,8 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 				l := loads[t.path]
 				loads[t.path] = load{l.cpu + percent(spent, total), l.gpu + p.GPU}
 			}
-			t.worn(load{t.cpu, t.gpu}, s.At.Sub(e.at))
+			t.busy = worn(t.busy, load{t.cpu, t.gpu}.heavy(), s.At.Sub(e.at), 2*busyFor)
+			t.relay = worn(t.relay, t.net >= relayRate, s.At.Sub(e.at), 2*relayFor)
 		}
 		t.risk = e.risk(p, t)
 
@@ -133,7 +138,7 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 			System: p.System, Locked: p.Locked,
 			// Bỏ dao động nhỏ để khỏi gửi lại cả bảng mỗi nhịp.
 			CPU: round1(t.cpu), GPU: round1(p.GPU), Risk: t.risk, Mem: p.Mem &^ 0xffff, Working: p.Working &^ 0xffff, Commit: p.Commit &^ 0xffff,
-			Read: uint64(t.rd) &^ 0x3ff, Write: uint64(t.wr) &^ 0x3ff,
+			Read: uint64(t.rd) &^ 0x3ff, Write: uint64(t.wr) &^ 0x3ff, Net: uint64(t.net) &^ 0x3ff,
 			CPUTime: int64(p.CPUTime / time.Second), Threads: p.Threads, Handles: p.Handles,
 			Suspended: p.Suspended, Hung: p.Hung, User: Clean(p.User), Arch: p.Arch, Elevated: p.Elevated,
 			Window: Clean(p.Window), Services: Clean(p.Services), Category: ofProc(p),
