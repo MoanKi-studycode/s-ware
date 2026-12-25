@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 
 	"github.com/MoanKi-studycode/s-ware/assets"
+	"github.com/MoanKi-studycode/s-ware/internal/lang"
+	"github.com/MoanKi-studycode/s-ware/internal/server"
 	"github.com/MoanKi-studycode/s-ware/internal/win"
 )
 
@@ -23,15 +26,16 @@ func main() {
 		err = run(o)
 	}
 	if err != nil {
-		win.Alert("S-ware phải dừng.\n\n" + err.Error())
+		win.Alert(lang.Now().Stopped + "\n\n" + err.Error())
 		os.Exit(1)
 	}
 }
 
 func run(o options) error {
+	server.SavedLanguage(win.DataDir())
 	if !win.First() {
 		if !win.ShowOther() {
-			return fmt.Errorf("Một bản S-ware khác đang chạy nhưng không trả lời. Hãy đóng nó trong Task Manager rồi mở lại.")
+			return errors.New(lang.Now().OtherStuck)
 		}
 		return nil
 	}
@@ -45,7 +49,7 @@ func run(o options) error {
 		err := serve(ctx, s)
 		if err != nil && ctx.Err() == nil {
 			// Vòng thông điệp của khay đang giữ luồng chính, nên báo lỗi và thoát ngay tại đây.
-			win.Alert("S-ware phải dừng.\n\n" + err.Error())
+			win.Alert(lang.Now().Stopped + "\n\n" + err.Error())
 			os.Exit(1)
 		}
 		done <- nil

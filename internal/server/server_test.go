@@ -112,7 +112,7 @@ func start(t *testing.T) *fixture {
 	f := &fixture{t: t, src: &fakeSource{}, answer: true}
 	s, err := New(Options{
 		Source:  f.src,
-		Web:     fstest.MapFS{"index.html": {Data: []byte("<!doctype html>trang")}},
+		Web:     fstest.MapFS{"index.html": {Data: []byte("<!doctype html><html lang=\"vi\"><script src=\"vi.js\"></script>trang")}},
 		Confirm: func(_, text string) bool { f.asked = append(f.asked, text); return f.answer },
 	})
 	if err != nil {

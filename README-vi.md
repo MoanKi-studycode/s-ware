@@ -9,7 +9,7 @@ S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy nhữ
 
 ## Hiện đã có
 
-Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy đang chạy.
+Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy đang chạy. Mặc định là tiếng Việt, đổi sang tiếng Anh bằng nút **English** ở góc dưới bên trái.
 
 | Tab | Cho biết |
 |---|---|

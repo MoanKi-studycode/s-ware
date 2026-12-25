@@ -1,0 +1,56 @@
+package lang
+
+var vi = Text{
+	Stopped:    "S-ware phải dừng.",
+	OtherStuck: "Một bản S-ware khác đang chạy nhưng không trả lời. Hãy đóng nó trong Task Manager rồi mở lại.",
+	NoBrowser:  "Không mở được trình duyệt.",
+	NoHistory:  "Không đọc được nhật ký thay đổi.",
+	NoTrust:    "Không đọc được danh sách tin cậy.",
+	UsedLink:   "Địa chỉ này đã dùng hoặc quá 1 phút.\nHãy mở lại S-ware từ biểu tượng cạnh đồng hồ.",
+	Open:       "Mở S-ware",
+	Quit:       "Thoát",
+
+	Stop:         "Dừng",
+	StopNote:     "Dữ liệu chưa lưu trong chương trình này sẽ mất.",
+	Suspend:      "Tạm dừng",
+	SuspendNote:  "Chương trình sẽ đứng yên cho tới khi bạn bấm Chạy tiếp.",
+	Resume:       "Chạy tiếp",
+	ResumeNote:   "Chương trình sẽ hoạt động trở lại.",
+	Program:      "%s chương trình",
+	Programs:     "%s %d chương trình",
+	MorePrograms: "và %d chương trình khác",
+	Processes:    "%d tiến trình",
+	NoPath:       "%s (không đọc được đường dẫn)",
+
+	Titles: map[string]string{
+		"startup on": "Bật khi đăng nhập", "startup off": "Tắt khi đăng nhập",
+		"task on": "Bật tác vụ", "task off": "Tắt tác vụ",
+		"run running": "Chạy dịch vụ", "run stopped": "Dừng dịch vụ",
+		"mode auto": "Đặt dịch vụ tự động chạy", "mode delayed": "Đặt dịch vụ tự động chạy trễ",
+		"mode manual": "Đặt dịch vụ chạy thủ công", "mode disabled": "Vô hiệu hóa dịch vụ",
+	},
+	Notes: map[string]string{
+		"startup on":    "Chương trình này sẽ tự chạy mỗi lần bạn đăng nhập.",
+		"startup off":   "Chương trình vẫn còn trên máy và vẫn mở được như thường.",
+		"task on":       "Tác vụ sẽ chạy theo lịch của nó.",
+		"task off":      "Tác vụ vẫn còn trên máy nhưng không tự chạy nữa.",
+		"run stopped":   "Dịch vụ có thể tự chạy lại ở lần khởi động sau, tùy kiểu khởi động.",
+		"mode disabled": "Không chương trình nào chạy được dịch vụ này nữa. Nếu nó đang chạy thì vẫn chạy tới khi bạn dừng nó hoặc khởi động lại máy.",
+	},
+	Security:   "CẢNH BÁO: phần này bảo vệ máy hoặc điều khiển phần cứng. Máy có thể mất lớp bảo vệ hoặc thiết bị ngừng hoạt động.",
+	Unknown:    "CẢNH BÁO: S-ware không xác nhận được ai làm ra chương trình này.",
+	Admin:      "Windows có thể hỏi thêm quyền quản trị.",
+	CanUndo:    "Bạn hoàn tác được trong tab Đã thay đổi.",
+	Dependents: "Các dịch vụ sau cần tới nó nên cũng sẽ dừng:",
+	MoreOthers: "và %d dịch vụ khác",
+
+	Undo:        "Hoàn tác",
+	UndoAsk:     "Hoàn tác: %s?",
+	PastStartup: "trả lại trạng thái khởi động trước đó",
+	StartType:   "kiểu khởi động %s",
+	StartTypes:  map[string]string{"auto": "Tự động", "delayed": "Tự động (trễ)", "manual": "Thủ công", "disabled": "Vô hiệu hóa"},
+	States:      map[string]string{"on": "bật", "off": "tắt", "running": "chạy lại", "stopped": "dừng"},
+
+	Trust:    "Tin cậy",
+	TrustAsk: "Tin cậy mục này?\n\n%s\n\nS-ware sẽ không cảnh báo về nó nữa, trừ khi có bằng chứng nặng hoặc file bị thay đổi. Chỉ bấm Có nếu bạn biết chắc nó là gì.",
+}

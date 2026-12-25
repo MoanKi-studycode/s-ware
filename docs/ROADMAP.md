@@ -11,7 +11,7 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 - View services and startup items, including the DLLs inside `svchost.exe`, sorted into groups.
 - Check each file's signature, signature catalog and root certificate.
 - Local server that listens only on `127.0.0.1`, with sessions and caller checks.
-- Vietnamese interface, light and dark themes. Text is kept in its own table so English can be added later.
+- Vietnamese interface, light and dark themes.
 
 **Done when:** it runs on a real Windows 11 machine, and CPU and RAM have been measured against the [targets](DESIGN.md#performance-targets).
 

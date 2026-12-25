@@ -9,7 +9,7 @@ S-ware is a Windows app that shows you what is running on your PC, whether each 
 
 ## What works today
 
-The layout follows Task Manager and shows real numbers from the running machine. The interface is in Vietnamese for now.
+The layout follows Task Manager and shows real numbers from the running machine. The interface is in Vietnamese by default. Select **English** at the bottom left to switch.
 
 | Tab | Shows |
 |---|---|
@@ -94,7 +94,7 @@ The table below holds the values used in the code. They will be tuned as more re
 
 ## Running from source
 
-You need [Go](https://go.dev/dl/) 1.27 or later. The interface is in Vietnamese for now.
+You need [Go](https://go.dev/dl/) 1.27 or later. To switch the interface to English, select **English** at the bottom left.
 
 ```
 go run .

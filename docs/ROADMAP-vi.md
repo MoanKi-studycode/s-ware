@@ -11,7 +11,7 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 - Xem dịch vụ và mục khởi động, gồm cả DLL bên trong `svchost.exe`, có phân loại.
 - Kiểm tra chữ ký, danh mục chữ ký và chứng chỉ gốc của từng file.
 - Máy chủ nội bộ chỉ nghe `127.0.0.1`, có phiên và kiểm tra nguồn gọi.
-- Giao diện tiếng Việt, nền sáng và nền tối. Câu chữ để trong bảng riêng để thêm tiếng Anh sau.
+- Giao diện tiếng Việt, nền sáng và nền tối.
 
 **Hoàn thành khi:** chạy được trên Windows 11 thật, đã đo CPU và RAM so với [mục tiêu](DESIGN-vi.md#mục-tiêu-hiệu-năng).
 

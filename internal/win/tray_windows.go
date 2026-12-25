@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"syscall"
 	"unsafe"
+
+	"github.com/MoanKi-studycode/s-ware/internal/lang"
 )
 
 var (
@@ -216,8 +218,8 @@ func (t *Tray) menu() {
 		return
 	}
 	defer procDestroyMenu.Call(m)
-	procAppendMenu.Call(m, 0, menuOpen, uintptr(unsafe.Pointer(wide("Mở S-ware"))))
-	procAppendMenu.Call(m, 0, menuQuit, uintptr(unsafe.Pointer(wide("Thoát"))))
+	procAppendMenu.Call(m, 0, menuOpen, uintptr(unsafe.Pointer(wide(lang.Now().Open))))
+	procAppendMenu.Call(m, 0, menuQuit, uintptr(unsafe.Pointer(wide(lang.Now().Quit))))
 	procSetMenuDefaultItem.Call(m, menuOpen, 0)
 	var p point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&p)))
@@ -291,7 +293,7 @@ func OpenWindow(url string) error {
 	const showNormal = 1
 	r, _, e := procShellExecute.Call(0, uintptr(unsafe.Pointer(wide("open"))), uintptr(unsafe.Pointer(wide(url))), 0, 0, showNormal)
 	if r <= 32 {
-		return fmt.Errorf("không mở được trình duyệt: %w", e)
+		return fmt.Errorf("%s\n%w", lang.Now().NoBrowser, e)
 	}
 	return nil
 }

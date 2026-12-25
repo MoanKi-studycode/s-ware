@@ -22,12 +22,12 @@ Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ ki
 | Chỉ số | Chạy nền | Đang mở giao diện |
 |---|---|---|
 | Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 2% |
-| Đo được | 0,009% | 0,03% |
+| Đo được | 0,09% | 0,16% |
 | Mục tiêu RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
-| Đo được | 9,9 MB | 11,9 MB |
+| Đo được | 15,2 MB | 14,1 MB |
 | Chu kỳ lấy mẫu | 5 giây | 2 giây |
 
-Đo ngày 25/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình), mỗi trường hợp 30 giây, sau khi đã kiểm tra xong chữ ký. Lượt kiểm tra chữ ký lúc mới mở tốn khoảng 2 giây CPU, chạy ở luồng ưu tiên thấp. Mã lúc đó chưa có phần chấm điểm, nên phải đo lại ở mỗi bản.
+Đo ngày 25/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình) với mã của v0.5.0, mỗi trường hợp 18 giây, ngay trong phút đầu sau khi mở nên còn tính cả việc soi tiến trình lần đầu. Lượt kiểm tra chữ ký lúc mới mở tốn khoảng 2 giây CPU, chạy ở luồng ưu tiên thấp. Phải đo lại ở mỗi bản.
 
 Lần chạy đầu tiên của một file `.exe` mới, RAM có thể lên khoảng 42 MB. Phần dư là vùng đệm 32 MB cho chế độ FIPS trong thư viện chuẩn của Go. S-ware không dùng tới vùng này, và từ lần chạy sau nó không chiếm RAM nữa.
 

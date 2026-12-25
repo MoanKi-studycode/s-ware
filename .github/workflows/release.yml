@@ -31,7 +31,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - name: Test
-        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/win ./scripts/dong-goi
+        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./internal/win ./scripts/dong-goi
       - name: Đóng gói
         shell: bash
         run: go run ./scripts/dong-goi -tag "$GITHUB_REF_NAME"

@@ -1,256 +1,21 @@
 'use strict';
 
-// Chạy trước khi trang vẽ, để người dùng nền tối không bị chớp trắng.
+// Máy chủ gắn sẵn lựa chọn đã lưu vào trang. Đọc trước khi trang vẽ, để người dùng nền tối không bị chớp trắng.
+const prefs = JSON.parse(document.documentElement.dataset.prefs || '{}');
 const store = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch { /* trình duyệt chặn thì thôi */ } },
+  get: (k) => prefs[k] ?? null,
+  async set(k, v) {
+    if (prefs[k] === v) return true;
+    prefs[k] = v;
+    try {
+      const res = await post('/api/prefs', { key: k, value: v });
+      if (!res.ok) toast(await why(res));
+      return res.ok;
+    } catch { return false; /* mất kết nối đã có thông báo riêng */ }
+  },
 };
 document.documentElement.dataset.theme =
   store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-
-// Mọi câu chữ nằm ở đây, để thêm tiếng Anh mà không phải sửa chỗ khác.
-const T = {
-  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', safety: 'An toàn', hardware: 'Phần cứng', history: 'Đã thay đổi' },
-  fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', toLight: 'Nền sáng',
-  search: 'Tìm tên, nhà phát hành, PID',
-  stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
-  enable: 'Bật', disable: 'Tắt', start: 'Chạy', halt: 'Dừng', mode: 'Kiểu khởi động', undo: 'Hoàn tác', trust: 'Tin cậy', untrust: 'Bỏ tin cậy', goItem: 'Đi tới mục này',
-  goProc: 'Đi tới tiến trình', goDetails: 'Đi tới Chi tiết', expand: 'Mở rộng', show: 'Xem',
-  sections: { app: 'Ứng dụng', bg: 'Tiến trình nền', windows: 'Tiến trình Windows' },
-  sectionCount: (name, n) => `${name} (${n})`,
-  col: {
-    name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Đọc/ghi', net: 'Mạng',
-    user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
-    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm', temp: 'Nhiệt độ', note: 'Chi tiết',
-  },
-  tip: {
-    cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
-    gpu: 'Phần trăm card đồ họa trong vài giây gần nhất',
-    score: 'Tổng điểm của các dấu hiệu. Từ 35 là đáng ngờ, từ 70 là nguy hiểm',
-    mem: 'RAM riêng của chương trình, không tính phần dùng chung với chương trình khác',
-    net: 'Tốc độ mạng, cả gửi lẫn nhận. Windows không tách riêng hai chiều cho từng chương trình. Ô trống là không dùng mạng, hoặc Windows không cho xem',
-    io: 'Tốc độ đọc và ghi của chương trình, gồm cả đĩa lẫn mạng',
-    hnd: 'Số file, khóa và đối tượng Windows mà chương trình đang giữ',
-    pub: 'Tên trong chữ ký số của file',
-  },
-  filters: {
-    procs: { all: 'Tất cả', risky: 'Có dấu hiệu lạ', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
-    details: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
-    services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', remote: 'Điều khiển từ xa', windows: 'Windows, tắt được', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
-    startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
-    hardware: { all: 'Tất cả', issue: 'Cần chú ý' },
-    safety: { all: 'Tất cả', danger: 'Nguy hiểm', warn: 'Đáng ngờ', trusted: 'Đã tin cậy' },
-    history: { all: 'Tất cả', open: 'Còn hoàn tác được' },
-    tasks: { all: 'Tất cả', other: 'Không phải của Windows', on: 'Đang bật', off: 'Đang tắt', hidden: 'Bị ẩn', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần' },
-  },
-  level: { danger: 'Nguy hiểm', warn: 'Đáng ngờ', '': 'Nhẹ' }, trusted: 'Đã tin cậy', signs: 'Dấu hiệu', points: (n) => `${n} điểm`, hard: 'bằng chứng nặng, bấm tin cậy không bỏ qua được',
-  riskOn: (names) => `S-ware thấy dấu hiệu lạ ở: ${names}.`,
-  kind: {
-    proc: 'Đang chạy', svc: 'Dịch vụ', startup: 'Mục khởi động', tasks: 'Tác vụ', ifeo: 'Chương trình bị chạy thay', winlogon: 'Lúc đăng nhập', appinit: 'Nạp vào mọi ứng dụng',
-    com: 'Đăng ký COM của bạn', path: 'Vùng loại trừ của Defender', extension: 'Vùng loại trừ của Defender', process: 'Vùng loại trừ của Defender', policy: 'Cài đặt của Defender',
-    hosts: 'File hosts', run: 'Lệnh bạn từng chạy', service: 'Dịch vụ bị giấu', task: 'Tác vụ bị giấu', driver: 'Driver',
-  },
-  // Mỗi dấu hiệu: tên, rồi giải thích cho người không rành máy tính.
-  sign: {
-    unsigned: ['Không có chữ ký được tin', () => 'Không ai bảo đảm nguồn gốc file này. Nhiều phần mềm nhỏ cũng không ký nên riêng điều này chưa nói lên gì.'],
-    temp: ['Chạy từ thư mục tạm hoặc thư mục tải về', () => 'Phần mềm đã cài thường không nằm ở đây.'],
-    replaced: ['Một chương trình khác được chạy thay', (d) => `Mỗi lần mở chương trình này, Windows sẽ chạy: ${d}. Công cụ thay Task Manager cũng làm vậy, nên hãy nhớ lại xem bạn có tự cài không.`],
-    relay: ['Truyền dữ liệu đều đặn mà không có cửa sổ', (d) => `Dùng mạng liên tục hơn ${d} phút. Ứng dụng đồng bộ file cũng làm vậy, nhưng phần mềm lén bán đường mạng của bạn cũng thế.`],
-    busy: ['Dùng nhiều CPU hoặc GPU kéo dài', (d) => `Chạy nặng hơn ${d} phút mà không có cửa sổ nào. Trình đào coin thường như vậy.`],
-    dodge: ['Ngừng chạy nặng mỗi khi mở Task Manager', (d) => `Đã thấy ${d} lần liên tiếp. Trình đào coin hay làm vậy để không bị phát hiện.`],
-    com: ['Thư viện không có chữ ký được đăng ký cho riêng bạn', (d) => `Ứng dụng khác có thể nạp file này: ${d}`],
-    sideload: ['Nạp một thư viện không có chữ ký', (d) => `Ứng dụng này có chữ ký nhưng đã nạp file không rõ nguồn gốc nằm cùng thư mục: ${d}. Nhiều ứng dụng nhỏ quên ký thư viện của mình, nhưng kẻ xấu cũng hay đặt thư viện giả cạnh ứng dụng thật.`],
-    proxy: ['Phần mềm bán đường mạng của bạn', (d) => `${d} trả tiền để người lạ truy cập Internet qua mạng nhà bạn. Nếu họ làm việc xấu, địa chỉ mạng của bạn bị ghi lại. Kẻ xấu hay lén cài phần mềm này. Nếu bạn tự cài và hiểu rủi ro thì bấm tin cậy.`],
-    fetch: ['Tự chạy lệnh tải mã từ mạng hoặc che nội dung lệnh', (d) => `Lệnh: ${d}`],
-    weakened: ['Lớp bảo vệ của máy bị nới lỏng', (d) => `Thấy: ${d}. Nếu bạn không tự đặt, có thể mã độc đã làm để khỏi bị phát hiện.`],
-    hijack: ['Chương trình lạ được gắn vào chỗ của Windows', (d) => `Windows sẽ tự chạy: ${d}`],
-    trick: ['Tên file đánh lừa mắt', (d) => `Tên thật là ${d}. File này là chương trình, không phải tài liệu hay hình ảnh.`],
-    driver: ['Driver có lỗ hổng, nằm trong danh sách chặn của Microsoft', (d) => `${d}\nMã độc hay lợi dụng driver này để chiếm quyền cao nhất và tắt phần mềm diệt virus. Nó có thể đi kèm phần mềm chỉnh quạt, đèn hoặc ép xung đời cũ. Hãy cập nhật phần mềm đó, hoặc gỡ nếu không dùng.`],
-    pasted: ['Lệnh tải mã từ mạng đã được dán vào hộp Run', (d) => `Lệnh: ${d}\nTrang web giả hay bảo bạn bấm Windows + R rồi dán một dòng để "xác minh không phải robot" hoặc "sửa lỗi". Dòng đó tải mã độc về máy. Nếu bạn vừa làm theo: ngắt mạng, quét máy bằng Microsoft Defender, rồi đổi mật khẩu quan trọng từ một máy khác.`],
-    concealed: ['Bị giấu khỏi các công cụ của Windows', (d) => `Có trong registry nhưng Windows không liệt kê: ${d}`],
-    broken: ['Chữ ký hỏng', () => 'File bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi.'],
-    swapped: ['Phần đang chạy không khớp với file trên đĩa', (d) => `Chương trình được mở từ ${d}, nhưng mã trong bộ nhớ là của thứ khác. Mã độc làm vậy để núp dưới tên một chương trình tử tế.`],
-    fake: ['Mang tên của Windows nhưng không phải của Microsoft', (d) => `File này đặt trùng tên một phần của Windows để trông vô hại: ${d}`],
-  },
-  blind: {
-    exclusions: 'vùng loại trừ của Defender (Windows chỉ cho quản trị viên xem)', tasks: 'một số tác vụ bị giấu (cần quyền quản trị)', services: 'danh sách dịch vụ', ifeo: 'danh sách chương trình bị chạy thay',
-    hosts: 'file hosts', startup: 'mục khởi động', events: 'nhật ký lỗi của Windows', drivers: 'danh sách driver bị Microsoft chặn (không đọc được trên máy này)', tasklist: 'tác vụ theo lịch',
-  },
-  hw: {
-    kind: { disk: 'Ổ đĩa', battery: 'Pin', ram: 'RAM', gpu: 'Card đồ họa', faults: 'Lỗi đã ghi lại' },
-    state: { good: 'Tốt', warn: 'Cần chú ý', bad: 'Có nguy cơ hỏng', unknown: 'Không rõ' },
-    disk: (name) => `Ổ ${name}`,
-    faults: { whea: 'Lỗi do CPU hoặc bo mạch báo', memory: 'Lỗi RAM', storage: 'Lỗi đọc ghi ổ đĩa', display: 'Card đồ họa bị treo' },
-    why: {
-      failing: 'Ổ này sắp hỏng hoặc không còn đáng tin. Hãy sao lưu dữ liệu quan trọng ngay, rồi thay ổ.', readonly: 'Ổ đã tự khóa, chỉ còn đọc được. Hãy sao lưu dữ liệu ngay, rồi thay ổ.',
-      spare: 'Ổ gần hết vùng nhớ dự phòng. Hãy sao lưu dữ liệu ngay, rồi thay ổ.', windows: 'Windows báo ổ này có vấn đề. Hãy sao lưu dữ liệu quan trọng.', errors: 'Ổ từng không đọc lại được dữ liệu đã ghi. Hãy sao lưu dữ liệu quan trọng.',
-      worn: 'Ổ đã dùng gần hết tuổi thọ mà nhà sản xuất tính. Nó có thể còn chạy lâu, nhưng nên có bản sao lưu.', hot: 'Đang quá nóng. Hãy kiểm tra quạt, bụi và chỗ thoát gió.',
-      tired: 'Pin đã chai, thời gian dùng ngắn hơn hẳn lúc mới.', dead: 'Pin chai nặng, máy có thể tắt đột ngột. Nên thay pin. Nếu pin phồng, hãy ngừng dùng.',
-      memory: 'Windows ghi lại lỗi RAM trong 30 ngày qua. Hãy chạy Windows Memory Diagnostic, và thử tháo lắp lại các thanh RAM.', whea: 'Phần cứng báo lỗi cho Windows trong 30 ngày qua. Nếu máy đang ép xung, hãy trả về mức gốc.',
-      storage: 'Windows không đọc được một số chỗ trên ổ đĩa. Hãy sao lưu dữ liệu, rồi kiểm tra ổ và dây cắm.', resets: 'Card đồ họa bị treo nhiều lần trong 30 ngày qua. Hãy cập nhật driver và kiểm tra nhiệt độ.', display: 'Windows phải khởi động lại card đồ họa nhiều lần. Hãy cập nhật driver và kiểm tra nhiệt độ.',
-    },
-    fine: { disk: 'Chưa thấy dấu hiệu hỏng. Vẫn nên có bản sao lưu, vì ổ có thể hỏng mà không báo trước.', battery: 'Pin còn giữ được phần lớn dung lượng.', ram: 'Windows chưa ghi lại lỗi RAM nào trong 30 ngày qua. Đây không phải là bài kiểm tra RAM đầy đủ.', gpu: 'Không thấy dấu hiệu bất thường.', faults: 'Không có lỗi nào trong 30 ngày qua.' },
-    unsure: 'Phần cứng này, hoặc Windows, không cho biết đủ số liệu để đánh giá.',
-    media: { ssd: 'SSD', hdd: 'Ổ cơ (HDD)' }, power: { charging: 'Đang sạc', plugged: 'Cắm điện, không sạc', using: 'Đang dùng pin' },
-    f: { kind: 'Loại', model: 'Mã sản phẩm', power: 'Nguồn điện', maker: 'Hãng', temp: 'Nhiệt độ', wear: 'Tuổi thọ đã dùng', spare: 'Vùng dự phòng còn', written: 'Đã ghi tổng cộng', read: 'Đã đọc tổng cộng', hours: 'Đã chạy', unsafe: 'Mất điện đột ngột', errors: 'Lỗi dữ liệu', full: 'Dung lượng khi đầy', design: 'Dung lượng lúc mới', cycles: 'Số lần sạc', charge: 'Đang còn',
-      speed: 'Tốc độ', rated: 'Tốc độ tối đa của thanh', slot: 'Khe cắm', memory: 'Bộ nhớ', driver: 'Phiên bản driver', date: 'Ngày của driver', fan: 'Quạt', count: 'Số lần trong 30 ngày', last: 'Lần gần nhất' },
-    hours: (h) => `${n0.format(h)} giờ`, times: (n) => `${n0.format(n)} lần`, rpm: (n) => `${n0.format(n)} vòng/phút`, mts: (n) => `${n0.format(n)} MT/s`, wh: (n) => `${n1.format(n / 1000)} Wh`, degrees: (n) => `${n0.format(n)} °C`, left: (n) => `còn ${pct(n)} so với lúc mới`, worn: (n) => `đã dùng ${pct(n)} tuổi thọ`,
-  },
-  blindNote: (list) => `Chưa kiểm tra được: ${list}.`,
-  clean: 'Chưa thấy dấu hiệu lạ nào. S-ware không thay thế phần mềm diệt virus, hãy để phần mềm đó tiếp tục chạy.',
-  safetyHint: { danger: 'Có nhiều hoặc có bằng chứng nặng. Nếu bạn không biết mục này, hãy dừng nó rồi quét máy bằng phần mềm diệt virus.', warn: 'Chưa chắc là xấu. Đọc các dấu hiệu bên dưới và nhớ lại xem bạn có tự cài hay tự đặt nó không.', '': 'Dấu hiệu nhẹ, chỉ để bạn biết.' },
-  cat: { pending: 'Đang kiểm tra', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', windows: 'Windows, tắt được', remote: 'Điều khiển từ xa', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
-  // Trả lời câu hỏi "tắt có sao không" cho từng nhóm.
-  hint: {
-    pending: 'S-ware đang kiểm tra chữ ký của file này.',
-    unknown: 'Không xác nhận được ai làm ra nó. Chưa chắc là xấu: nhiều phần mềm nhỏ không ký file. Nếu bạn không nhớ đã cài nó, hãy tìm hiểu trước khi để nó chạy tiếp.',
-    core: 'Windows cần phần này để chạy. S-ware chỉ cho xem.',
-    security: 'Phần này bảo vệ máy hoặc điều khiển phần cứng. Tắt đi có thể làm máy mất bảo vệ hoặc thiết bị ngừng hoạt động.',
-    windows: 'Của Windows. Tắt đi thì máy vẫn chạy, nhưng mất tính năng tương ứng.',
-    remote: 'Người khác có thể xem và điều khiển máy qua phần mềm này. Nếu bạn không tự cài, hoặc ai đó gọi điện nhờ bạn cài, hãy dừng rồi gỡ nó.',
-    background: 'Thường là trình cập nhật hoặc trình khởi chạy. Tắt được, ứng dụng chính vẫn dùng bình thường nhưng có thể không tự cập nhật.',
-    app: 'Ứng dụng có chữ ký hợp lệ. Tắt được, chỉ ảnh hưởng tới chính ứng dụng đó.',
-  },
-  via: (host) => `Chạy qua ${host}`,
-  inline: 'Lệnh viết thẳng, không có file nào để kiểm tra',
-  remoteOn: (names) => `Đang chạy phần mềm điều khiển từ xa: ${names}. Nếu bạn không tự cài, người khác có thể đang xem máy này.`,
-  remoteTag: 'Từ xa', hide: 'Ẩn', never: 'Chưa chạy lần nào',
-  taskState: { ready: 'Sẵn sàng', running: 'Đang chạy', queued: 'Đang chờ', disabled: 'Đang tắt' },
-  when: { logon: 'Đăng nhập', boot: 'Bật máy', time: 'Theo giờ', idle: 'Máy rảnh', event: 'Có sự kiện', session: 'Khóa hoặc mở máy', other: 'Khác' },
-  whenNone: 'Chương trình khác gọi',
-  sig: { none: 'Chưa ký', broken: 'Chữ ký hỏng', untrusted: 'Chữ ký không được tin', unknown: 'Không kiểm tra được' },
-  sigLong: {
-    none: 'Không có. Chưa ai bảo đảm nguồn gốc file này',
-    broken: 'Hỏng. File bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi',
-    untrusted: 'Có, nhưng Windows không tin chứng chỉ này',
-    unknown: 'Không kiểm tra được',
-  },
-  sigMicrosoft: 'Hợp lệ, đã đối chiếu với chứng chỉ gốc của Microsoft',
-  sigPackage: 'Hợp lệ. File khớp với bản kê đã ký của gói ứng dụng',
-  sigValid: 'Hợp lệ', sigFake: 'Hợp lệ, nhưng chứng chỉ mang tên Microsoft này không dẫn về gốc của Microsoft',
-  missing: 'File không còn', noFile: 'Không tìm được file', checking: 'Đang kiểm tra', kernel: 'Nhân Windows',
-  suspended: 'Đang tạm dừng', hung: 'Không phản hồi', running: 'Đang chạy',
-  svcHost: (s) => `Dịch vụ: ${s}`,
-  svc: { running: 'Đang chạy', stopped: 'Đã dừng', paused: 'Tạm dừng', pending: 'Đang chuyển' },
-  startType: { auto: 'Tự động', delayed: 'Tự động (trễ)', trigger: 'Khi cần', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
-  on: 'Bật', off: 'Tắt', yes: 'Có', no: 'Không',
-  from: { user: 'Registry của bạn', machine: 'Registry của máy', machine32: 'Registry của máy (32 bit)', folder: 'Thư mục Startup của bạn', folderAll: 'Thư mục Startup chung', store: 'Gói ứng dụng Windows', wmi: 'Bộ kích hoạt WMI' },
-  prio: { idle: 'Rất thấp', below: 'Dưới bình thường', normal: 'Bình thường', above: 'Trên bình thường', high: 'Cao', realtime: 'Thời gian thực' },
-  tcp: { listen: 'đang chờ kết nối tới', established: 'đang kết nối', syn: 'đang mở', closing: 'đang đóng', closed: 'đã đóng', udp: 'UDP, đang mở cổng' },
-  d: {
-    use: 'Đang dùng', file: 'File', proc: 'Tiến trình', net: 'Kết nối mạng', path: 'Đường dẫn', cmd: 'Dòng lệnh', signer: 'Người ký', via: 'Cách chạy', pkg: 'Gói ứng dụng', where: 'Thư mục tác vụ', next: 'Lần chạy tới', result: 'Kết quả lần cuối', author: 'Người tạo tự khai', hidden: 'Bị ẩn', good: 'Thành công', also: 'Chạy thêm',
-   
-    sig: 'Chữ ký số', version: 'Phiên bản', company: 'Công ty tự khai', size: 'Kích thước', modified: 'Sửa lần cuối', parent: 'Được mở bởi',
-    parentGone: 'Chương trình đã đóng', started: 'Bắt đầu lúc', count: 'Số tiến trình', window: 'Cửa sổ', ws: 'RAM cả dùng chung',
-    commit: 'Bộ nhớ đã xin', read: 'Đọc', write: 'Ghi', prio: 'Mức ưu tiên', services: 'Dịch vụ bên trong', name: 'Tên dịch vụ', close: 'Đóng',
-    noPath: 'Windows không cho biết', noNet: 'Không có kết nối TCP hay cổng UDP nào.', more: (n) => `và ${n} kết nối khác`,
-  },
-  locked: 'Đây là phần lõi của Windows, dừng nó có thể làm máy tắt đột ngột. S-ware chỉ cho xem.',
-  waiting: 'Hãy trả lời hộp xác nhận của S-ware.',
-  empty: { none: 'Không có mục nào khớp. Thử xóa ô tìm kiếm hoặc chọn Tất cả.', loading: 'Đang đọc từ Windows' },
-  perf: {
-    cpu: 'CPU', mem: 'RAM', cpuUse: 'Phần trăm sử dụng', memUse: 'RAM đang dùng', busy: 'Thời gian hoạt động', speed: 'Tốc độ truyền', netSpeed: 'Lưu lượng',
-    whole: 'Xem cả CPU', each: 'Xem từng luồng', core: (i) => `Luồng ${i}`, ago: (s) => `${s} giây trước`, now: 'Bây giờ', minute: '60 giây',
-    use: 'Sử dụng', procs: 'Tiến trình', threads: 'Luồng', handles: 'Handle', uptime: 'Máy đã bật', base: 'Tốc độ gốc', cores: 'Số nhân', logical: 'Số luồng CPU',
-    used: 'Đang dùng', free: 'Còn trống', commit: 'Đã cam kết', cached: 'Bộ nhớ đệm', paged: 'Vùng phân trang', nonPaged: 'Vùng cố định',
-    read: 'Đọc', write: 'Ghi', recv: 'Nhận', sent: 'Gửi', size: 'Dung lượng', link: 'Tốc độ kết nối', kind: 'Loại kết nối', wire: 'Dây mạng', wifi: 'Wi-Fi',
-  },
-  undone: 'Đã hoàn tác', canUndo: 'Còn hoàn tác được', undoneOne: (n) => `Đã hoàn tác: ${n}`, changedTo: 'Các bước', lockedItem: 'Đây là phần lõi của Windows nên S-ware chỉ cho xem.',
-  protectedItem: 'Windows bảo vệ dịch vụ này và từ chối mọi thay đổi, kể cả từ quản trị viên. S-ware chỉ cho xem.',
-  stillRuns: 'Dịch vụ đang chạy sẽ còn chạy tới khi bạn dừng nó hoặc khởi động lại máy.',
-  state: { on: 'Bật', off: 'Tắt', running: 'Đang chạy', stopped: 'Đã dừng', auto: 'Tự động', delayed: 'Tự động (trễ)', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
-  copied: 'Đã sao chép đường dẫn',
-  did: { trust: (n) => `Đã tin cậy ${n}`, untrust: (n) => `Đã bỏ tin cậy ${n}`, enable: (n) => `Đã bật ${n}`, disable: (n) => `Đã tắt ${n}`, start: (n) => `Đã chạy ${n}`, halt: (n) => `Đã dừng ${n}`, mode: (n) => `Đã đổi kiểu khởi động của ${n}`, stop: (n) => `Đã dừng ${n}`, suspend: (n) => `Đã tạm dừng ${n}`, resume: (n) => `${n} đã chạy tiếp` },
-  errors: {
-    gone: 'Mục này không còn nữa.',
-    locked: 'Đây là phần lõi của Windows nên S-ware không dừng.',
-    denied: 'Windows không cho phép. Chương trình này chạy bằng quyền cao hơn S-ware.',
-    busy: 'Đang có một hộp xác nhận khác. Hãy trả lời hộp đó trước.',
-    cancelled: 'Đã hủy, chưa có gì thay đổi.',
-    core: 'Đây là phần lõi của Windows nên S-ware chỉ cho xem.',
-    needed: 'Một phần lõi của Windows đang cần tới dịch vụ này nên S-ware không dừng nó.',
-    protected: 'Windows bảo vệ dịch vụ này và từ chối mọi thay đổi, kể cả từ quản trị viên.',
-    viewonly: 'Mục này do Windows hoặc người quản trị máy đặt, S-ware chỉ cho xem.',
-    same: 'Mục này đã ở trạng thái đó rồi.',
-    changed: 'Mục này đã bị đổi từ lúc đó nên S-ware dừng lại, chưa làm gì thêm. Hãy xem trạng thái hiện tại rồi thử lại.',
-    refused: 'Dịch vụ không nhận lệnh. Có thể nó không cho phép dừng, hoặc tự thoát ngay sau khi chạy.',
-    slow: 'Windows chưa làm xong. Hãy xem lại trạng thái sau vài giây.',
-    off: 'Dịch vụ đang bị vô hiệu hóa. Hãy đổi kiểu khởi động trước.',
-    nodelay: 'Windows không cho dịch vụ này khởi động trễ, vì nó phải chạy theo thứ tự với các dịch vụ khác. Chưa có gì thay đổi.',
-    declined: 'Bạn chưa cấp quyền quản trị nên chưa có gì thay đổi.',
-    partial: 'Chỉ làm được một phần. Phần đã làm nằm trong tab Đã thay đổi để bạn hoàn tác.',
-    history: 'Không ghi được vào ổ đĩa nên S-ware không thay đổi gì. Hãy kiểm tra ổ đĩa còn trống không.',
-    failed: 'Không làm được. Hãy thử lại sau vài giây.',
-  },
-  noSession: 'Cửa sổ này đã hết phiên. Hãy mở lại S-ware từ biểu tượng cạnh đồng hồ.',
-  lost: 'Mất kết nối với S-ware, đang thử lại. Số liệu bên dưới có thể đã cũ.',
-  ended: 'S-ware đã thoát. Hãy mở lại ứng dụng để xem tiếp.',
-};
-
-// Tên tiếng Việt của tiến trình Windows. Chỉ dùng khi file nằm trong thư mục được Windows bảo vệ,
-// nếu không thì file giả tên svchost.exe cũng được giới thiệu như hàng thật.
-const VN = {
-  'svchost.exe': 'Nơi chạy các dịch vụ của Windows',
-  'explorer.exe': 'Màn hình nền, thanh tác vụ và cửa sổ thư mục',
-  'dwm.exe': 'Vẽ các cửa sổ lên màn hình',
-  'csrss.exe': 'Phần lõi của phiên Windows',
-  'smss.exe': 'Khởi tạo phiên làm việc',
-  'wininit.exe': 'Khởi động các phần lõi của Windows',
-  'winlogon.exe': 'Đăng nhập và khóa máy',
-  'services.exe': 'Quản lý các dịch vụ',
-  'lsass.exe': 'Kiểm tra mật khẩu và quyền đăng nhập',
-  'lsaiso.exe': 'Giữ mật khẩu trong vùng cách ly',
-  'fontdrvhost.exe': 'Xử lý phông chữ',
-  'spoolsv.exe': 'Quản lý in ấn',
-  'taskmgr.exe': 'Task Manager',
-  'taskhostw.exe': 'Chạy các tác vụ nền của Windows',
-  'runtimebroker.exe': 'Kiểm soát quyền của ứng dụng Store',
-  'applicationframehost.exe': 'Khung cửa sổ của ứng dụng Store',
-  'sihost.exe': 'Thanh tác vụ và thông báo',
-  'ctfmon.exe': 'Bộ gõ và bàn phím',
-  'conhost.exe': 'Cửa sổ dòng lệnh',
-  'cmd.exe': 'Dòng lệnh Command Prompt',
-  'powershell.exe': 'Dòng lệnh PowerShell',
-  'searchhost.exe': 'Ô tìm kiếm của Windows',
-  'searchindexer.exe': 'Lập chỉ mục để tìm file nhanh',
-  'startmenuexperiencehost.exe': 'Menu Start',
-  'shellexperiencehost.exe': 'Giao diện thanh tác vụ và thông báo',
-  'textinputhost.exe': 'Bàn phím ảo và bảng biểu tượng cảm xúc',
-  'lockapp.exe': 'Màn hình khóa',
-  'systemsettings.exe': 'Cài đặt của Windows',
-  'audiodg.exe': 'Xử lý âm thanh',
-  'dllhost.exe': 'Chạy thành phần COM cho chương trình khác',
-  'rundll32.exe': 'Chạy chức năng nằm trong một file DLL',
-  'wmiprvse.exe': 'Cung cấp thông tin máy cho chương trình khác',
-  'smartscreen.exe': 'Kiểm tra file và trang web trước khi mở',
-  'tiworker.exe': 'Cài đặt bản cập nhật Windows',
-  'trustedinstaller.exe': 'Cài đặt và gỡ thành phần Windows',
-  'wudfhost.exe': 'Chạy driver ở mức người dùng',
-  'dashost.exe': 'Kết nối thiết bị không dây và mạng',
-  'shellhost.exe': 'Bảng cài đặt nhanh và thông báo',
-  'backgroundtaskhost.exe': 'Chạy tác vụ nền của ứng dụng Store',
-  'searchprotocolhost.exe': 'Đọc file để lập chỉ mục tìm kiếm',
-  'searchfilterhost.exe': 'Đọc nội dung file để lập chỉ mục tìm kiếm',
-  'securityhealthsystray.exe': 'Biểu tượng Bảo mật Windows',
-  'securityhealthservice.exe': 'Dịch vụ của Bảo mật Windows',
-  'useroobebroker.exe': 'Hỗ trợ thiết lập tài khoản Windows',
-  'wmiapsrv.exe': 'Cung cấp số liệu hiệu năng cho chương trình khác',
-  'vmcompute.exe': 'Quản lý máy ảo và vùng cách ly',
-  'ngciso.exe': 'Giữ khóa Windows Hello trong vùng cách ly',
-};
-
-// Tắt dịch vụ thì mất gì. Chỉ hiện khi dịch vụ đúng là của Windows, vì tên dịch vụ ai cũng đặt được.
-const LOSE = {
-  spooler: 'Không in được và không tạo được PDF bằng máy in ảo.', audiosrv: 'Máy không phát ra tiếng.', bthserv: 'Tai nghe, chuột và bàn phím Bluetooth ngừng hoạt động.',
-  wlansvc: 'Không dùng được Wi-Fi.', wuauserv: 'Windows ngừng nhận bản vá bảo mật.', bits: 'Bản cập nhật Windows và Store không tải được.',
-  wsearch: 'Tìm file trong menu Start và trong thư mục sẽ chậm hơn.', sysmain: 'Ứng dụng hay dùng có thể mở chậm hơn một chút.', themes: 'Mất giao diện và màu sắc của Windows.',
-  tabletinputservice: 'Không dùng được bàn phím ảo và bút viết.', stisvc: 'Không quét được tài liệu từ máy quét.', w32time: 'Đồng hồ có thể chạy lệch dần.',
-  lanmanserver: 'Máy khác không mở được thư mục và máy in bạn chia sẻ.', diagtrack: 'Windows ngừng gửi dữ liệu chẩn đoán về Microsoft.', termservice: 'Không kết nối được tới máy này bằng Remote Desktop.',
-  remoteregistry: 'Máy khác không sửa được registry của máy này. Đa số người dùng không cần nó.', wersvc: 'Windows ngừng gửi báo cáo khi chương trình bị lỗi.', mapsbroker: 'Bản đồ ngoại tuyến không tự cập nhật.',
-  wbiosrvc: 'Không đăng nhập được bằng vân tay hoặc khuôn mặt.', lfsvc: 'Ứng dụng không biết vị trí của máy.', xblauthmanager: 'Không đăng nhập được Xbox trong trò chơi.', xblgamesave: 'Trò chơi Xbox không đồng bộ được tiến độ.',
-  fax: 'Không gửi và nhận được fax.', iphlpsvc: 'Một số kết nối IPv6 và điểm phát sóng di động ngừng hoạt động.', icssvc: 'Không phát được Wi-Fi từ máy này.', vss: 'Không tạo được bản sao lưu và điểm khôi phục.',
-  usosvc: 'Windows không tự tìm bản cập nhật.', dps: 'Trình khắc phục sự cố của Windows không chạy được.', installservice: 'Microsoft Store không cài và cập nhật được ứng dụng.', wslservice: 'Không chạy được Linux trên Windows.',
-};
 
 const $ = (id) => document.getElementById(id);
 
@@ -279,14 +44,15 @@ const GLYPH = {
   details: 'M3 4h1M7 4h8M3 9h1M7 9h8M3 14h1M7 14h8',
   services: 'M9 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.5 1.5M12.5 12.5 14 14M14 4l-1.5 1.5M5.5 12.5 4 14',
   hardware: 'M5 5h8v8H5zM7 2v3M11 2v3M7 13v3M11 13v3M2 7h3M2 11h3M13 7h3M13 11h3',
+  lang: 'M9 2.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM2.5 9h13M9 2.5c-4 4-4 9 0 13M9 2.5c4 4 4 9 0 13',
   theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
   stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', safety: 'M9 2l6 2v5c0 3.5-2.5 5.800-6 7-3.500-1.200-6-3.500-6-7V4z', trust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM6 9l2 2 4-4', untrust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM7 7l4 4M11 7l-4 4', goItem: 'M3 9h11M10 5l4 4-4 4', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
 };
 const glyph = (name) => svg('svg', { class: 'glyph', viewBox: '0 0 18 18', 'aria-hidden': 'true' }, svg('path', { d: GLYPH[name] }));
 
-const n0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
-const n1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const when = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium' });
+const n0 = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 0 });
+const n1 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const when = new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short', timeStyle: 'medium' });
 const pct = (v) => `${v >= 10 || v === 0 ? n0.format(v) : n1.format(v)}%`;
 function bytes(v) {
   const units = ['KB', 'MB', 'GB', 'TB'];
@@ -303,7 +69,7 @@ function bits(v) {
 }
 const two = (v) => String(v).padStart(2, '0');
 const clock = (s) => `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
-const days = (s) => (s >= 86400 ? `${Math.floor(s / 86400)} ngày ${clock(s % 86400)}` : clock(s));
+const days = (s) => (s >= 86400 ? T.days(Math.floor(s / 86400), clock(s % 86400)) : clock(s));
 const low = (s) => (s || '').toLowerCase();
 const base = (path) => path.slice(path.lastIndexOf('\\') + 1);
 
@@ -321,7 +87,7 @@ const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', 
 const ofWindows = (cat) => cat === 'windows' || cat === 'core';
 const pidOf = (id) => id.slice(0, id.indexOf('-'));
 const titleOf = (r) => r.title || r.name;
-const aboutOf = (r) => (r.sys && VN[low(r.name)]) || '';
+const aboutOf = (r) => (r.sys && ABOUT[low(r.name)]) || '';
 function publisher(x, path) {
   if (!path) return [x.lock ? T.kernel : x.sig ? T.noFile : '', 'quiet'];
   if (!x.sig) return [T.checking, 'quiet'];
@@ -473,8 +239,8 @@ class Grid {
     const val = new Map(list.map((l) => [l, c.val(l)]));
     const by = (a, b) => {
       const x = val.get(a), y = val.get(b);
-      const d = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'vi');
-      return (this.down ? -d : d) || a.name.localeCompare(b.name, 'vi') || (a.key < b.key ? -1 : 1);
+      const d = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), LOCALE);
+      return (this.down ? -d : d) || a.name.localeCompare(b.name, LOCALE) || (a.key < b.key ? -1 : 1);
     };
     list.sort(by);
     // Đang rê chuột trên bảng thì giữ nguyên thứ tự, để dòng không chạy mất đúng lúc bấm.
@@ -1012,7 +778,7 @@ function aboutItem(l) {
     add('temp', x.temp, T.hw.degrees); add('wear', x.wear, pct); add('spare', x.spare, pct); add('written', x.written, bytes); add('read', x.read, bytes); add('hours', x.hours, T.hw.hours); add('unsafe', x.unsafe, T.hw.times);
     if (x.bus === 'nvme') add('errors', x.errors || 0, T.hw.times);
     add('charge', x.charge, pct); if (x.power) list.push([f.power, T.hw.power[x.power]]); add('full', x.full, T.hw.wh); add('design', x.design, T.hw.wh); add('cycles', x.cycles, T.hw.times);
-    add('speed', x.speed, T.hw.mts); add('rated', x.rated, T.hw.mts); add('driver', x.driver); add('date', x.date, (v) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(v))); add('fan', x.fan, T.hw.rpm);
+    add('speed', x.speed, T.hw.mts); add('rated', x.rated, T.hw.mts); add('driver', x.driver); add('date', x.date, (v) => new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short' }).format(new Date(v))); add('fan', x.fan, T.hw.rpm);
     if (x.kind === 'faults') { add('count', x.count || 0, T.hw.times); add('last', x.last, (v) => when.format(new Date(v))); }
     return [{ title: T.hw.kind[x.kind], list }];
   }
@@ -1050,7 +816,7 @@ function devices() {
   const p = info.now || {};
   return [
     { id: 'cpu', tone: 'cpu', name: T.perf.cpu, line: pct(p.cpu || 0), max: 100, val: (x) => [x.cpu] },
-    { id: 'mem', tone: 'mem', name: T.perf.mem, line: `${bytes(m.memUsed)} trên ${bytes(m.memTotal)}`, max: 100, val: (x) => [x.mem] },
+    { id: 'mem', tone: 'mem', name: T.perf.mem, line: T.ofTotal(bytes(m.memUsed), bytes(m.memTotal)), max: 100, val: (x) => [x.mem] },
     ...m.disks.map((d, i) => ({ id: `disk${i}`, tone: 'disk', name: T.hw.disk(d.name), line: `${pct(p.disks?.[i]?.[0] || 0)}, ${d.model}`, max: 100, val: (x) => [x.disks?.[i]?.[0]], disk: d, i })),
     ...m.nets.map((d, i) => ({ id: `net${i}`, tone: 'net', name: d.name, line: `↓ ${bits(p.nets?.[i]?.[0] || 0)}  ↑ ${bits(p.nets?.[i]?.[1] || 0)}`, max: 0, val: (x) => x.nets?.[i] || [], net: d, i })),
   ];
@@ -1148,7 +914,7 @@ function renderSheet(d) {
   for (const draw of sheet.draw) draw();
   const disk = d.disk && (p.disks?.[d.i] || [0, 0, 0]), net = d.net && (p.nets?.[d.i] || [0, 0]);
   const stats = d.id === 'cpu' ? [[T.perf.use, pct(p.cpu || 0)], [T.perf.procs, n0.format(m.procs)], [T.perf.threads, n0.format(m.threadCount)], [T.perf.handles, n0.format(m.handles)],
-    [T.perf.uptime, days(m.uptime)], [T.perf.base, `${(m.mhz / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} GHz`], [T.perf.cores, String(m.cores)], [T.perf.logical, String(m.threads)]]
+    [T.perf.uptime, days(m.uptime)], [T.perf.base, `${(m.mhz / 1000).toLocaleString(LOCALE, { maximumFractionDigits: 2 })} GHz`], [T.perf.cores, String(m.cores)], [T.perf.logical, String(m.threads)]]
     : d.id === 'mem' ? [[T.perf.used, bytes(m.memUsed)], [T.perf.free, bytes(m.memTotal - m.memUsed)], [T.perf.commit, `${bytes(m.commit)} / ${bytes(m.commitLimit)}`],
       [T.perf.cached, bytes(m.cached)], [T.perf.paged, bytes(m.paged)], [T.perf.nonPaged, bytes(m.nonPaged)]]
     : disk ? [[T.perf.busy, pct(disk[0])], [T.perf.read, speed(disk[1])], [T.perf.write, speed(disk[2])], [T.perf.size, bytes(d.disk.size)]]
@@ -1342,6 +1108,9 @@ function start() {
     store.set('theme', t);
     setTheme(t);
   });
+  $('lang').append(glyph('lang'), h('span', { lang: T.otherLang === 'English' ? 'en' : 'vi' }, T.otherLang));
+  $('lang').title = T.otherLang;
+  $('lang').addEventListener('click', async () => { if (await store.set('lang', T.otherLang === 'English' ? 'en' : 'vi')) location.reload(); });
   $('fold').append(glyph('fold'), h('span', null, 'S-ware'));
   $('fold').title = T.fold;
   setFold(store.get('fold') === '1');
