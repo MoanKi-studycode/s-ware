@@ -1,0 +1,56 @@
+package lang
+
+var en = Text{
+	Stopped:    "S-ware has to stop.",
+	OtherStuck: "Another copy of S-ware is running but does not respond. Close it in Task Manager, then open S-ware again.",
+	NoBrowser:  "Could not open the browser.",
+	NoHistory:  "Could not read the change history.",
+	NoTrust:    "Could not read the list of trusted items.",
+	UsedLink:   "This address was already used or is more than 1 minute old.\nOpen S-ware again from the icon next to the clock.",
+	Open:       "Open S-ware",
+	Quit:       "Exit",
+
+	Stop:         "Stop",
+	StopNote:     "Unsaved data in this program will be lost.",
+	Suspend:      "Suspend",
+	SuspendNote:  "The program will stay frozen until you select Resume.",
+	Resume:       "Resume",
+	ResumeNote:   "The program will continue running.",
+	Program:      "%s program",
+	Programs:     "%s %d programs",
+	MorePrograms: "and %d more",
+	Processes:    "%d processes",
+	NoPath:       "%s (path could not be read)",
+
+	Titles: map[string]string{
+		"startup on": "Turn on at sign-in", "startup off": "Turn off at sign-in",
+		"task on": "Turn on task", "task off": "Turn off task",
+		"run running": "Start service", "run stopped": "Stop service",
+		"mode auto": "Set service to start automatically", "mode delayed": "Set service to start automatically, delayed",
+		"mode manual": "Set service to start manually", "mode disabled": "Disable service",
+	},
+	Notes: map[string]string{
+		"startup on":    "This program will run every time you sign in.",
+		"startup off":   "The program stays on this computer and you can still open it as usual.",
+		"task on":       "The task will run on its schedule.",
+		"task off":      "The task stays on this computer but no longer runs by itself.",
+		"run stopped":   "The service may start again after a restart, depending on its startup type.",
+		"mode disabled": "No program will be able to start this service. If it is running, it keeps running until you stop it or restart the computer.",
+	},
+	Security:   "WARNING: this part protects the computer or controls hardware. The computer may lose protection, or a device may stop working.",
+	Unknown:    "WARNING: S-ware could not confirm who made this program.",
+	Admin:      "Windows may ask for administrator rights.",
+	CanUndo:    "You can undo this in the Changes tab.",
+	Dependents: "These services need it, so they will stop too:",
+	MoreOthers: "and %d more services",
+
+	Undo:        "Undo",
+	UndoAsk:     "Undo: %s?",
+	PastStartup: "back to its previous startup state",
+	StartType:   "startup type %s",
+	StartTypes:  map[string]string{"auto": "Automatic", "delayed": "Automatic (delayed)", "manual": "Manual", "disabled": "Disabled"},
+	States:      map[string]string{"on": "on", "off": "off", "running": "running again", "stopped": "stopped"},
+
+	Trust:    "Trust",
+	TrustAsk: "Trust this item?\n\n%s\n\nS-ware will stop warning about it, unless there is hard evidence or the file changes. Select Yes only if you are sure what it is.",
+}

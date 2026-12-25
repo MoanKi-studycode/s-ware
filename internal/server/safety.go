@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/http"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/MoanKi-studycode/s-ware/internal/engine"
+	"github.com/MoanKi-studycode/s-ware/internal/lang"
 	"github.com/MoanKi-studycode/s-ware/internal/model"
 )
 
@@ -197,8 +199,7 @@ func (s *Server) setTrust(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.On { // bỏ tin cậy chỉ làm S-ware cảnh báo trở lại nên không cần hỏi
 		http.NewResponseController(w).SetReadDeadline(time.Time{})
-		switch ok, busy := s.confirm("Tin cậy", "Tin cậy mục này?\n\n"+label+"\n\nS-ware sẽ không cảnh báo về nó nữa, trừ khi có bằng chứng nặng hoặc file bị thay đổi. "+
-			"Chỉ bấm Có nếu bạn biết chắc nó là gì."); {
+		switch ok, busy := s.confirm(lang.Now().Trust, fmt.Sprintf(lang.Now().TrustAsk, label)); {
 		case busy:
 			fail(w, http.StatusConflict, "busy")
 			return

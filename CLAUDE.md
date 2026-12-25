@@ -9,7 +9,7 @@ Cách chấm điểm và các lớp xác minh nằm trong `README-vi.md`. Đọc
 1. Nhận diện đúng ứng dụng Windows. Báo nhầm file hệ thống là lỗi nặng.
 2. Kẻ giả mạo phải qua được mọi lớp xác minh, không chỉ một lớp.
 3. Nhẹ máy: vòng lấy mẫu không được chờ đĩa hoặc mạng.
-4. Giao diện dễ nhìn, bằng tiếng Việt đời thường.
+4. Giao diện dễ nhìn, câu chữ đời thường. Mặc định tiếng Việt, có bản tiếng Anh.
 
 ## Lệnh
 
@@ -19,9 +19,10 @@ go run . --in-url                                      # bản thật, chỉ in 
 go run . --demo                                        # máy mô phỏng, có chương trình lạ; chỉ để thử giao diện
 go run . --demo --sach                                 # máy mô phỏng, không có chương trình lạ
 go run . --demo --in-url                               # chỉ in URL, không mở cửa sổ
-go test ./internal/engine ./internal/server ./internal/demo ./scripts/dong-goi   # test an toàn, chạy sau mỗi thay đổi
-go vet . ./internal/engine ./internal/server ./internal/demo ./scripts/dong-goi
+go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./scripts/dong-goi   # test an toàn, chạy sau mỗi thay đổi
+go vet . ./internal/engine ./internal/server ./internal/demo ./internal/lang ./scripts/dong-goi
 node --check web/app.js                                # nếu có Node
+node scripts/check-lang.mjs                            # hai bản ngôn ngữ của giao diện có khớp nhau không
 go run ./scripts/dong-goi                              # đóng gói: dist/S-ware.exe và SHA256SUMS.txt
 ```
 
@@ -84,11 +85,14 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/server/safety.go` | Tab An toàn và danh sách tin cậy |
+| `internal/server/prefs.go` | Lựa chọn của người dùng (ngôn ngữ, nền, cột đang xếp) |
 | `internal/server/history.go` | Nhật ký thay đổi trên đĩa, để hoàn tác |
+| `internal/lang` | Câu chữ của hộp xác nhận và khay hệ thống, mỗi thứ tiếng một file |
 | `internal/demo` | Máy mô phỏng |
 | `scripts/release-notes.sh` | Ghi chú phát hành, lấy từ `CHANGELOG.md` |
 | `scripts/dong-goi` | Đóng gói bản phát hành, tự tạo biểu tượng, thông tin phiên bản và manifest cho `.exe` |
 | `web` | HTML, CSS, JS thuần, không có bước build |
+| `web/vi.js`, `web/en.js` | Mọi câu chữ của giao diện |
 
 Luồng dữ liệu: `Source.Sample()` → `Engine.Feed()` → SSE `/api/stream` → `onState()` trong `web/app.js`. Lấy mẫu mỗi 2 giây khi giao diện mở, 5 giây khi chạy nền.
 
@@ -132,11 +136,12 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 - CSP chặn script và style viết thẳng trong HTML. Đặt chúng trong `app.js` và `style.css`.
 - Màu lấy từ biến CSS ở `:root` và `[data-theme=dark]`. Kiểm tra cả nền sáng và nền tối.
 - Không báo trạng thái chỉ bằng màu, luôn kèm chữ.
-- Tên tiếng Việt của tiến trình Windows nằm trong bảng `VN` của `app.js`.
+- Mọi câu chữ nằm trong `web/vi.js` và `web/en.js`, hoặc `internal/lang` nếu do Go hiện ra. Thêm câu nào thì thêm ở cả hai thứ tiếng. Tên dễ hiểu của tiến trình Windows nằm trong bảng `ABOUT`.
+- Lưu lựa chọn của người dùng bằng `store` trong `app.js`, không dùng `localStorage`: mỗi lần chạy S-ware dùng một cổng khác nên trình duyệt quên hết.
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 tới v0.4.0**, v0.5.0 đang làm. Đã có: chín tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: chín tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

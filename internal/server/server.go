@@ -20,6 +20,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/MoanKi-studycode/s-ware/internal/lang"
 	"github.com/MoanKi-studycode/s-ware/internal/model"
 )
 
@@ -62,6 +63,7 @@ type Server struct {
 
 	history *history
 	trust   *trust
+	prefs   *prefs
 
 	mu       sync.Mutex
 	logins   map[string]time.Time
@@ -78,13 +80,16 @@ func New(opt Options) (*Server, error) {
 		}
 		return filepath.Join(opt.Dir, name)
 	}
+	saved := openPrefs(at(prefsFile))
+	lang.Set(saved.get("lang"))
+	words := lang.Now()
 	past, err := openHistory(at("thay-doi.json"))
 	if err != nil {
-		return nil, fmt.Errorf("không đọc được nhật ký thay đổi: %w", err)
+		return nil, fmt.Errorf("%s\n%w", words.NoHistory, err)
 	}
 	known, err := openTrust(at("tin-cay.json"))
 	if err != nil {
-		return nil, fmt.Errorf("không đọc được danh sách tin cậy: %w", err)
+		return nil, fmt.Errorf("%s\n%w", words.NoTrust, err)
 	}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -92,7 +97,7 @@ func New(opt Options) (*Server, error) {
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	s := &Server{
-		opt: opt, ln: ln, now: time.Now, history: past, trust: known,
+		opt: opt, ln: ln, now: time.Now, history: past, trust: known, prefs: saved,
 		host: ln.Addr().String(),
 		// Trình duyệt dùng chung cookie giữa các cổng của 127.0.0.1. Có số cổng trong tên
 		// thì bản mô phỏng và bản thật chạy cùng lúc không ghi đè cookie của nhau.
@@ -117,6 +122,8 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/history", s.auth(s.changes))
 	mux.HandleFunc("POST /api/change", s.auth(s.change))
 	mux.HandleFunc("POST /api/undo", s.auth(s.undo))
+	mux.HandleFunc("POST /api/prefs", s.auth(s.setPref))
+	mux.HandleFunc("GET /{$}", s.index)
 	mux.Handle("GET /", http.FileServerFS(opt.Web))
 	s.http = &http.Server{
 		Handler:           s.guard(mux),
@@ -167,7 +174,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		s.mu.Unlock()
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusForbidden)
-		io.WriteString(w, "Địa chỉ này đã dùng hoặc quá 1 phút.\nHãy mở lại S-ware từ biểu tượng cạnh đồng hồ.\n")
+		io.WriteString(w, lang.Now().UsedLink+"\n")
 		return
 	}
 	ses := session{cookie: rand.Text(), page: rand.Text()}
@@ -263,13 +270,14 @@ func (s *Server) process(w http.ResponseWriter, r *http.Request) {
 	}
 	var do func(model.ID) error
 	var ask, note string
+	words := lang.Now()
 	switch req.Action {
 	case "stop":
-		do, ask, note = s.opt.Source.Stop, "Dừng", "Dữ liệu chưa lưu trong chương trình này sẽ mất."
+		do, ask, note = s.opt.Source.Stop, words.Stop, words.StopNote
 	case "suspend":
-		do, ask, note = s.opt.Source.Suspend, "Tạm dừng", "Chương trình sẽ đứng yên cho tới khi bạn bấm Chạy tiếp."
+		do, ask, note = s.opt.Source.Suspend, words.Suspend, words.SuspendNote
 	case "resume":
-		do, ask, note = s.opt.Source.Resume, "Chạy tiếp", "Chương trình sẽ hoạt động trở lại."
+		do, ask, note = s.opt.Source.Resume, words.Resume, words.ResumeNote
 	}
 	if do == nil || len(req.IDs) == 0 || len(req.IDs) > maxTargets {
 		fail(w, http.StatusBadRequest, "request")
@@ -294,7 +302,7 @@ func (s *Server) process(w http.ResponseWriter, r *http.Request) {
 	}
 	// Người dùng có thể nghĩ lâu trước hộp thoại, đừng để ReadTimeout cắt kết nối.
 	http.NewResponseController(w).SetReadDeadline(time.Time{})
-	switch ok, busy := s.confirm(ask+" chương trình", question(ask, targets)+note); {
+	switch ok, busy := s.confirm(fmt.Sprintf(words.Program, ask), question(ask, targets)+note); {
 	case busy:
 		fail(w, http.StatusConflict, "busy")
 		return
@@ -327,12 +335,13 @@ func (s *Server) process(w http.ResponseWriter, r *http.Request) {
 // question liệt kê đúng những gì sắp bị tác động, kể cả khi yêu cầu trộn nhiều chương trình.
 func question(ask string, targets []model.Row) string {
 	const most = 6
+	words := lang.Now()
 	var paths []string
 	count := map[string]int{}
 	for _, t := range targets {
 		path := t.Path
 		if path == "" {
-			path = t.Name + " (không đọc được đường dẫn)"
+			path = fmt.Sprintf(words.NoPath, t.Name)
 		}
 		if count[path]++; count[path] == 1 {
 			paths = append(paths, path)
@@ -344,12 +353,12 @@ func question(ask string, targets []model.Row) string {
 	}
 	b := ask + " " + name
 	if len(paths) > 1 {
-		b = ask + " " + strconv.Itoa(len(paths)) + " chương trình"
+		b = fmt.Sprintf(words.Programs, ask, len(paths))
 	}
 	b += "?\n\n"
 	for i, p := range paths {
 		if i == most {
-			b += "và " + strconv.Itoa(len(paths)-most) + " chương trình khác\n"
+			b += fmt.Sprintf(words.MorePrograms, len(paths)-most) + "\n"
 			break
 		}
 		b += p + "\n"
@@ -357,7 +366,7 @@ func question(ask string, targets []model.Row) string {
 	if len(targets) == 1 {
 		b += "PID " + strconv.Itoa(int(targets[0].ID.PID))
 	} else {
-		b += strconv.Itoa(len(targets)) + " tiến trình"
+		b += fmt.Sprintf(words.Processes, len(targets))
 	}
 	return b + "\n\n"
 }
@@ -372,7 +381,7 @@ func (s *Server) confirm(title, text string) (ok, busy bool) {
 	return s.opt.Confirm(title, text), false
 }
 
-// fail trả về mã lỗi; câu chữ nằm trong bảng của app.js để dịch được.
+// fail trả về mã lỗi; câu chữ nằm trong vi.js và en.js.
 func fail(w http.ResponseWriter, status int, code string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

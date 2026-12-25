@@ -2,13 +2,14 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/MoanKi-studycode/s-ware/internal/engine"
+	"github.com/MoanKi-studycode/s-ware/internal/lang"
 	"github.com/MoanKi-studycode/s-ware/internal/model"
 )
 
@@ -85,7 +86,7 @@ func (s *Server) change(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &req) {
 		return
 	}
-	title := titles[req.Kind+" "+req.To]
+	title := lang.Now().Titles[req.Kind+" "+req.To]
 	if title == "" || req.ID == "" {
 		fail(w, http.StatusBadRequest, "request")
 		return
@@ -149,37 +150,16 @@ func (s *Server) others(plan []model.Change, id string) ([]string, error) {
 	return out, nil
 }
 
-var titles = map[string]string{
-	"startup on": "Bật khi đăng nhập", "startup off": "Tắt khi đăng nhập",
-	"task on": "Bật tác vụ", "task off": "Tắt tác vụ",
-	"run running": "Chạy dịch vụ", "run stopped": "Dừng dịch vụ",
-	"mode auto": "Đặt dịch vụ tự động chạy", "mode delayed": "Đặt dịch vụ tự động chạy trễ",
-	"mode manual": "Đặt dịch vụ chạy thủ công", "mode disabled": "Vô hiệu hóa dịch vụ",
-}
-
 func note(kind, to, category string) string {
-	b := ""
-	switch kind + " " + to {
-	case "startup on":
-		b = "Chương trình này sẽ tự chạy mỗi lần bạn đăng nhập."
-	case "startup off":
-		b = "Chương trình vẫn còn trên máy và vẫn mở được như thường."
-	case "task on":
-		b = "Tác vụ sẽ chạy theo lịch của nó."
-	case "task off":
-		b = "Tác vụ vẫn còn trên máy nhưng không tự chạy nữa."
-	case "run stopped":
-		b = "Dịch vụ có thể tự chạy lại ở lần khởi động sau, tùy kiểu khởi động."
-	case "mode disabled":
-		b = "Không chương trình nào chạy được dịch vụ này nữa. Nếu nó đang chạy thì vẫn chạy tới khi bạn dừng nó hoặc khởi động lại máy."
-	}
+	words := lang.Now()
+	b := words.Notes[kind+" "+to]
 	if to != "on" && to != "running" && category == engine.CatSecurity {
-		b = "CẢNH BÁO: phần này bảo vệ máy hoặc điều khiển phần cứng. Máy có thể mất lớp bảo vệ hoặc thiết bị ngừng hoạt động.\n\n" + b
+		b = words.Security + "\n\n" + b
 	}
 	if (to == "on" || to == "running") && category == engine.CatUnknown {
-		b = "CẢNH BÁO: S-ware không xác nhận được ai làm ra chương trình này.\n\n" + b
+		b = words.Unknown + "\n\n" + b
 	}
-	return strings.TrimSpace(b+"\n\nWindows có thể hỏi thêm quyền quản trị.") + " Bạn hoàn tác được trong tab Đã thay đổi."
+	return strings.TrimSpace(b+"\n\n"+words.Admin) + " " + words.CanUndo
 }
 
 func ask(title string, t target, others []string) string {
@@ -188,11 +168,11 @@ func ask(title string, t target, others []string) string {
 		b += clip(engine.Clean(t.path)) + "\n"
 	}
 	if len(others) > 0 {
-		b += "\nCác dịch vụ sau cần tới nó nên cũng sẽ dừng:\n"
+		b += "\n" + lang.Now().Dependents + "\n"
 		const most = 12
 		for i, name := range others {
 			if i == most {
-				b += "và " + strconv.Itoa(len(others)-most) + " dịch vụ khác\n"
+				b += fmt.Sprintf(lang.Now().MoreOthers, len(others)-most) + "\n"
 				break
 			}
 			b += "- " + clip(engine.Clean(name)) + "\n"
@@ -240,7 +220,13 @@ func (s *Server) perform(w http.ResponseWriter, title, text string, e entry) {
 }
 
 // changes trả về nhật ký, mới nhất trước.
-func (s *Server) changes(w http.ResponseWriter, _ *http.Request) { reply(w, s.history.list()) }
+func (s *Server) changes(w http.ResponseWriter, _ *http.Request) {
+	list := s.history.list()
+	for i := range list {
+		list[i].Title = lang.Title(list[i].Title)
+	}
+	reply(w, list)
+}
 
 // undo đưa một thay đổi về trạng thái cũ, theo thứ tự ngược lại.
 func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
@@ -255,8 +241,9 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
 		failWith(w, model.ErrGone)
 		return
 	}
+	words := lang.Now()
 	back := make([]model.Change, 0, len(e.Changes))
-	text := "Hoàn tác: " + e.Title + "?\n\n"
+	text := fmt.Sprintf(words.UndoAsk, lang.Title(e.Title)) + "\n\n"
 	for i := len(e.Changes) - 1; i >= 0; i-- {
 		c := e.Changes[i]
 		back = append(back, model.Change{Kind: c.Kind, ID: c.ID, From: c.To, To: c.From})
@@ -265,7 +252,7 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
 		text += clip(engine.Clean(c.ID)) + ": " + describe(c.Kind, c.From) + "\n"
 	}
 	http.NewResponseController(w).SetReadDeadline(time.Time{})
-	switch ok, busy := s.confirm("Hoàn tác", text+"\nWindows có thể hỏi thêm quyền quản trị."); {
+	switch ok, busy := s.confirm(words.Undo, text+"\n"+words.Admin); {
 	case busy:
 		fail(w, http.StatusConflict, "busy")
 		return
@@ -308,11 +295,12 @@ func (s *Server) allowed(list []model.Change) error {
 }
 
 func describe(kind, state string) string {
+	words := lang.Now()
 	switch kind {
 	case "startup":
-		return "trả lại trạng thái khởi động trước đó"
+		return words.PastStartup
 	case "mode":
-		return "kiểu khởi động " + map[string]string{"auto": "Tự động", "delayed": "Tự động (trễ)", "manual": "Thủ công", "disabled": "Vô hiệu hóa"}[state]
+		return fmt.Sprintf(words.StartType, words.StartTypes[state])
 	}
-	return map[string]string{"on": "bật", "off": "tắt", "running": "chạy lại", "stopped": "dừng"}[state]
+	return words.States[state]
 }
