@@ -1,0 +1,37 @@
+name: Nhận diện sai / Wrong detection
+description: Chương trình an toàn bị báo nhầm, hoặc chương trình xấu bị bỏ sót / A safe program is flagged, or a bad one is missed
+labels: ["nhan-dien"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Đừng đính kèm file mã độc.** Chỉ cần mã băm SHA-256.
+        **Don't attach malware files.** The SHA-256 hash is enough.
+  - type: dropdown
+    id: loai
+    attributes:
+      label: Loại / Type
+      options:
+        - Báo nhầm chương trình an toàn / Safe program flagged
+        - Bỏ sót chương trình xấu / Bad program missed
+        - Xếp sai nhóm / Wrong group
+    validations:
+      required: true
+  - type: input
+    id: chuong-trinh
+    attributes:
+      label: Tên chương trình và nhà phát hành / Program name and publisher
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256
+      description: "PowerShell: Get-FileHash <đường dẫn / path>"
+  - type: textarea
+    id: dau-hieu
+    attributes:
+      label: Dấu hiệu S-ware hiển thị / Signs shown by S-ware
+      description: Xóa tên người dùng và thông tin riêng trước khi gửi / Remove your user name and private details first
+    validations:
+      required: true

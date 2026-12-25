@@ -1,0 +1,118 @@
+# S-ware
+
+Ứng dụng Windows theo dõi tiến trình, mục khởi động và phần cứng, xác minh nguồn gốc từng chương trình và cảnh báo hành vi lạ (đào coin, AI chạy ngầm, quét dữ liệu, chèn mã). Go thuần, gọi thẳng Win32 API, giao diện web nhúng trong một file .exe.
+
+Cách chấm điểm và các lớp xác minh nằm trong `README.md`. Đọc trước khi sửa luật.
+
+## Ưu tiên của dự án
+
+1. Nhận diện đúng ứng dụng Windows. Báo nhầm file hệ thống là lỗi nặng.
+2. Kẻ giả mạo phải qua được mọi lớp xác minh, không chỉ một lớp.
+3. Nhẹ máy: vòng lấy mẫu không được chờ đĩa hoặc mạng.
+4. Giao diện dễ nhìn, bằng tiếng Việt đời thường.
+
+## Lệnh
+
+```
+go run . --demo                                        # máy mô phỏng
+go test ./internal/engine ./internal/server            # test an toàn, chạy sau mỗi thay đổi
+go vet . ./internal/engine ./internal/server ./internal/demo
+node --check web/app.js                                # nếu có Node
+go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+```
+
+- Thoát S-ware ở khay hệ thống trước khi chạy bản mới (trừ `--demo`). Nếu không, bản mới chỉ gọi cửa sổ của bản cũ rồi thoát.
+- Trên Linux/macOS, thêm `GOOS=windows GOARCH=amd64` trước lệnh build. `go run .` ở đó luôn là chế độ mô phỏng và in URL ra màn hình; URL dùng được một lần, trong 1 phút.
+- `go vet ./internal/win` báo nhiều dòng "possible misuse of unsafe.Pointer". Đó là do gọi Win32, bỏ qua được; các lỗi khác thì không.
+
+### Cẩn thận với test trong `internal/win`
+
+Các test này chạm vào máy thật. **Hỏi người dùng trước khi chạy `go test ./internal/win` hoặc `go test ./...` trên Windows.**
+
+- `TestToggleRoundTrip` ghi rồi xóa mục `S-ware` trong khóa Run của người dùng, nên làm mất cài đặt tự chạy thật.
+- `TestFakeMicrosoftSignature` thêm một chứng chỉ gốc giả vào kho chứng chỉ. Chỉ chạy khi có biến `SWARE_SAMPLES`. Không bao giờ đặt biến này trên máy đang dùng; chỉ dùng máy ảo hoặc Wine. Các file mẫu không có trong kho mã.
+
+Test chỉ phân tích dữ liệu, chạy được thoải mái:
+
+```
+go test ./internal/win -run "StructSizes|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts"
+```
+
+## Cấu trúc
+
+| Nơi | Việc |
+|---|---|
+| `main_windows.go` | Khởi động, khay hệ thống, nối các phần |
+| `main_other.go`, `demo.go` | Chế độ mô phỏng |
+| `internal/model` | Kiểu dữ liệu chung và interface `Source` |
+| `internal/engine` | Lịch sử và chấm điểm. Không gọi hệ điều hành |
+| `internal/engine/rules.go` | Luật tĩnh: tên, đường dẫn, dòng lệnh, chữ ký |
+| `internal/engine/engine.go` | Luật hành vi theo thời gian (`evaluate`), gộp điểm (`Feed`) |
+| `internal/win/proc_windows.go` | Danh sách tiến trình, kết nối, dừng và tạm dừng |
+| `internal/win/identity_windows.go` | Chữ ký, chứng chỉ gốc, gói Store, đường dẫn theo PID |
+| `internal/win/deep_windows.go` | Soi bộ nhớ, tìm tiến trình ẩn, kiểm tra hàm bị móc |
+| `internal/win/posture_windows.go` | Tab An toàn, driver, nguồn gốc file, biểu tượng |
+| `internal/win/startup_windows.go` | Mục khởi động, tác vụ, dịch vụ, WMI |
+| `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
+| `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
+| `web` | HTML, CSS, JS thuần, không có bước build |
+
+Luồng dữ liệu: `Source.Sample()` → `Engine.Feed()` → SSE `/api/stream` → `onState()` trong `web/app.js`. Lấy mẫu mỗi 2 giây khi giao diện mở, 5 giây khi chạy nền.
+
+Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/win` và `internal/demo`.
+
+## Quy tắc bắt buộc
+
+**Nhận diện**
+- Chỉ coi là Microsoft khi `Signature.Microsoft` đúng. Không so tên nhà phát hành: ai cũng đặt được tên "Microsoft" trong chứng chỉ.
+- Tên và công ty trong file (`FileInfo.Title`, `Company`) do file tự khai. Chỉ dùng làm tên hiển thị khi chữ ký hợp lệ.
+- Lấy thư mục hệ thống từ `win.Dir()`, `sysDir` hoặc registry HKLM. Không dùng biến môi trường, vì người dùng thường sửa được.
+- Không kiểm tra được thì ghi `unknown`, không kết luận là xấu.
+
+**Chấm điểm**
+- Mỗi dấu hiệu cần tiêu đề và chi tiết cụ thể để người dùng tự kiểm chứng.
+- Một dấu hiệu yếu đứng riêng không được vượt ngưỡng "đáng ngờ" (35).
+- Đặt `Hard: true` cho bằng chứng mà việc bấm "tin cậy" không được xóa.
+- Luật mới cần test cho cả trường hợp phải bắt và trường hợp dễ báo nhầm. Đổi điểm thì sửa bảng trong `README.md`.
+
+**An toàn của chính S-ware**
+- Không đọc bộ nhớ của tiến trình `protected`, nhất là `lsass.exe`.
+- S-ware không tự dừng, xóa hay sửa gì. Mọi hành động do người dùng bấm.
+- Nạp DLL bằng `dll()` và chạy công cụ Windows bằng `run()`. Hai hàm này dùng đường dẫn tuyệt đối, và `run()` dùng môi trường sạch.
+- Dừng tiến trình phải qua `openExact`, để không dừng nhầm khi PID được cấp lại.
+- API nhận đường dẫn phải kiểm tra `knownPath`. Hành động có tác động phải qua `s.confirm`.
+- Máy chủ chỉ nghe `127.0.0.1`. Giữ nguyên kiểm tra Host, Origin, phiên, header `X-S-Ware` và CSP.
+- Không gửi gì ra Internet nếu người dùng chưa bấm.
+- Không thêm driver nhân.
+
+**Mã**
+- Chỉ dùng thư viện chuẩn của Go. Hỏi trước khi thêm phụ thuộc.
+- Gọi `.Find()` trước với hàm Windows có thể không tồn tại; gọi thẳng sẽ làm sập chương trình.
+- Struct truyền cho Win32 cần kiểm tra kích thước trong `TestStructSizes`.
+- Việc nặng (chữ ký, soi bộ nhớ) chạy ở luồng nền, không nằm trong `Sample()`.
+- Chú thích trong mã bằng tiếng Việt, giải thích lý do thay vì kể lại đoạn mã.
+
+**Giao diện**
+- Tên tiến trình và dòng lệnh là dữ liệu không đáng tin. Dùng hàm `h()`, không dùng `innerHTML`.
+- CSP chặn script và style viết thẳng trong HTML. Đặt chúng trong `app.js` và `style.css`.
+- Màu lấy từ biến CSS ở `:root` và `[data-theme=dark]`. Kiểm tra cả nền sáng và nền tối.
+- Không báo trạng thái chỉ bằng màu, luôn kèm chữ.
+- Tên tiếng Việt của tiến trình Windows nằm trong bảng `VN` của `app.js`.
+
+## Tình trạng
+
+**Đang thiết kế, chưa có mã.** File này là bản thiết kế: các lệnh, thư mục và hàm nêu ở trên là đích cần viết tới, chưa tồn tại. Kiểm tra file có thật trước khi nhắc tới nó.
+
+- Bản đầu tiên là v0.1.0. Việc của từng bản nằm trong `docs/ROADMAP.md`, quyết định và lý do nằm trong `docs/DESIGN.md`.
+- Số phiên bản sẽ nằm ở `internal/server/server.go` và `assets/app.rc`.
+- Khi có lỗi nhận diện, xin người dùng file từ nút "Lưu báo cáo chẩn đoán" ở tab An toàn; trường `Sig.code` là mã Windows trả về.
+
+## Kho mã
+
+- Kho công khai: `MoanKi-studycode/s-ware`. `main` chỉ nhận thay đổi qua pull request, CI phải xanh.
+- Tài liệu có hai bản: `TEN.md` (tiếng Việt, bản chính) và `TEN.en.md`. Sửa bản này thì sửa cả bản kia, rồi chạy `bash scripts/check-docs.sh`.
+- Quy trình ra bản mới nằm trong `docs/RELEASING.md`.
+
+## Khi xong việc
+
+Chạy test an toàn và build. Nếu sửa giao diện, xem lại bằng `--demo`. Nói rõ phần nào đã thử trên Windows thật và phần nào chưa.

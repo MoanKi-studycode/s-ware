@@ -1,0 +1,19 @@
+# Kết quả build
+*.exe
+*.syso
+/dist/
+
+# Test và đo hiệu năng
+*.test
+*.out
+*.prof
+
+# File mẫu mã độc không bao giờ được vào kho
+/samples/
+
+# Cài đặt riêng của từng máy
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

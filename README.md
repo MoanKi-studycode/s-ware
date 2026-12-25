@@ -1,0 +1,80 @@
+# S-ware
+
+**Tiếng Việt** · [English](README.en.md)
+
+S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
+
+> [!IMPORTANT]
+> Dự án đang ở giai đoạn thiết kế. Chưa có mã và chưa có bản tải về. Tài liệu này mô tả những gì sẽ làm; tiến độ nằm ở [lộ trình](docs/ROADMAP.md).
+
+## S-ware sẽ làm gì
+
+- **Xem** mọi tiến trình, dịch vụ, tác vụ theo lịch và mục khởi động trong một chỗ, chia theo nhóm dễ hiểu.
+- **Xác minh** nguồn gốc từng chương trình bằng chữ ký số, không dựa vào tên hay biểu tượng.
+- **Cảnh báo** khi có dấu hiệu lạ, kèm lý do cụ thể để bạn tự kiểm chứng.
+- **Quản lý**: dừng, chạy, bật, tắt dịch vụ và mục khởi động, có nút hoàn tác.
+
+S-ware không thay thế phần mềm diệt virus. Hãy để Microsoft Defender hoặc phần mềm bạn đang dùng tiếp tục chạy.
+
+## Nguyên tắc
+
+1. Báo nhầm file hệ thống là lỗi nặng. Không kiểm tra được thì ghi "chưa rõ", không kết luận là xấu.
+2. S-ware không tự dừng, xóa hay sửa gì. Mọi thay đổi đều do bạn bấm.
+3. Không gửi gì ra Internet nếu bạn chưa bấm.
+4. Nhẹ máy: việc nặng chạy ở luồng nền, vòng lấy mẫu không chờ đĩa hay mạng.
+
+## Các lớp xác minh
+
+Một chương trình giả mạo phải qua được tất cả các lớp, không chỉ một lớp.
+
+| Lớp | Kiểm tra |
+|---|---|
+| Chữ ký số | File có được ký không, có bị sửa sau khi ký không, kể cả chữ ký nằm trong danh mục của Windows |
+| Chứng chỉ gốc | Chuỗi chứng chỉ có dẫn về đúng gốc của Microsoft không. Tên "Microsoft" trong chứng chỉ không được tính |
+| Vị trí | File hệ thống có nằm đúng thư mục hệ thống không. Đường dẫn lấy từ Windows, không lấy từ biến môi trường |
+| Tiến trình cha và dòng lệnh | Ai đã mở chương trình này, với tham số gì |
+| Gói Store | Nội dung ứng dụng Store có khớp với bản kê của gói không |
+| Bộ nhớ | Phần đang chạy có khớp với file trên đĩa không |
+
+## Cách chấm điểm
+
+Mỗi dấu hiệu cộng một số điểm. Tổng điểm quyết định mức hiển thị:
+
+| Tổng điểm | Mức |
+|---|---|
+| Dưới 35 | Bình thường |
+| 35 đến 69 | Đáng ngờ |
+| Từ 70 | Nguy hiểm |
+
+Bảng dưới là **điểm khởi đầu dự kiến**, sẽ chỉnh lại khi thử trên máy thật. Một dấu hiệu yếu đứng riêng luôn dưới 35. Cột "Cứng" là bằng chứng không mất đi khi bạn bấm "tin cậy".
+
+| Dấu hiệu | Điểm | Cứng |
+|---|---:|:---:|
+| Không có chữ ký | 10 | |
+| Chạy từ thư mục tạm hoặc thư mục tải về | 15 | |
+| Chương trình không ký dùng nhiều CPU kéo dài | 25 | |
+| CPU hoặc GPU tụt ngay khi mở Task Manager | 30 | |
+| Chương trình có ký nhưng nạp DLL không ký trong thư mục người dùng | 30 | |
+| Đăng ký COM của người dùng trỏ tới DLL không ký | 30 | |
+| Thêm vùng loại trừ cho Defender, hoặc chặn trang diệt virus trong file hosts | 50 | |
+| Chương trình bị gắn trình gỡ lỗi (IFEO), hoặc khóa Winlogon bị đổi | 50 | |
+| Driver nằm trong danh sách chặn của Microsoft | 50 | Có |
+| Hộp Run mở PowerShell hoặc `mshta` để tải mã từ mạng | 60 | |
+| Dịch vụ hoặc tác vụ có trong registry nhưng Windows không liệt kê | 60 | Có |
+| Chữ ký hỏng: file đã bị sửa sau khi ký | 70 | Có |
+| Mang tên file hệ thống nhưng không phải của Microsoft | 80 | Có |
+
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [Thiết kế](docs/DESIGN.md) | Lý do chọn Go, mục tiêu hiệu năng, cách phân loại và quản lý ứng dụng |
+| [Lộ trình](docs/ROADMAP.md) | Các bản sẽ phát hành và việc của từng bản |
+| [Phát hành](docs/RELEASING.md) | Quy trình ra bản mới |
+| [Đóng góp](CONTRIBUTING.md) | Cách tạo nhánh, gửi thay đổi, viết luật mới |
+| [Bảo mật](SECURITY.md) | Cách báo lỗ hổng |
+| [Nhật ký thay đổi](CHANGELOG.md) | Thay đổi theo từng bản |
+
+## Giấy phép
+
+[MIT](LICENSE)

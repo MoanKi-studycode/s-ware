@@ -1,0 +1,97 @@
+# Thiết kế
+
+**Tiếng Việt** · [English](DESIGN.en.md)
+
+Tài liệu này ghi các quyết định và lý do. Quy tắc viết mã nằm trong [CLAUDE.md](../CLAUDE.md), cách chấm điểm nằm trong [README](../README.md#cách-chấm-điểm).
+
+## Vì sao chọn Go
+
+| | Go | Rust |
+|---|---|---|
+| RAM | Có bộ dọn rác nên tốn hơn | Ít hơn |
+| CPU | Đủ dùng: S-ware chỉ lấy mẫu mỗi 2 đến 5 giây | Đủ dùng |
+| Phụ thuộc | Thư viện chuẩn có sẵn máy chủ HTTP và gọi được Win32 | Cần thư viện ngoài cho cả hai |
+| Lỗi bộ nhớ | An toàn, trừ các đoạn gọi Win32 bằng `unsafe` | An toàn, trừ các đoạn gọi Win32 bằng `unsafe` |
+
+Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ kiểm tra. Phần RAM chênh lệch được giữ trong giới hạn bằng mục tiêu bên dưới.
+
+**Khi nào xem lại:** nếu bản v0.1.0 đã tối ưu mà vẫn vượt mục tiêu RAM hoặc CPU thì cân nhắc chuyển phần lấy mẫu sang Rust.
+
+## Mục tiêu hiệu năng
+
+Đây là mục tiêu, chưa phải số đo. Bản v0.1.0 phải đo và ghi kết quả thật vào đây.
+
+| Chỉ số | Chạy nền | Đang mở giao diện |
+|---|---|---|
+| CPU trung bình, tính trên toàn máy | dưới 0,5% | dưới 2% |
+| RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
+| Chu kỳ lấy mẫu | 5 giây | 2 giây |
+
+RAM của trình duyệt hiển thị giao diện được đo riêng, không tính vào bảng.
+
+Cách giữ mục tiêu:
+
+- Kiểm tra chữ ký một lần cho mỗi file, nhớ kết quả theo đường dẫn, kích thước và thời gian sửa.
+- Dùng lại vùng nhớ giữa các lần lấy mẫu thay vì cấp phát mới.
+- Chỉ gửi phần thay đổi cho giao diện.
+- Soi bộ nhớ và kiểm tra chữ ký chạy ở luồng nền, có giới hạn số việc cùng lúc.
+
+## Quản lý ứng dụng và dịch vụ
+
+### Phân loại
+
+Mỗi mục thuộc đúng một nhóm. Xét từ trên xuống, dừng ở nhóm đầu tiên khớp.
+
+| Nhóm | Điều kiện | Cho phép |
+|---|---|---|
+| Chưa rõ nguồn gốc | Không ký, chữ ký hỏng hoặc không kiểm tra được | Dừng, tắt khởi động. Không kết luận là xấu |
+| Lõi Windows | Chữ ký Microsoft thật và nằm trong danh sách thiết yếu | Chỉ xem |
+| Bảo mật và driver | Phần mềm diệt virus đã đăng ký với Windows, dịch vụ driver | Tắt, sau cảnh báo mạnh |
+| Windows, tắt được | Chữ ký Microsoft thật, không thiết yếu | Dừng, tắt, kèm hậu quả |
+| Điều khiển từ xa | Chữ ký hợp lệ và thuộc danh sách AnyDesk, TeamViewer, ScreenConnect... | Dừng, tắt. Luôn hiện nổi bật khi đang chạy |
+| Chạy ngầm, ít cần | Chữ ký hợp lệ; trình cập nhật, trình khởi chạy | Dừng, tắt. Có gợi ý tắt |
+| Ứng dụng của bạn | Chữ ký hợp lệ, còn lại | Dừng, tắt |
+
+Phần mềm điều khiển từ xa có nhóm riêng vì kẻ lừa đảo hay dùng chính các công cụ hợp pháp này. Chữ ký của chúng luôn hợp lệ, nên câu hỏi đúng là "bạn có tự cài nó không".
+
+### Thao tác
+
+| Đối tượng | Bật và tắt bằng cách nào |
+|---|---|
+| Mục khởi động | Đổi trạng thái trong `StartupApproved`, giống Task Manager. Không xóa mục |
+| Dịch vụ | Gọi trình quản lý dịch vụ của Windows để dừng, chạy, đổi kiểu khởi động |
+| Tác vụ theo lịch | Bật hoặc tắt tác vụ. Không xóa |
+| Tiến trình | Dừng hoặc tạm dừng, sau khi xác nhận PID vẫn là đúng tiến trình đó |
+
+Quy tắc chung:
+
+- Mọi thao tác phải qua bước xác nhận.
+- Trước khi dừng dịch vụ, liệt kê các dịch vụ khác phụ thuộc vào nó.
+- Lưu trạng thái cũ trước khi đổi, để hoàn tác được từng mục.
+- Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị.
+- Dịch vụ được Windows bảo vệ sẽ từ chối thay đổi. S-ware báo rõ lý do và không tìm cách lách.
+
+### Dịch vụ dùng `svchost.exe`
+
+Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của Microsoft. S-ware phải đọc `ServiceDll` trong registry rồi kiểm tra chữ ký của DLL đó. Nếu không, một dịch vụ độc hại sẽ trông như của Windows.
+
+## Nhận diện mã độc
+
+| Kỹ thuật | Cách nhận ra | Dễ báo nhầm khi |
+|---|---|---|
+| Dịch vụ, tác vụ ẩn | So danh sách trong registry với danh sách Windows trả về | Dịch vụ vừa bị gỡ, đang chờ khởi động lại |
+| Lừa dán lệnh (ClickFix) | Hộp Run mở PowerShell hoặc `mshta` kèm địa chỉ mạng | Người dùng kỹ thuật tự chạy lệnh cài đặt |
+| Điểm bám trong registry | IFEO Debugger, Winlogon, AppInit_DLLs, COM của người dùng | Process Explorer thay Task Manager, công cụ gỡ lỗi |
+| Phá lớp bảo vệ | Vùng loại trừ của Defender, file hosts | Lập trình viên loại trừ thư mục mã nguồn |
+| Đào coin né tránh | CPU, GPU tụt đúng lúc mở Task Manager, lặp lại nhiều lần | Trò chơi tự giảm tải khi mất tiêu điểm |
+| DLL giả cạnh ứng dụng thật | Chương trình có ký nạp DLL không ký ở thư mục người dùng | Ứng dụng nhỏ không ký DLL của mình |
+| Driver có lỗ hổng | Đối chiếu mã băm với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
+| Bán băng thông (proxyware) | Lưu lượng ra đều đặn từ ứng dụng không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
+
+Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ báo nhầm khi".
+
+## Giới hạn
+
+- S-ware không dùng driver nhân, nên không biết chắc tiến trình nào đang đọc một file cụ thể, ví dụ kho mật khẩu của trình duyệt. Trường hợp này chỉ báo là nghi vấn.
+- Mã độc chạy trong nhân có thể che giấu với mọi công cụ chạy ở mức người dùng, gồm cả S-ware.
+- Không có quyền quản trị thì một số tiến trình và dịch vụ chỉ hiện một phần thông tin.
