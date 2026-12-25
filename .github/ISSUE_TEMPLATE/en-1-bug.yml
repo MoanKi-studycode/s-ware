@@ -1,6 +1,6 @@
 name: Bug report
 description: Something is broken, hangs or uses too many resources
-labels: ["loi"]
+labels: ["bug"]
 body:
   - type: textarea
     id: mo-ta

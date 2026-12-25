@@ -1,6 +1,6 @@
 name: Báo lỗi
 description: Ứng dụng chạy sai, treo hoặc tốn tài nguyên
-labels: ["loi"]
+labels: ["bug"]
 body:
   - type: textarea
     id: mo-ta

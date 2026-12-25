@@ -1,6 +1,6 @@
 name: Feature request
 description: A new feature or detection rule
-labels: ["tinh-nang"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: van-de

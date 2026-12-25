@@ -1,6 +1,6 @@
 name: Nhận diện sai
 description: Chương trình an toàn bị báo nhầm, hoặc chương trình xấu bị bỏ sót
-labels: ["nhan-dien"]
+labels: ["detection"]
 body:
   - type: markdown
     attributes:

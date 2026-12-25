@@ -2,7 +2,7 @@
 
 # Releasing
 
-This is a plan; nothing has been released yet. The automation will be written together with v0.1.0, once there is code to test it with.
+Nothing has been released yet. Building and drafting a release is automated in `.github/workflows/release.yml`; publishing is always done by hand.
 
 ## Version numbers
 
@@ -15,7 +15,7 @@ Following [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.PATCH`.
 | Only bug fixes or fewer false alarms | `v0.2.0` to `v0.2.1` |
 | Stable enough to recommend for daily use | `v1.0.0` |
 
-The version number lives only in `internal/server/server.go` and must match the tag. The packaging command copies it into the version information of the `.exe`.
+The version number lives only in `internal/server/server.go` and must match the tag, apart from the `-rc.1` part of a test version. A tag that doesn't match is rejected. The packaging command copies it into the version information of the `.exe`.
 
 ## What each release contains
 
@@ -32,7 +32,7 @@ The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from 
 
 1. Close every issue in the milestone, or move it to the next version.
 2. Create a `phat-hanh/vX.Y.Z` branch, update the version number and the [changelog](../CHANGELOG.md), and merge into `main` through a pull request.
-3. Create a test tag `vX.Y.Z-rc.1`. GitHub Actions builds it and creates a draft.
+3. Create a test tag `vX.Y.Z-rc.1`. GitHub Actions checks that the tag is on `main`, runs every test, builds the file and creates a draft.
 4. Download the test version and complete the checklist below on real Windows.
 5. If there are problems, fix them and create `rc.2`. If not, create the `vX.Y.Z` tag.
 6. Review the draft, then publish it.

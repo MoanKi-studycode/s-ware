@@ -2,14 +2,18 @@
 // phiên bản và manifest, kèm SHA256SUMS.txt. Chạy ở thư mục gốc của dự án:
 //
 //	go run ./scripts/dong-goi
+//	go run ./scripts/dong-goi -tag v0.1.0-rc.1
 package main
 
 import (
 	"crypto/sha256"
+	"flag"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
+	"strings"
 
 	"github.com/MoanKi-studycode/s-ware/assets"
 	"github.com/MoanKi-studycode/s-ware/internal/server"
@@ -19,17 +23,36 @@ import (
 const sysoPath = "rsrc_windows_amd64.syso"
 
 func main() {
-	if err := pack(); err != nil {
+	tag := flag.String("tag", "", "tag phát hành, phải khớp số phiên bản trong mã")
+	flag.Parse()
+	version, err := versionFor(*tag, server.Version)
+	if err == nil {
+		err = pack(version)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "Đóng gói không xong:", err)
 		os.Exit(1)
 	}
 }
 
-func pack() error {
+var candidate = regexp.MustCompile(`^-rc\.[1-9][0-9]*$`)
+
+// versionFor đổi tag thành số phiên bản. Tag sai thì dừng, để không phát hành bản mang số khác với mã.
+func versionFor(tag, code string) (string, error) {
+	if tag == "" || tag == "v"+code {
+		return code, nil
+	}
+	if rest, ok := strings.CutPrefix(tag, "v"+code); ok && candidate.MatchString(rest) {
+		return tag[1:], nil
+	}
+	return "", fmt.Errorf("tag %q không khớp phiên bản %s trong mã", tag, code)
+}
+
+func pack(version string) error {
 	if _, err := os.Stat("main_windows.go"); err != nil {
 		return fmt.Errorf("hãy chạy ở thư mục gốc của dự án: %w", err)
 	}
-	obj, err := resources(assets.Icon, server.Version)
+	obj, err := resources(assets.Icon, version)
 	if err != nil {
 		return err
 	}
@@ -43,7 +66,8 @@ func pack() error {
 		return err
 	}
 	exe := filepath.Join("dist", "S-ware.exe")
-	cmd := exec.Command("go", "build", "-trimpath", "-ldflags", "-s -w -H windowsgui", "-o", exe, ".")
+	cmd := exec.Command("go", "build", "-trimpath", "-ldflags",
+		"-s -w -H windowsgui -X github.com/MoanKi-studycode/s-ware/internal/server.Version="+version, "-o", exe, ".")
 	cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
@@ -58,6 +82,6 @@ func pack() error {
 	if err := os.WriteFile(filepath.Join("dist", "SHA256SUMS.txt"), []byte(sum), 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("S-ware %s, %d byte\n%s", server.Version, len(b), sum)
+	fmt.Printf("S-ware %s, %d byte\n%s", version, len(b), sum)
 	return nil
 }
