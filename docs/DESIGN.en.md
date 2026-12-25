@@ -31,6 +31,8 @@ Measured on 25 December 2026 on one Windows 11 machine (build 26300, 12 CPU thre
 
 The first time a new `.exe` runs, RAM can reach about 42 MB. The extra part is a 32 MB buffer for FIPS mode in Go's standard library. S-ware doesn't use it, and from the second run on it no longer takes up RAM.
 
+RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. The "Commit size" column is much higher, about 55 MB, because it counts the buffer above even though it is never used.
+
 RAM used by the browser showing the interface is measured separately and is not included.
 
 How to stay within the targets:

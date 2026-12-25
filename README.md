@@ -84,10 +84,10 @@ Cần [Go](https://go.dev/dl/) 1.27 trở lên.
 
 ```
 go run .
-go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+go run ./scripts/dong-goi
 ```
 
-Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau tạo `S-ware.exe`. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
+Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau đóng gói thành `dist/S-ware.exe`, có biểu tượng và số phiên bản, kèm mã băm. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
 
 Người phát triển có thể thêm `--demo` để thử giao diện với dữ liệu giả, không chạm vào máy thật.
 

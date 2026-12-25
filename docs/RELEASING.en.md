@@ -15,7 +15,7 @@ Following [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.PATCH`.
 | Only bug fixes or fewer false alarms | `v0.2.0` to `v0.2.1` |
 | Stable enough to recommend for daily use | `v1.0.0` |
 
-The version number lives in `internal/server/server.go` and `assets/app.rc`. Both must match the tag.
+The version number lives only in `internal/server/server.go` and must match the tag. The packaging command copies it into the version information of the `.exe`.
 
 ## What each release contains
 
@@ -26,7 +26,7 @@ The version number lives in `internal/server/server.go` and `assets/app.rc`. Bot
 | GitHub provenance attestation | Proves the file was built from the code in this repository |
 | Release notes | Vietnamese first, then English |
 
-The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from a personal machine.
+The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from a personal machine. To try a package on your own machine first, run `go run ./scripts/dong-goi`; the result is in the `dist` folder.
 
 ## Steps
 

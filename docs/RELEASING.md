@@ -15,7 +15,7 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/): `vCHÍNH.PHỤ.VÁ`.
 | Chỉ sửa lỗi hoặc giảm báo nhầm | `v0.2.0` lên `v0.2.1` |
 | Đủ ổn định để khuyên dùng hằng ngày | `v1.0.0` |
 
-Số phiên bản nằm ở `internal/server/server.go` và `assets/app.rc`. Hai nơi phải khớp với tag.
+Số phiên bản chỉ nằm ở `internal/server/server.go`, và phải khớp với tag. Lệnh đóng gói tự chép số này vào phần thông tin của file `.exe`.
 
 ## Mỗi bản gồm gì
 
@@ -26,7 +26,7 @@ Số phiên bản nằm ở `internal/server/server.go` và `assets/app.rc`. Hai
 | Chứng nhận nguồn gốc của GitHub | Chứng minh file được build từ đúng mã trong kho này |
 | Ghi chú phát hành | Tiếng Việt trước, tiếng Anh sau |
 
-File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lên từ máy cá nhân.
+File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lên từ máy cá nhân. Để thử trước trên máy mình, chạy `go run ./scripts/dong-goi`; kết quả nằm trong thư mục `dist`.
 
 ## Các bước
 

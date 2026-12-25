@@ -31,6 +31,8 @@ Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ ki
 
 Lần chạy đầu tiên của một file `.exe` mới, RAM có thể lên khoảng 42 MB. Phần dư là vùng đệm 32 MB cho chế độ FIPS trong thư viện chuẩn của Go. S-ware không dùng tới vùng này, và từ lần chạy sau nó không chiếm RAM nữa.
 
+RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Cột "Commit size" cao hơn nhiều, khoảng 55 MB, vì tính cả vùng đệm nói trên dù không dùng tới.
+
 RAM của trình duyệt hiển thị giao diện được đo riêng, không tính vào bảng.
 
 Cách giữ mục tiêu:

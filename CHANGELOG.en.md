@@ -16,5 +16,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Vietnamese interface with light and dark themes, served by a local server that listens only on `127.0.0.1`.
 - System tray icon.
+- Packaging command `go run ./scripts/dong-goi`: creates `S-ware.exe` with its icon and version information, plus `SHA256SUMS.txt`.
 - Simulated machine: `--demo`, plus `--sach` to leave out the unusual programs.
 - Design, roadmap and release process documents, in Vietnamese and English.

@@ -40,13 +40,13 @@ jobs:
         shell: bash
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: Vet
-        run: go vet . ./internal/engine ./internal/server ./internal/demo
+        run: go vet . ./internal/engine ./internal/server ./internal/demo ./scripts/dong-goi
       - name: Vet bản mô phỏng trên Linux
         shell: bash
         run: GOOS=linux go vet .
       - name: Cú pháp giao diện
         run: node --check web/app.js
       - name: Test
-        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/win
-      - name: Build
-        run: go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/win ./scripts/dong-goi
+      - name: Đóng gói
+        run: go run ./scripts/dong-goi

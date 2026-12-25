@@ -84,10 +84,10 @@ You need [Go](https://go.dev/dl/) 1.27 or later. The interface is in Vietnamese 
 
 ```
 go run .
-go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+go run ./scripts/dong-goi
 ```
 
-The first command runs S-ware on your machine. The second creates `S-ware.exe`. While running, S-ware sits in the system tray next to the clock.
+The first command runs S-ware on your machine. The second packages it as `dist/S-ware.exe`, with its icon and version number, plus a hash file. While running, S-ware sits in the system tray next to the clock.
 
 Developers can add `--demo` to try the interface with made-up data, without touching the real machine.
 

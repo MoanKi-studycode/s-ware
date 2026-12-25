@@ -19,14 +19,14 @@ go run . --in-url                                      # bản thật, chỉ in 
 go run . --demo                                        # máy mô phỏng, có chương trình lạ; chỉ để thử giao diện
 go run . --demo --sach                                 # máy mô phỏng, không có chương trình lạ
 go run . --demo --in-url                               # chỉ in URL, không mở cửa sổ
-go test ./internal/engine ./internal/server ./internal/demo   # test an toàn, chạy sau mỗi thay đổi
-go vet . ./internal/engine ./internal/server ./internal/demo
+go test ./internal/engine ./internal/server ./internal/demo ./scripts/dong-goi   # test an toàn, chạy sau mỗi thay đổi
+go vet . ./internal/engine ./internal/server ./internal/demo ./scripts/dong-goi
 node --check web/app.js                                # nếu có Node
-go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+go run ./scripts/dong-goi                              # đóng gói: dist/S-ware.exe và SHA256SUMS.txt
 ```
 
 - Thoát S-ware ở khay hệ thống trước khi chạy bản mới (trừ `--demo`). Nếu không, bản mới chỉ gọi cửa sổ của bản cũ rồi thoát.
-- Trên Linux/macOS, thêm `GOOS=windows GOARCH=amd64` trước lệnh build. `go run .` ở đó luôn là chế độ mô phỏng và in URL ra màn hình; URL dùng được một lần, trong 1 phút.
+- Lệnh đóng gói chạy được cả trên Linux/macOS. `go run .` ở đó luôn là chế độ mô phỏng và in URL ra màn hình; URL dùng được một lần, trong 1 phút.
 - `go vet ./internal/win` báo nhiều dòng "possible misuse of unsafe.Pointer". Đó là do gọi Win32, bỏ qua được; các lỗi khác thì không.
 
 ### Cẩn thận với test trong `internal/win`
@@ -70,6 +70,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/demo` | Máy mô phỏng |
+| `scripts/dong-goi` | Đóng gói bản phát hành, tự tạo biểu tượng, thông tin phiên bản và manifest cho `.exe` |
 | `web` | HTML, CSS, JS thuần, không có bước build |
 
 Luồng dữ liệu: `Source.Sample()` → `Engine.Feed()` → SSE `/api/stream` → `onState()` trong `web/app.js`. Lấy mẫu mỗi 2 giây khi giao diện mở, 5 giây khi chạy nền.
@@ -117,10 +118,10 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đang viết v0.1.0.** Đã có: năm tab kiểu Task Manager trên dữ liệu thật, chữ ký số, xem dịch vụ và mục khởi động, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ và mục khởi động, tác vụ, gói Store, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`, `assets/app.rc`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đang viết v0.1.0.** Đã có: năm tab kiểu Task Manager trên dữ liệu thật, chữ ký số, xem dịch vụ và mục khởi động, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ và mục khởi động, tác vụ, gói Store, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP.md`, quyết định và lý do nằm trong `docs/DESIGN.md`.
-- Số phiên bản nằm ở `internal/server/server.go`, sau này thêm `assets/app.rc`.
+- Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.
 - Khi có lỗi nhận diện, xin người dùng file từ nút "Lưu báo cáo chẩn đoán" ở tab An toàn; trường `Sig.code` là mã Windows trả về.
 
 ## Kho mã
