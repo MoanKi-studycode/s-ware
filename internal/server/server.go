@@ -367,6 +367,7 @@ func fail(w http.ResponseWriter, status int, code string) {
 var conflicts = map[error]string{
 	model.ErrCore: "core", model.ErrNeeded: "needed", model.ErrProtected: "protected", model.ErrViewOnly: "viewonly", model.ErrSame: "same",
 	model.ErrChanged: "changed", model.ErrRefused: "refused", model.ErrSlow: "slow", model.ErrOff: "off", model.ErrDeclined: "declined",
+	model.ErrNoDelay: "nodelay",
 }
 
 func failWith(w http.ResponseWriter, err error) {

@@ -274,6 +274,7 @@ var (
 	ErrRefused   = errors.New("dịch vụ không nhận lệnh")
 	ErrSlow      = errors.New("chưa xong, không rõ kết quả")
 	ErrOff       = errors.New("dịch vụ đang bị vô hiệu hóa")
+	ErrNoDelay   = errors.New("dịch vụ này không khởi động trễ được")
 	ErrDeclined  = errors.New("người dùng không cấp quyền quản trị")
 )
 

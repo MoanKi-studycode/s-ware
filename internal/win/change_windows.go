@@ -307,18 +307,32 @@ func setServiceMode(name, mode string) error {
 	if !ok {
 		return model.ErrGone
 	}
-	return withService(name, svcChangeConfig, func(h uintptr) error {
-		if ok, _, e := procChangeConfig.Call(h, noChange, uintptr(start), noChange, 0, 0, 0, 0, 0, 0, 0); ok == 0 {
-			return failed(e)
+	before, err := serviceMode(name)
+	if err != nil {
+		return err
+	}
+	return withService(name, svcChangeConfig|svcQueryConfig, func(h uintptr) error {
+		change := func(start uint32) error {
+			if ok, _, e := procChangeConfig.Call(h, noChange, uintptr(start), noChange, 0, 0, 0, 0, 0, 0, 0); ok == 0 {
+				return failed(e)
+			}
+			return nil
 		}
-		if start != 2 {
-			return nil // cờ "trễ" chỉ có nghĩa với kiểu tự động, và Windows vẫn giữ nguyên nó
+		if err := change(start); err != nil || start != 2 {
+			return err // cờ "trễ" chỉ có nghĩa với kiểu tự động, và Windows vẫn giữ nguyên nó
 		}
-		var late uint32
+		var late, now, need uint32
 		if mode == "delayed" {
 			late = 1
 		}
+		if ok, _, _ := procServiceMore.Call(h, delayed, uintptr(unsafe.Pointer(&now)), 4, uintptr(unsafe.Pointer(&need))); ok != 0 && (now != 0) == (late != 0) {
+			return nil
+		}
 		if ok, _, e := procChangeConfig2.Call(h, delayed, uintptr(unsafe.Pointer(&late))); ok == 0 {
+			change(startCodes[before]) // không để lại trạng thái đổi dở dang
+			if e == syscall.Errno(87) {
+				return model.ErrNoDelay // dịch vụ thuộc nhóm khởi động theo thứ tự
+			}
 			return failed(e)
 		}
 		return nil
@@ -480,7 +494,7 @@ func isElevated() bool {
 // jobErrors nối lỗi với mã thoát, vì tiến trình có quyền cao chỉ trả lời được bằng một con số.
 // Số 1 là mã thoát khi tiến trình bị dừng ngang, nên mang nghĩa "không rõ kết quả".
 var jobErrors = []error{nil, model.ErrSlow, errors.New("Windows báo lỗi khác"), model.ErrGone, model.ErrDenied, model.ErrViewOnly, model.ErrSame, model.ErrChanged,
-	model.ErrRefused, model.ErrProtected, model.ErrOff}
+	model.ErrRefused, model.ErrProtected, model.ErrOff, model.ErrNoDelay}
 
 // shellExecuteInfo là SHELLEXECUTEINFOW.
 type shellExecuteInfo struct {

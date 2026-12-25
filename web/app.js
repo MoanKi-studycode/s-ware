@@ -115,6 +115,7 @@ const T = {
     refused: 'Dịch vụ không nhận lệnh. Có thể nó không cho phép dừng, hoặc tự thoát ngay sau khi chạy.',
     slow: 'Windows chưa làm xong. Hãy xem lại trạng thái sau vài giây.',
     off: 'Dịch vụ đang bị vô hiệu hóa. Hãy đổi kiểu khởi động trước.',
+    nodelay: 'Windows không cho dịch vụ này khởi động trễ, vì nó phải chạy theo thứ tự với các dịch vụ khác. Chưa có gì thay đổi.',
     declined: 'Bạn chưa cấp quyền quản trị nên chưa có gì thay đổi.',
     partial: 'Chỉ làm được một phần. Phần đã làm nằm trong tab Đã thay đổi để bạn hoàn tác.',
     history: 'Không ghi được nhật ký hoàn tác nên S-ware không thay đổi gì. Hãy kiểm tra ổ đĩa còn trống không.',

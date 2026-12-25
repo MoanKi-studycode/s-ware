@@ -198,36 +198,60 @@ func TestLiveUndoTask(t *testing.T) {
 func TestLiveUndoService(t *testing.T) {
 	m := onCI(t)
 	const name = "Spooler"
-	key := `HKLM\SYSTEM\CurrentControlSet\Services\` + name
-	config := func() string { return tool(t, "reg.exe", "query", key) }
-	// Đưa về một trạng thái biết trước: tự động và đang chạy.
+	// Đổi kiểu khởi động trên một dịch vụ do chính test tạo ra.
+	const own = "S-ware-test"
+	tool(t, "sc.exe", "create", own, "binPath=", sysDir+`\svchost.exe -k S-ware-test`, "start=", "auto")
+	defer tool(t, "sc.exe", "delete", own)
+	config := func() string { return tool(t, "reg.exe", "query", `HKLM\SYSTEM\CurrentControlSet\Services\`+own) }
+	roundTrip(t, m, "mode", own, "manual", config)
+	roundTrip(t, m, "mode", own, "disabled", config)
+	for _, from := range []string{"auto", "delayed", "manual", "disabled"} {
+		if now, _ := serviceMode(own); now != from {
+			if err := setServiceMode(own, from); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, to := range []string{"auto", "delayed", "manual", "disabled"} {
+			if from == to {
+				continue
+			}
+			plan, err := m.Plan("mode", own, to)
+			if err != nil {
+				t.Fatal(from, to, err)
+			}
+			if _, err := m.Apply(plan); err != nil {
+				t.Fatal(from, to, err)
+			}
+			if now, _ := serviceMode(own); now != to {
+				t.Fatalf("muốn %s, được %s", to, now)
+			}
+			if _, err := m.Apply(reverse(plan)); err != nil {
+				t.Fatal(from, to, err)
+			}
+			if now, _ := serviceMode(own); now != from {
+				t.Fatalf("hoàn tác %s: muốn %s, được %s", to, from, now)
+			}
+		}
+	}
+
+	tool(t, "sc.exe", "config", name, "start=", "demand")
+	// Spooler thuộc một nhóm khởi động theo thứ tự nên Windows không cho nó chạy trễ.
+	late, err := m.Plan("mode", name, "delayed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Apply(late); !errors.Is(err, model.ErrNoDelay) {
+		t.Errorf("muốn ErrNoDelay, được %v", err)
+	}
+	if now, _ := serviceMode(name); now != "manual" {
+		t.Errorf("đổi không được thì phải còn nguyên, được %s", now)
+	}
 	tool(t, "sc.exe", "config", name, "start=", "auto")
 	if s, _ := serviceRun(name); s != "running" {
-		tool(t, "sc.exe", "start", name)
-		if _, err := apply([]model.Change{{Kind: "run", ID: name, From: "stopped", To: "running"}}); err != nil {
-			t.Log(err)
+		if err := setServiceRun(name, "running"); err != nil {
+			t.Fatal(err)
 		}
 	}
-	for _, mode := range []string{"delayed", "manual", "disabled"} {
-		before, _ := serviceMode(name)
-		plan, err := m.Plan("mode", name, mode)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := m.Apply(plan); err != nil {
-			t.Fatal(err)
-		}
-		if now, _ := serviceMode(name); now != mode {
-			t.Fatalf("muốn %s, được %s", mode, now)
-		}
-		if _, err := m.Apply(reverse(plan)); err != nil {
-			t.Fatal(err)
-		}
-		if now, _ := serviceMode(name); now != before {
-			t.Fatalf("hoàn tác %s: muốn %s, được %s", mode, before, now)
-		}
-	}
-	roundTrip(t, m, "mode", name, "disabled", config)
 	roundTrip(t, m, "run", name, "stopped", func() string { s, _ := serviceRun(name); return s })
 
 	// Dịch vụ đang bị vô hiệu hóa thì Windows không cho chạy, phải nói rõ lý do.
