@@ -1,0 +1,24 @@
+name: Báo lỗi
+description: Ứng dụng chạy sai, treo hoặc tốn tài nguyên
+labels: ["loi"]
+body:
+  - type: textarea
+    id: mo-ta
+    attributes:
+      label: Chuyện gì xảy ra
+      description: Bạn làm gì, thấy gì, và mong đợi gì
+    validations:
+      required: true
+  - type: input
+    id: phien-ban
+    attributes:
+      label: Phiên bản S-ware
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Phiên bản Windows
+      description: Bấm Win + R, gõ winver
+    validations:
+      required: true

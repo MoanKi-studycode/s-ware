@@ -1,53 +1,53 @@
-# Lộ trình
+<kbd>**English**</kbd> <kbd>[Tiếng Việt](ROADMAP-vi.md)</kbd>
 
-**Tiếng Việt** · [English](ROADMAP.en.md)
+# Roadmap
 
-Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-studycode/s-ware/milestones), việc cụ thể nằm trong các issue của cột mốc đó. Bản sau chỉ bắt đầu khi bản trước đạt điều kiện hoàn thành. Dự án chưa đặt ngày phát hành.
+Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/milestones), and the individual tasks are issues in that milestone. A version starts only when the previous one meets its completion criteria. No release dates have been set.
 
-## v0.1.0: Nền móng
+## v0.1.0: Foundation
 
-- Khung mã Go, kiểu dữ liệu chung và chế độ mô phỏng `--demo`.
-- Tab Tiến trình, Hiệu năng và Chi tiết, bố trí giống Task Manager.
-- Xem dịch vụ và mục khởi động, gồm cả DLL bên trong `svchost.exe`, có phân loại.
-- Kiểm tra chữ ký, danh mục chữ ký và chứng chỉ gốc của từng file.
-- Máy chủ nội bộ chỉ nghe `127.0.0.1`, có phiên và kiểm tra nguồn gọi.
-- Giao diện tiếng Việt, nền sáng và nền tối. Câu chữ để trong bảng riêng để thêm tiếng Anh sau.
+- Go code skeleton, shared data types and a `--demo` simulation mode.
+- Processes, Performance and Details tabs, laid out like Task Manager.
+- View services and startup items, including the DLLs inside `svchost.exe`, sorted into groups.
+- Check each file's signature, signature catalog and root certificate.
+- Local server that listens only on `127.0.0.1`, with sessions and caller checks.
+- Vietnamese interface, light and dark themes. Text is kept in its own table so English can be added later.
 
-**Hoàn thành khi:** chạy được trên Windows 11 thật, đã đo CPU và RAM so với [mục tiêu](DESIGN.md#mục-tiêu-hiệu-năng).
+**Done when:** it runs on a real Windows 11 machine, and CPU and RAM have been measured against the [targets](DESIGN.md#performance-targets).
 
-## v0.2.0: Biết rõ nguồn gốc
+## v0.2.0: Know where things come from
 
-- Đối chiếu ứng dụng Store với bản kê của gói.
-- Xem tác vụ theo lịch.
-- Phân loại đủ bảy nhóm trong [thiết kế](DESIGN.md#phân-loại), kèm giải thích có nên tắt không. Bản này chỉ xem, chưa cho thay đổi.
+- Compare Store apps with their package manifest.
+- View scheduled tasks.
+- Use all seven groups from the [design](DESIGN.md#groups), with an explanation of whether each item is safe to turn off. This version is view only.
 
-**Hoàn thành khi:** không báo nhầm file hệ thống nào trên một máy Windows 10 và một máy Windows 11 mới cài.
+**Done when:** no system file is flagged by mistake on one freshly installed Windows 10 machine and one Windows 11 machine.
 
-## v0.3.0: Quản lý
+## v0.3.0: Management
 
-- Bật, tắt mục khởi động và tác vụ.
-- Dừng, chạy, đổi kiểu khởi động dịch vụ, có báo dịch vụ phụ thuộc.
-- Xác nhận trước khi đổi và hoàn tác từng mục.
+- Enable and disable startup items and tasks.
+- Stop, start and change the startup type of services, showing dependent services.
+- Confirmation before each change and undo for each item.
 
-**Hoàn thành khi:** tắt rồi hoàn tác đưa máy về đúng trạng thái cũ, đã thử trên máy ảo.
+**Done when:** disabling and then undoing returns the machine to its exact previous state, tested in a virtual machine.
 
-## v0.4.0: Nhận diện hành vi lạ
+## v0.4.0: Detect unusual behavior
 
-- Chấm điểm và giải thích từng dấu hiệu.
-- Bốn luật ưu tiên: dịch vụ và tác vụ ẩn, lừa dán lệnh, điểm bám trong registry, phá lớp bảo vệ.
-- Nhận ra đào coin, gồm cả loại dừng khi mở Task Manager.
+- Scoring, with an explanation for every sign.
+- Four priority rules: hidden services and tasks, paste-this-command scams, registry persistence, weakened protection.
+- Coin mining detection, including miners that stop when Task Manager opens.
 
-**Hoàn thành khi:** mỗi luật có test cho trường hợp phải bắt và trường hợp dễ báo nhầm.
+**Done when:** every rule has tests for cases it must catch and cases that are easy to flag by mistake.
 
-## v0.5.0: Đi sâu hơn
+## v0.5.0: Go deeper
 
-- DLL giả cạnh ứng dụng thật, driver có lỗ hổng, soi bộ nhớ.
-- Lưu lượng mạng theo ứng dụng, kết nối UDP, nhận ra ứng dụng bán băng thông.
-- Tab phần cứng: ổ đĩa, pin, RAM, GPU.
-- Giao diện tiếng Anh.
+- Fake DLLs next to real apps, vulnerable drivers, memory inspection.
+- Network traffic per app, UDP connections, bandwidth reselling apps.
+- Hardware tab: drives, battery, RAM, GPU.
+- English interface.
 
-## v1.0.0: Ổn định
+## v1.0.0: Stable
 
-- Ký số cho file `.exe`.
-- Đạt mục tiêu hiệu năng, đã thử trên Windows 10 và Windows 11 thật.
-- Đưa lên winget.
+- Digitally signed `.exe`.
+- Performance targets met, tested on real Windows 10 and Windows 11 machines.
+- Published on winget.

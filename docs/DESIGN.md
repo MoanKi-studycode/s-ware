@@ -1,103 +1,103 @@
-# Thiết kế
+<kbd>**English**</kbd> <kbd>[Tiếng Việt](DESIGN-vi.md)</kbd>
 
-**Tiếng Việt** · [English](DESIGN.en.md)
+# Design
 
-Tài liệu này ghi các quyết định và lý do. Quy tắc viết mã nằm trong [CLAUDE.md](../CLAUDE.md), cách chấm điểm nằm trong [README](../README.md#cách-chấm-điểm).
+This document records decisions and the reasons behind them. Coding rules are in [CLAUDE.md](../CLAUDE.md) (Vietnamese), and scoring is in the [README](../README.md#scoring).
 
-## Vì sao chọn Go
+## Why Go
 
 | | Go | Rust |
 |---|---|---|
-| RAM | Có bộ dọn rác nên tốn hơn | Ít hơn |
-| CPU | Đủ dùng: S-ware chỉ lấy mẫu mỗi 2 đến 5 giây | Đủ dùng |
-| Phụ thuộc | Thư viện chuẩn có sẵn máy chủ HTTP và gọi được Win32 | Cần thư viện ngoài cho cả hai |
-| Lỗi bộ nhớ | An toàn, trừ các đoạn gọi Win32 bằng `unsafe` | An toàn, trừ các đoạn gọi Win32 bằng `unsafe` |
+| RAM | Higher, because of garbage collection | Lower |
+| CPU | Good enough: S-ware samples only every 2 to 5 seconds | Good enough |
+| Dependencies | The standard library has an HTTP server and can call Win32 | Needs external libraries for both |
+| Memory errors | Safe, except where Win32 is called through `unsafe` | Safe, except where Win32 is called through `unsafe` |
 
-Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ kiểm tra. Phần RAM chênh lệch được giữ trong giới hạn bằng mục tiêu bên dưới.
+Go was chosen because a security tool with fewer dependencies is easier to audit. The extra RAM is kept in check by the targets below.
 
-**Khi nào xem lại:** nếu bản v0.1.0 đã tối ưu mà vẫn vượt mục tiêu RAM hoặc CPU thì cân nhắc chuyển phần lấy mẫu sang Rust.
+**When to reconsider:** if v0.1.0 has been optimized and still misses the RAM or CPU targets, consider moving the sampling part to Rust.
 
-## Mục tiêu hiệu năng
+## Performance targets
 
-| Chỉ số | Chạy nền | Đang mở giao diện |
+| Metric | In the background | With the interface open |
 |---|---|---|
-| Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 2% |
-| Đo được | 0,009% | 0,03% |
-| Mục tiêu RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
-| Đo được | 9,9 MB | 11,9 MB |
-| Chu kỳ lấy mẫu | 5 giây | 2 giây |
+| CPU target, average across the whole machine | below 0.5% | below 2% |
+| Measured | 0.009% | 0.03% |
+| Private RAM target for `S-ware.exe` | below 40 MB | below 80 MB |
+| Measured | 9.9 MB | 11.9 MB |
+| Sampling interval | 5 seconds | 2 seconds |
 
-Đo ngày 25/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình), mỗi trường hợp 30 giây, sau khi đã kiểm tra xong chữ ký. Lượt kiểm tra chữ ký lúc mới mở tốn khoảng 2 giây CPU, chạy ở luồng ưu tiên thấp. Mã lúc đó chưa có phần chấm điểm, nên phải đo lại ở mỗi bản.
+Measured on 25 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 260 processes), over 30 seconds in each case, after all signatures had been checked. The first round of signature checks costs about 2 seconds of CPU on a low-priority thread. The code had no scoring yet, so every version must be measured again.
 
-Lần chạy đầu tiên của một file `.exe` mới, RAM có thể lên khoảng 42 MB. Phần dư là vùng đệm 32 MB cho chế độ FIPS trong thư viện chuẩn của Go. S-ware không dùng tới vùng này, và từ lần chạy sau nó không chiếm RAM nữa.
+The first time a new `.exe` runs, RAM can reach about 42 MB. The extra part is a 32 MB buffer for FIPS mode in Go's standard library. S-ware doesn't use it, and from the second run on it no longer takes up RAM.
 
-RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Cột "Commit size" cao hơn nhiều, khoảng 55 MB, vì tính cả vùng đệm nói trên dù không dùng tới.
+RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. The "Commit size" column is much higher, about 55 MB, because it counts the buffer above even though it is never used.
 
-RAM của trình duyệt hiển thị giao diện được đo riêng, không tính vào bảng.
+RAM used by the browser showing the interface is measured separately and is not included.
 
-Cách giữ mục tiêu:
+How to stay within the targets:
 
-- Kiểm tra chữ ký một lần cho mỗi file, nhớ kết quả theo đường dẫn, kích thước và thời gian sửa.
-- Dùng lại vùng nhớ giữa các lần lấy mẫu thay vì cấp phát mới.
-- Chỉ gửi phần thay đổi cho giao diện.
-- Soi bộ nhớ và kiểm tra chữ ký chạy ở luồng nền, có giới hạn số việc cùng lúc.
+- Check each file's signature once and remember the result by path, size and modified time.
+- Reuse memory between samples instead of allocating again.
+- Send only what changed to the interface.
+- Run memory inspection and signature checks in the background, with a limit on concurrent work.
 
-## Quản lý ứng dụng và dịch vụ
+## Managing apps and services
 
-### Phân loại
+### Groups
 
-Mỗi mục thuộc đúng một nhóm. Xét từ trên xuống, dừng ở nhóm đầu tiên khớp.
+Every item belongs to exactly one group. Check from top to bottom and stop at the first match.
 
-| Nhóm | Điều kiện | Cho phép |
+| Group | Condition | Allowed actions |
 |---|---|---|
-| Chưa rõ nguồn gốc | Không ký, chữ ký hỏng hoặc không kiểm tra được | Dừng, tắt khởi động. Không kết luận là xấu |
-| Lõi Windows | Chữ ký Microsoft thật và nằm trong danh sách thiết yếu | Chỉ xem |
-| Bảo mật và driver | Phần mềm diệt virus đã đăng ký với Windows, dịch vụ driver | Tắt, sau cảnh báo mạnh |
-| Windows, tắt được | Chữ ký Microsoft thật, không thiết yếu | Dừng, tắt, kèm hậu quả |
-| Điều khiển từ xa | Chữ ký hợp lệ và thuộc danh sách AnyDesk, TeamViewer, ScreenConnect... | Dừng, tắt. Luôn hiện nổi bật khi đang chạy |
-| Chạy ngầm, ít cần | Chữ ký hợp lệ; trình cập nhật, trình khởi chạy | Dừng, tắt. Có gợi ý tắt |
-| Ứng dụng của bạn | Chữ ký hợp lệ, còn lại | Dừng, tắt |
+| Unknown origin | Unsigned, broken signature, or can't be checked | Stop, disable startup. Not called bad |
+| Windows core | Real Microsoft signature and on the essential list | View only |
+| Security and drivers | Antivirus registered with Windows, driver services | Disable, after a strong warning |
+| Windows, optional | Real Microsoft signature, not essential | Stop, disable, with consequences explained |
+| Remote control | Valid signature and on the list: AnyDesk, TeamViewer, ScreenConnect... | Stop, disable. Always highlighted while running |
+| Background, rarely needed | Valid signature; updaters, launchers | Stop, disable. Suggested for disabling |
+| Your apps | Valid signature, everything else | Stop, disable |
 
-Phần mềm điều khiển từ xa có nhóm riêng vì kẻ lừa đảo hay dùng chính các công cụ hợp pháp này. Chữ ký của chúng luôn hợp lệ, nên câu hỏi đúng là "bạn có tự cài nó không".
+Remote control software has its own group because scammers often use these same legitimate tools. Their signatures are always valid, so the right question is "did you install this yourself?".
 
-### Thao tác
+### Actions
 
-| Đối tượng | Bật và tắt bằng cách nào |
+| Item | How it is enabled and disabled |
 |---|---|
-| Mục khởi động | Đổi trạng thái trong `StartupApproved`, giống Task Manager. Không xóa mục |
-| Dịch vụ | Gọi trình quản lý dịch vụ của Windows để dừng, chạy, đổi kiểu khởi động |
-| Tác vụ theo lịch | Bật hoặc tắt tác vụ. Không xóa |
-| Tiến trình | Dừng hoặc tạm dừng, sau khi xác nhận PID vẫn là đúng tiến trình đó |
+| Startup item | Change its state in `StartupApproved`, as Task Manager does. The item is not deleted |
+| Service | Ask the Windows service manager to stop, start or change the startup type |
+| Scheduled task | Enable or disable the task. It is not deleted |
+| Process | Stop or suspend, after confirming that the PID still belongs to the same process |
 
-Quy tắc chung:
+General rules:
 
-- Mọi thao tác phải qua bước xác nhận.
-- Trước khi dừng dịch vụ, liệt kê các dịch vụ khác phụ thuộc vào nó.
-- Lưu trạng thái cũ trước khi đổi, để hoàn tác được từng mục.
-- Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị.
-- Dịch vụ được Windows bảo vệ sẽ từ chối thay đổi. S-ware báo rõ lý do và không tìm cách lách.
+- Every action needs confirmation.
+- Before stopping a service, list the other services that depend on it.
+- Save the previous state before each change, so every item can be undone.
+- Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator.
+- Services protected by Windows will refuse changes. S-ware explains why and does not try to work around it.
 
-### Dịch vụ dùng `svchost.exe`
+### Services inside `svchost.exe`
 
-Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của Microsoft. S-ware phải đọc `ServiceDll` trong registry rồi kiểm tra chữ ký của DLL đó. Nếu không, một dịch vụ độc hại sẽ trông như của Windows.
+Many services share `svchost.exe`, which is always a Microsoft file. S-ware must read `ServiceDll` from the registry and check the signature of that DLL. Otherwise a malicious service would look like part of Windows.
 
-## Nhận diện mã độc
+## Detecting malware
 
-| Kỹ thuật | Cách nhận ra | Dễ báo nhầm khi |
+| Technique | How it is recognized | Likely false alarms |
 |---|---|---|
-| Dịch vụ, tác vụ ẩn | So danh sách trong registry với danh sách Windows trả về | Dịch vụ vừa bị gỡ, đang chờ khởi động lại |
-| Lừa dán lệnh (ClickFix) | Hộp Run mở PowerShell hoặc `mshta` kèm địa chỉ mạng | Người dùng kỹ thuật tự chạy lệnh cài đặt |
-| Điểm bám trong registry | IFEO Debugger, Winlogon, AppInit_DLLs, COM của người dùng | Process Explorer thay Task Manager, công cụ gỡ lỗi |
-| Phá lớp bảo vệ | Vùng loại trừ của Defender, file hosts | Lập trình viên loại trừ thư mục mã nguồn |
-| Đào coin né tránh | CPU, GPU tụt đúng lúc mở Task Manager, lặp lại nhiều lần | Trò chơi tự giảm tải khi mất tiêu điểm |
-| DLL giả cạnh ứng dụng thật | Chương trình có ký nạp DLL không ký ở thư mục người dùng | Ứng dụng nhỏ không ký DLL của mình |
-| Driver có lỗ hổng | Đối chiếu mã băm với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
-| Bán băng thông (proxyware) | Lưu lượng ra đều đặn từ ứng dụng không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
+| Hidden services and tasks | Compare the registry with the list Windows returns | A service was just removed and is waiting for a restart |
+| Paste-this-command scams (ClickFix) | The Run box opens PowerShell or `mshta` with a network address | A technical user running an install command |
+| Registry persistence | IFEO Debugger, Winlogon, AppInit_DLLs, per-user COM | Process Explorer replacing Task Manager, debugging tools |
+| Weakening protection | Defender exclusions, hosts file | A developer excluding a source code folder |
+| Evasive coin mining | CPU or GPU drops exactly when Task Manager opens, repeatedly | A game reducing its load when it loses focus |
+| Fake DLL next to a real app | A signed program loads an unsigned DLL from a user folder | A small app that does not sign its own DLLs |
+| Vulnerable driver | Compare hashes with Microsoft's block list | Older fan control and overclocking tools |
+| Bandwidth reselling (proxyware) | Steady outgoing traffic from an app with no window | Sync and file sharing apps |
 
-Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ báo nhầm khi".
+Every rule needs tests for both the "How it is recognized" and the "Likely false alarms" columns.
 
-## Giới hạn
+## Limits
 
-- S-ware không dùng driver nhân, nên không biết chắc tiến trình nào đang đọc một file cụ thể, ví dụ kho mật khẩu của trình duyệt. Trường hợp này chỉ báo là nghi vấn.
-- Mã độc chạy trong nhân có thể che giấu với mọi công cụ chạy ở mức người dùng, gồm cả S-ware.
-- Không có quyền quản trị thì một số tiến trình và dịch vụ chỉ hiện một phần thông tin.
+- S-ware has no kernel driver, so it can't know for certain which process is reading a given file, such as a browser's password store. These cases are only reported as possible.
+- Malware running in the kernel can hide from any user-level tool, including S-ware.
+- Without administrator rights, some processes and services show only part of their information.

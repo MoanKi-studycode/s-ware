@@ -1,0 +1,21 @@
+<kbd>[English](CHANGELOG.md)</kbd> <kbd>**Tiếng Việt**</kbd>
+
+# Nhật ký thay đổi
+
+Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
+
+## Chưa phát hành
+
+### Thêm
+
+- Giao diện bố trí giống Task Manager với năm tab: Tiến trình, Hiệu năng, Ứng dụng khởi động, Chi tiết, Dịch vụ.
+- Tên, biểu tượng, nhà phát hành và phiên bản của từng chương trình. Nhà phát hành lấy từ chữ ký số đã kiểm tra.
+- Biểu đồ CPU, từng luồng CPU, RAM, ổ đĩa và mạng trong 60 giây gần nhất.
+- Bảng chi tiết: dòng lệnh, chữ ký, tài khoản, quyền quản trị, dịch vụ bên trong, kết nối mạng.
+- Xem dịch vụ và mục khởi động, có phân loại. Chưa cho bật, tắt.
+- Dừng, tạm dừng và chạy tiếp chương trình, có hộp xác nhận của Windows. Phần lõi của Windows chỉ xem.
+- Giao diện tiếng Việt, nền sáng và nền tối, chạy qua máy chủ nội bộ chỉ nghe `127.0.0.1`.
+- Biểu tượng ở khay hệ thống.
+- Lệnh đóng gói `go run ./scripts/dong-goi`: tạo `S-ware.exe` có biểu tượng và thông tin phiên bản, kèm `SHA256SUMS.txt`.
+- Máy mô phỏng: `--demo`, thêm `--sach` để bỏ các chương trình lạ.
+- Tài liệu thiết kế, lộ trình và quy trình phát hành, bằng tiếng Việt và tiếng Anh.

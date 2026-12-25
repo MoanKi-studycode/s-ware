@@ -1,48 +1,49 @@
-# Đóng góp
+<kbd>**English**</kbd> <kbd>[Tiếng Việt](CONTRIBUTING-vi.md)</kbd>
 
-**Tiếng Việt** · [English](CONTRIBUTING.en.md)
+# Contributing
 
-Cảm ơn bạn đã quan tâm. Bạn có thể viết issue và pull request bằng tiếng Việt hoặc tiếng Anh.
+Thank you for your interest. Issues and pull requests can be written in Vietnamese or English.
 
-## Trước khi bắt đầu
+## Before you start
 
-- Đọc [quy tắc của dự án](CLAUDE.md) và [thiết kế](docs/DESIGN.md).
-- Thay đổi lớn thì mở issue để bàn trước.
-- Lỗ hổng bảo mật thì làm theo [SECURITY.md](SECURITY.md), không mở issue.
+- Read the [project rules](CLAUDE.md) (Vietnamese) and the [design](docs/DESIGN.md).
+- For large changes, open an issue to discuss them first.
+- For security vulnerabilities, follow [SECURITY.md](SECURITY.md) and don't open an issue.
 
-## Nhánh
+## Branches
 
-`main` luôn ở trạng thái build được và chỉ nhận thay đổi qua pull request. Tạo nhánh ngắn hạn từ `main`:
+`main` always builds and only accepts changes through pull requests. Create short-lived branches from `main`:
 
-| Tiền tố | Dùng cho |
+| Prefix | Used for |
 |---|---|
-| `tinh-nang/` | Chức năng mới |
-| `sua-loi/` | Sửa lỗi, giảm báo nhầm |
-| `tai-lieu/` | Tài liệu |
-| `phat-hanh/` | Chuẩn bị một bản phát hành |
+| `tinh-nang/` | New features |
+| `sua-loi/` | Bug fixes, fewer false alarms |
+| `tai-lieu/` | Documentation |
+| `phat-hanh/` | Preparing a release |
 
-Pull request được gộp thành một commit, nhánh tự xóa sau khi gộp.
+Pull requests are squashed into one commit, and the branch is deleted after merging.
 
-## Gửi thay đổi
+## Sending changes
 
-1. Mỗi pull request chỉ làm một việc.
-2. Chạy các lệnh kiểm tra trong [CLAUDE.md](CLAUDE.md). Không chạy `go test ./...` trên máy đang dùng, vì một số test sửa cài đặt thật của Windows.
-3. Ghi rõ phần nào đã thử trên Windows thật và phần nào chưa.
-4. Chờ CI xanh.
+1. Each pull request does one thing.
+2. Run the checks listed in [CLAUDE.md](CLAUDE.md). Don't run `go test ./...` on a machine you use, because some tests change real Windows settings.
+3. Say which parts were tested on real Windows and which were not.
+4. Write the description in one language, English or Vietnamese. For the Vietnamese form, add `?expand=1&template=vi.md` to the address of the page where you open the pull request.
+5. Wait for CI to pass.
 
-## Luật nhận diện mới
+## New detection rules
 
-Pull request thêm luật phải có:
+A pull request that adds a rule must include:
 
-- Test cho trường hợp phải bắt và trường hợp dễ báo nhầm.
-- Tiêu đề và chi tiết để người dùng tự kiểm chứng.
-- Điểm trong bảng của README, cả bản tiếng Việt và tiếng Anh.
+- Tests for cases it must catch and cases that are easy to flag by mistake.
+- A title and details that let users check the finding themselves.
+- The points in the README table, in both Vietnamese and English.
 
-Không đưa file mã độc vào kho, kể cả khi đã nén có mật khẩu.
+Never add malware files to the repository, even in a password-protected archive.
 
-## Tài liệu
+## Documentation
 
-Bản tiếng Việt là bản chính. Mỗi file `TEN.md` có bản tiếng Anh `TEN.en.md`, sửa bản này thì sửa cả bản kia. Kiểm tra bằng:
+Each language has its own file: `NAME.md` is English and `NAME-vi.md` is Vietnamese. Never mix both in one file. The Vietnamese version is the original; when you change one, change the other. Check with:
 
 ```
 bash scripts/check-docs.sh

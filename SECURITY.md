@@ -1,38 +1,38 @@
-# Bảo mật
+<kbd>**English**</kbd> <kbd>[Tiếng Việt](SECURITY-vi.md)</kbd>
 
-**Tiếng Việt** · [English](SECURITY.en.md)
+# Security
 
-## Báo lỗ hổng
+## Reporting a vulnerability
 
-**Đừng mở issue công khai cho lỗ hổng.** Hãy gửi qua [báo cáo riêng tư của GitHub](https://github.com/MoanKi-studycode/s-ware/security/advisories/new). Chỉ người quản lý dự án đọc được.
+**Please don't open a public issue for a vulnerability.** Send it through [GitHub private reporting](https://github.com/MoanKi-studycode/s-ware/security/advisories/new). Only the project maintainer can read it.
 
-Báo cáo nên có:
+A report should include:
 
-- Phiên bản S-ware và phiên bản Windows.
-- Các bước tái hiện.
-- Kẻ tấn công làm được gì, và cần có sẵn quyền gì.
+- The S-ware version and the Windows version.
+- Steps to reproduce.
+- What an attacker can do, and what access they need first.
 
-Dự án còn nhỏ nên chưa hứa được thời hạn trả lời. Lỗ hổng được ưu tiên hơn chức năng mới. Khi có bản vá, tên bạn sẽ được ghi nhận nếu bạn muốn.
+The project is small, so no response time is promised yet. Vulnerabilities take priority over new features. When a fix is released, you will be credited if you wish.
 
-## Phiên bản được hỗ trợ
+## Supported versions
 
-Chưa có bản nào được phát hành. Sau này chỉ bản mới nhất nhận bản vá bảo mật.
+Nothing has been released yet. Later, only the latest version will receive security fixes.
 
-## Thế nào là lỗ hổng
+## What counts as a vulnerability
 
-Được tính:
+These count:
 
-- Trang web hoặc chương trình khác điều khiển được S-ware qua máy chủ nội bộ.
-- Lợi dụng S-ware để có quyền cao hơn.
-- Tên tiến trình hoặc dòng lệnh chèn được mã vào giao diện.
-- Chương trình giả mạo được S-ware ghi nhận là của Microsoft.
-- S-ware gửi dữ liệu ra ngoài khi người dùng chưa bấm.
+- A website or another program can control S-ware through its local server.
+- S-ware can be used to gain higher privileges.
+- A process name or command line can inject code into the interface.
+- S-ware accepts an impostor program as coming from Microsoft.
+- S-ware sends data out without the user clicking.
 
-Không tính là lỗ hổng, hãy [mở issue](https://github.com/MoanKi-studycode/s-ware/issues/new/choose):
+These don't count as vulnerabilities; please [open an issue](https://github.com/MoanKi-studycode/s-ware/issues/new/choose):
 
-- Chương trình an toàn bị báo nhầm.
-- Mã độc chưa bị phát hiện, nếu nó không lách qua một lớp xác minh. Xin đừng đính kèm file mã độc; chỉ gửi mã băm SHA-256.
+- A safe program is flagged by mistake.
+- Malware is not detected, unless it gets around a verification layer. Please don't attach malware files; send only the SHA-256 hash.
 
-## Phạm vi bảo vệ
+## What S-ware can protect against
 
-S-ware chạy ở mức người dùng và không có driver nhân. Mã độc đã có quyền quản trị hoặc chạy trong nhân có thể che giấu với S-ware. Xem thêm [giới hạn](docs/DESIGN.md#giới-hạn).
+S-ware runs at user level and has no kernel driver. Malware that already has administrator rights or runs in the kernel can hide from it. See also [limits](docs/DESIGN.md#limits).

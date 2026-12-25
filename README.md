@@ -1,107 +1,107 @@
+<kbd>**English**</kbd> <kbd>[Tiếng Việt](README-vi.md)</kbd>
+
 # S-ware
 
-**Tiếng Việt** · [English](README.en.md)
-
-S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
+S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
 > [!IMPORTANT]
-> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Bật, tắt dịch vụ và mục khởi động, chấm điểm và cảnh báo **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP.md).
+> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Enabling and disabling services and startup items, scoring and warnings **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.md).
 
-## Hiện đã có
+## What works today
 
-Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy đang chạy.
+The layout follows Task Manager and shows real numbers from the running machine. The interface is in Vietnamese for now.
 
-| Tab | Cho biết |
+| Tab | Shows |
 |---|---|
-| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, kèm nhà phát hành lấy từ chữ ký số, CPU, RAM, tốc độ đọc/ghi |
-| Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
-| Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup và gói ứng dụng, đang bật hay tắt |
-| Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
-| Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
+| Processes | Apps, background processes and Windows processes, with the publisher taken from the digital signature, CPU, RAM and read/write speed |
+| Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
+| Startup apps | Items in the registry, the Startup folders and app packages, enabled or disabled |
+| Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
+| Services | State, startup type, group and the real file inside `svchost.exe` |
 
-Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối mạng và chương trình đã mở nó. Dừng hoặc tạm dừng chương trình phải qua hộp xác nhận của Windows.
+Select a row to see its command line, signature, version, network connections and the program that opened it. Stopping or suspending a program goes through a Windows confirmation dialog.
 
-## S-ware sẽ làm gì
+## What S-ware will do
 
-- **Xem** mọi tiến trình, dịch vụ, tác vụ theo lịch và mục khởi động trong một chỗ, chia theo nhóm dễ hiểu.
-- **Xác minh** nguồn gốc từng chương trình bằng chữ ký số, không dựa vào tên hay biểu tượng.
-- **Cảnh báo** khi có dấu hiệu lạ, kèm lý do cụ thể để bạn tự kiểm chứng.
-- **Quản lý**: dừng, chạy, bật, tắt dịch vụ và mục khởi động, có nút hoàn tác.
+- **Show** every process, service, scheduled task and startup item in one place, in easy-to-read groups.
+- **Verify** where each program comes from using digital signatures, not its name or icon.
+- **Warn** about unusual signs, with specific reasons you can check yourself.
+- **Manage** services and startup items: stop, start, enable, disable, with undo.
 
-S-ware không thay thế phần mềm diệt virus. Hãy để Microsoft Defender hoặc phần mềm bạn đang dùng tiếp tục chạy.
+S-ware does not replace antivirus software. Keep Microsoft Defender or your current product running.
 
-## Nguyên tắc
+## Principles
 
-1. Báo nhầm file hệ thống là lỗi nặng. Không kiểm tra được thì ghi "chưa rõ", không kết luận là xấu.
-2. S-ware không tự dừng, xóa hay sửa gì. Mọi thay đổi đều do bạn bấm.
-3. Không gửi gì ra Internet nếu bạn chưa bấm.
-4. Nhẹ máy: việc nặng chạy ở luồng nền, vòng lấy mẫu không chờ đĩa hay mạng.
+1. Flagging a system file by mistake is a serious bug. If something can't be checked, S-ware says "unknown" and does not call it bad.
+2. S-ware never stops, deletes or changes anything on its own. You click every change.
+3. Nothing is sent to the internet unless you click.
+4. Light on the machine: heavy work runs in the background, and the sampling loop never waits for disk or network.
 
-## Các lớp xác minh
+## Verification layers
 
-Một chương trình giả mạo phải qua được tất cả các lớp, không chỉ một lớp.
+An impostor has to get past every layer, not just one.
 
-| Lớp | Kiểm tra |
+| Layer | What is checked |
 |---|---|
-| Chữ ký số | File có được ký không, có bị sửa sau khi ký không, kể cả chữ ký nằm trong danh mục của Windows |
-| Chứng chỉ gốc | Chuỗi chứng chỉ có dẫn về đúng gốc của Microsoft không. Tên "Microsoft" trong chứng chỉ không được tính |
-| Vị trí | File hệ thống có nằm đúng thư mục hệ thống không. Đường dẫn lấy từ Windows, không lấy từ biến môi trường |
-| Tiến trình cha và dòng lệnh | Ai đã mở chương trình này, với tham số gì |
-| Gói Store | Nội dung ứng dụng Store có khớp với bản kê của gói không |
-| Bộ nhớ | Phần đang chạy có khớp với file trên đĩa không |
+| Digital signature | Is the file signed, and unchanged since signing? Includes signatures stored in Windows catalogs |
+| Root certificate | Does the certificate chain lead to a real Microsoft root? The name "Microsoft" in a certificate counts for nothing |
+| Location | Is a system file in the real system folder? The path comes from Windows, not from environment variables |
+| Parent process and command line | What opened this program, and with which arguments? |
+| Store package | Does a Store app's content match its package manifest? |
+| Memory | Does the running code match the file on disk? |
 
-## Cách chấm điểm
+## Scoring
 
-Mỗi dấu hiệu cộng một số điểm. Tổng điểm quyết định mức hiển thị:
+Each sign adds points. The total decides the level shown:
 
-| Tổng điểm | Mức |
+| Total | Level |
 |---|---|
-| Dưới 35 | Bình thường |
-| 35 đến 69 | Đáng ngờ |
-| Từ 70 | Nguy hiểm |
+| Below 35 | Normal |
+| 35 to 69 | Suspicious |
+| 70 and above | Dangerous |
 
-Bảng dưới là **điểm khởi đầu dự kiến**, sẽ chỉnh lại khi thử trên máy thật. Một dấu hiệu yếu đứng riêng luôn dưới 35. Cột "Cứng" là bằng chứng không mất đi khi bạn bấm "tin cậy".
+The table below holds **planned starting values**, to be tuned on real machines. A weak sign on its own always stays below 35. "Hard" marks evidence that does not disappear when you click "trust".
 
-| Dấu hiệu | Điểm | Cứng |
+| Sign | Points | Hard |
 |---|---:|:---:|
-| Không có chữ ký | 10 | |
-| Chạy từ thư mục tạm hoặc thư mục tải về | 15 | |
-| Chương trình không ký dùng nhiều CPU kéo dài | 25 | |
-| CPU hoặc GPU tụt ngay khi mở Task Manager | 30 | |
-| Chương trình có ký nhưng nạp DLL không ký trong thư mục người dùng | 30 | |
-| Đăng ký COM của người dùng trỏ tới DLL không ký | 30 | |
-| Thêm vùng loại trừ cho Defender, hoặc chặn trang diệt virus trong file hosts | 50 | |
-| Chương trình bị gắn trình gỡ lỗi (IFEO), hoặc khóa Winlogon bị đổi | 50 | |
-| Driver nằm trong danh sách chặn của Microsoft | 50 | Có |
-| Hộp Run mở PowerShell hoặc `mshta` để tải mã từ mạng | 60 | |
-| Dịch vụ hoặc tác vụ có trong registry nhưng Windows không liệt kê | 60 | Có |
-| Chữ ký hỏng: file đã bị sửa sau khi ký | 70 | Có |
-| Mang tên file hệ thống nhưng không phải của Microsoft | 80 | Có |
+| Not signed | 10 | |
+| Runs from a temporary or downloads folder | 15 | |
+| Unsigned program with sustained high CPU use | 25 | |
+| CPU or GPU use drops the moment Task Manager opens | 30 | |
+| Signed program loads an unsigned DLL from a user folder | 30 | |
+| Per-user COM registration points to an unsigned DLL | 30 | |
+| Adds a Defender exclusion, or blocks antivirus sites in the hosts file | 50 | |
+| A debugger is attached to a program (IFEO), or Winlogon keys were changed | 50 | |
+| Driver is on Microsoft's block list | 50 | Yes |
+| Run box opens PowerShell or `mshta` to download code | 60 | |
+| Service or task exists in the registry but Windows does not list it | 60 | Yes |
+| Broken signature: the file changed after signing | 70 | Yes |
+| Uses a system file's name but is not from Microsoft | 80 | Yes |
 
-## Chạy từ mã nguồn
+## Running from source
 
-Cần [Go](https://go.dev/dl/) 1.27 trở lên.
+You need [Go](https://go.dev/dl/) 1.27 or later. The interface is in Vietnamese for now.
 
 ```
 go run .
 go run ./scripts/dong-goi
 ```
 
-Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau đóng gói thành `dist/S-ware.exe`, có biểu tượng và số phiên bản, kèm mã băm. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
+The first command runs S-ware on your machine. The second packages it as `dist/S-ware.exe`, with its icon and version number, plus a hash file. While running, S-ware sits in the system tray next to the clock.
 
-Người phát triển có thể thêm `--demo` để thử giao diện với dữ liệu giả, không chạm vào máy thật.
+Developers can add `--demo` to try the interface with made-up data, without touching the real machine.
 
-## Tài liệu
+## Documents
 
-| Tài liệu | Nội dung |
+| Document | Contents |
 |---|---|
-| [Thiết kế](docs/DESIGN.md) | Lý do chọn Go, mục tiêu hiệu năng, cách phân loại và quản lý ứng dụng |
-| [Lộ trình](docs/ROADMAP.md) | Các bản sẽ phát hành và việc của từng bản |
-| [Phát hành](docs/RELEASING.md) | Quy trình ra bản mới |
-| [Đóng góp](CONTRIBUTING.md) | Cách tạo nhánh, gửi thay đổi, viết luật mới |
-| [Bảo mật](SECURITY.md) | Cách báo lỗ hổng |
-| [Nhật ký thay đổi](CHANGELOG.md) | Thay đổi theo từng bản |
+| [Design](docs/DESIGN.md) | Why Go, performance targets, how apps are grouped and managed |
+| [Roadmap](docs/ROADMAP.md) | Planned versions and what goes into each |
+| [Releasing](docs/RELEASING.md) | How a new version is published |
+| [Contributing](CONTRIBUTING.md) | Branches, sending changes, writing new rules |
+| [Security](SECURITY.md) | How to report a vulnerability |
+| [Changelog](CHANGELOG.md) | Changes in each version |
 
-## Giấy phép
+## License
 
 [MIT](LICENSE)

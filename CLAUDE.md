@@ -2,7 +2,7 @@
 
 Ứng dụng Windows theo dõi tiến trình, mục khởi động và phần cứng, xác minh nguồn gốc từng chương trình và cảnh báo hành vi lạ (đào coin, AI chạy ngầm, quét dữ liệu, chèn mã). Go thuần, gọi thẳng Win32 API, giao diện web nhúng trong một file .exe.
 
-Cách chấm điểm và các lớp xác minh nằm trong `README.md`. Đọc trước khi sửa luật.
+Cách chấm điểm và các lớp xác minh nằm trong `README-vi.md`. Đọc trước khi sửa luật.
 
 ## Ưu tiên của dự án
 
@@ -90,7 +90,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 - Mỗi dấu hiệu cần tiêu đề và chi tiết cụ thể để người dùng tự kiểm chứng.
 - Một dấu hiệu yếu đứng riêng không được vượt ngưỡng "đáng ngờ" (35).
 - Đặt `Hard: true` cho bằng chứng mà việc bấm "tin cậy" không được xóa.
-- Luật mới cần test cho cả trường hợp phải bắt và trường hợp dễ báo nhầm. Đổi điểm thì sửa bảng trong `README.md`.
+- Luật mới cần test cho cả trường hợp phải bắt và trường hợp dễ báo nhầm. Đổi điểm thì sửa bảng trong `README-vi.md`.
 
 **An toàn của chính S-ware**
 - Không đọc bộ nhớ của tiến trình `protected`, nhất là `lsass.exe`.
@@ -120,15 +120,15 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 **Đang viết v0.1.0.** Đã có: năm tab kiểu Task Manager trên dữ liệu thật, chữ ký số, xem dịch vụ và mục khởi động, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ và mục khởi động, tác vụ, gói Store, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
-- Việc của từng bản nằm trong `docs/ROADMAP.md`, quyết định và lý do nằm trong `docs/DESIGN.md`.
+- Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.
 - Khi có lỗi nhận diện, xin người dùng file từ nút "Lưu báo cáo chẩn đoán" ở tab An toàn; trường `Sig.code` là mã Windows trả về.
 
 ## Kho mã
 
 - Kho công khai: `MoanKi-studycode/s-ware`. `main` chỉ nhận thay đổi qua pull request, CI phải xanh.
-- Tài liệu có hai bản: `TEN.md` (tiếng Việt, bản chính) và `TEN.en.md`. Sửa bản này thì sửa cả bản kia, rồi chạy `bash scripts/check-docs.sh`.
-- Quy trình ra bản mới nằm trong `docs/RELEASING.md`.
+- Mỗi tài liệu có hai file: `TEN.md` (tiếng Anh, GitHub hiện mặc định) và `TEN-vi.md` (tiếng Việt, bản gốc). Sửa file này thì sửa cả file kia, rồi chạy `bash scripts/check-docs.sh`. Không viết hai thứ tiếng trong cùng một file, kể cả mẫu issue và mẫu pull request.
+- Quy trình ra bản mới nằm trong `docs/RELEASING-vi.md`.
 
 ## Khi xong việc
 

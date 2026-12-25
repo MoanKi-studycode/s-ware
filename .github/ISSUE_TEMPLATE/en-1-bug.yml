@@ -1,0 +1,24 @@
+name: Bug report
+description: Something is broken, hangs or uses too many resources
+labels: ["loi"]
+body:
+  - type: textarea
+    id: mo-ta
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: phien-ban
+    attributes:
+      label: S-ware version
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win + R and type winver
+    validations:
+      required: true

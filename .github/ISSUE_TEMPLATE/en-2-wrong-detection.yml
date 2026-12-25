@@ -1,0 +1,36 @@
+name: Wrong detection
+description: A safe program is flagged, or a bad one is missed
+labels: ["nhan-dien"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Don't attach malware files.** The SHA-256 hash is enough.
+  - type: dropdown
+    id: loai
+    attributes:
+      label: Type
+      options:
+        - Safe program flagged
+        - Bad program missed
+        - Wrong group
+    validations:
+      required: true
+  - type: input
+    id: chuong-trinh
+    attributes:
+      label: Program name and publisher
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256
+      description: "PowerShell: Get-FileHash <path>"
+  - type: textarea
+    id: dau-hieu
+    attributes:
+      label: Signs shown by S-ware
+      description: Remove your user name and private details first
+    validations:
+      required: true
