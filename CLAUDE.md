@@ -70,6 +70,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/demo` | Máy mô phỏng |
+| `scripts/release-notes.sh` | Ghi chú phát hành, lấy từ `CHANGELOG.md` |
 | `scripts/dong-goi` | Đóng gói bản phát hành, tự tạo biểu tượng, thông tin phiên bản và manifest cho `.exe` |
 | `web` | HTML, CSS, JS thuần, không có bước build |
 
@@ -127,6 +128,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 ## Kho mã
 
 - Kho công khai: `MoanKi-studycode/s-ware`. `main` chỉ nhận thay đổi qua pull request, CI phải xanh.
+- Commit, issue và pull request viết bằng tiếng Anh. Tài liệu, chú thích trong mã và giao diện theo quy tắc riêng ở trên.
 - Mỗi tài liệu có hai file: `TEN.md` (tiếng Anh, GitHub hiện mặc định) và `TEN-vi.md` (tiếng Việt, bản gốc). Sửa file này thì sửa cả file kia, rồi chạy `bash scripts/check-docs.sh`. Không viết hai thứ tiếng trong cùng một file, kể cả mẫu issue và mẫu pull request.
 - Quy trình ra bản mới nằm trong `docs/RELEASING-vi.md`.
 

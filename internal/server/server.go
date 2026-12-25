@@ -21,8 +21,9 @@ import (
 	"github.com/MoanKi-studycode/s-ware/internal/model"
 )
 
-// Version là phiên bản S-ware, phải khớp với tag khi phát hành.
-const Version = "0.1.0"
+// Version là phiên bản S-ware, phải khớp với tag khi phát hành. Là biến chứ không phải hằng, để lệnh
+// đóng gói ghi được phần "-rc.1" của bản thử mà không phải sửa mã.
+var Version = "0.1.0"
 
 const (
 	header      = "X-S-Ware"

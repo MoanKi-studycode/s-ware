@@ -2,7 +2,7 @@
 
 # Phát hành
 
-Đây là kế hoạch, chưa có bản nào được phát hành. Phần tự động hóa sẽ viết cùng bản v0.1.0, khi đã có mã để thử.
+Chưa có bản nào được phát hành. Việc build và tạo bản nháp do `.github/workflows/release.yml` tự làm, còn bấm phát hành luôn là việc của người.
 
 ## Đánh số
 
@@ -15,7 +15,7 @@ Theo [Semantic Versioning](https://semver.org/lang/vi/): `vCHÍNH.PHỤ.VÁ`.
 | Chỉ sửa lỗi hoặc giảm báo nhầm | `v0.2.0` lên `v0.2.1` |
 | Đủ ổn định để khuyên dùng hằng ngày | `v1.0.0` |
 
-Số phiên bản chỉ nằm ở `internal/server/server.go`, và phải khớp với tag. Lệnh đóng gói tự chép số này vào phần thông tin của file `.exe`.
+Số phiên bản chỉ nằm ở `internal/server/server.go`, và phải khớp với tag, trừ phần `-rc.1` của bản thử. Tag không khớp sẽ bị từ chối. Lệnh đóng gói tự chép số này vào phần thông tin của file `.exe`.
 
 ## Mỗi bản gồm gì
 
@@ -32,7 +32,7 @@ File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lê
 
 1. Đóng hết issue trong cột mốc, hoặc chuyển sang bản sau.
 2. Tạo nhánh `phat-hanh/vX.Y.Z`, sửa số phiên bản và [CHANGELOG](../CHANGELOG-vi.md), rồi gộp vào `main` qua pull request.
-3. Tạo tag bản thử `vX.Y.Z-rc.1`. GitHub Actions build và tạo bản nháp.
+3. Tạo tag bản thử `vX.Y.Z-rc.1`. GitHub Actions kiểm tra tag nằm trên `main`, chạy đủ test, build rồi tạo bản nháp.
 4. Tải bản thử về, làm hết danh sách kiểm tra bên dưới trên Windows thật.
 5. Có lỗi thì sửa và ra `rc.2`. Không có lỗi thì tạo tag `vX.Y.Z`.
 6. Đọc lại bản nháp, rồi bấm phát hành.

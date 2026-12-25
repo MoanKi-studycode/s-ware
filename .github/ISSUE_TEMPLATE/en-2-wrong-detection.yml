@@ -1,6 +1,6 @@
 name: Wrong detection
 description: A safe program is flagged, or a bad one is missed
-labels: ["nhan-dien"]
+labels: ["detection"]
 body:
   - type: markdown
     attributes:

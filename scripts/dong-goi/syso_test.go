@@ -109,3 +109,16 @@ func TestIconsReject(t *testing.T) {
 		}
 	}
 }
+
+func TestVersionFor(t *testing.T) {
+	for tag, want := range map[string]string{"": "0.1.0", "v0.1.0": "0.1.0", "v0.1.0-rc.12": "0.1.0-rc.12"} {
+		if got, err := versionFor(tag, "0.1.0"); err != nil || got != want {
+			t.Errorf("%q: được %q, %v", tag, got, err)
+		}
+	}
+	for _, bad := range []string{"0.1.0", "v0.1.1", "v0.1.0-rc.0", "v0.1.0-beta", "v0.1.0-rc.1 -X a=b", "v0.1.01"} {
+		if got, err := versionFor(bad, "0.1.0"); err == nil {
+			t.Errorf("%q phải bị từ chối, được %q", bad, got)
+		}
+	}
+}

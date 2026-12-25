@@ -1,6 +1,6 @@
 name: Đề xuất
 description: Chức năng hoặc luật nhận diện mới
-labels: ["tinh-nang"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: van-de

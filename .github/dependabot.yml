@@ -4,4 +4,4 @@ updates:
     directory: /
     schedule:
       interval: monthly
-    labels: ["ha-tang"]
+    labels: ["infrastructure"]
