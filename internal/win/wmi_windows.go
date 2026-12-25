@@ -39,7 +39,7 @@ func consumers(p *paths) []model.Startup {
 func escapeWMI(s string) string { return strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) }
 
 func consumer(p *paths, r record) (model.Startup, bool) {
-	s := model.Startup{Name: r.text("Name"), From: "wmi"}
+	s := model.Startup{ID: "wmi|" + r.text("Name"), Name: r.text("Name"), From: "wmi"}
 	switch r.text("__CLASS") {
 	case "CommandLineEventConsumer":
 		s.Command = r.text("CommandLineTemplate")

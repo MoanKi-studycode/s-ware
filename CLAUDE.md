@@ -34,6 +34,7 @@ go run ./scripts/dong-goi                              # đóng gói: dist/S-war
 Các test này chạm vào máy thật. **Hỏi người dùng trước khi chạy `go test ./internal/win` hoặc `go test ./...` trên Windows.** CI chạy đủ, vì máy của GitHub dùng xong là xóa.
 
 - `TestLive...` đọc danh sách tiến trình thật và dừng một tiến trình do chính test tạo ra.
+- `TestLiveUndo...` đổi mục khởi động, tác vụ và dịch vụ thật rồi hoàn tác. Tự bỏ qua nếu không chạy trên máy ảo của GitHub.
 
 Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
 
@@ -64,6 +65,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/package_windows.go` | Chữ ký và bản kê của gói Store |
 | `internal/win/com_windows.go` | Gọi COM và WMI không cần thư viện ngoài |
 | `internal/win/tasks_windows.go` | Tác vụ theo lịch |
+| `internal/win/change_windows.go` | Bật, tắt, đổi kiểu khởi động, xin quyền quản trị cho từng việc |
 | `internal/win/wmi_windows.go` | Bộ kích hoạt WMI |
 | `internal/win/guard_windows.go` | Thư mục của phần mềm diệt virus |
 | `internal/win/window_windows.go` | Cửa sổ đang mở, biểu tượng của file |
@@ -74,6 +76,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/startup_windows.go` | Mục khởi động, dịch vụ, tìm file thật trong dòng lệnh (`target`) |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
+| `internal/server/history.go` | Nhật ký thay đổi trên đĩa, để hoàn tác |
 | `internal/demo` | Máy mô phỏng |
 | `scripts/release-notes.sh` | Ghi chú phát hành, lấy từ `CHANGELOG.md` |
 | `scripts/dong-goi` | Đóng gói bản phát hành, tự tạo biểu tượng, thông tin phiên bản và manifest cho `.exe` |
@@ -125,7 +128,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 và v0.2.0.** Đã có: sáu tab kiểu Task Manager trên dữ liệu thật, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ, tác vụ và mục khởi động, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0, v0.2.0 và v0.3.0.** Đã có: bảy tab kiểu Task Manager trên dữ liệu thật, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

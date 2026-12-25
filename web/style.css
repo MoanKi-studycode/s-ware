@@ -147,6 +147,7 @@ tr.section td { overflow: visible; height: 38px; padding-top: 8px; font-size: 14
 .detail dl { display: grid; grid-template-columns: 112px 1fr; gap: 5px 12px; margin: 0; }
 .detail dt { color: var(--muted); }
 .detail dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.detail dd { white-space: pre-line; }
 .detail dd.warn { color: var(--warn); }
 .link { padding: 0; border: 0; background: none; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 2px; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }

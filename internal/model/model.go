@@ -164,24 +164,26 @@ type Detail struct {
 
 // Service là một dịch vụ Windows.
 type Service struct {
-	Name     string    `json:"name"`
-	Display  string    `json:"display"`
-	About    string    `json:"about,omitempty"`
-	State    string    `json:"state"` // running, stopped, paused, pending
-	PID      uint32    `json:"pid,omitempty"`
-	Start    string    `json:"start"` // auto, delayed, trigger, manual, disabled
-	User     string    `json:"user,omitempty"`
-	Path     string    `json:"path,omitempty"` // DLL bên trong nếu chạy trong svchost.exe
-	Command  string    `json:"cmd,omitempty"`
-	System   bool      `json:"sys,omitempty"`
-	Guard    bool      `json:"-"`
-	Locked   bool      `json:"lock,omitempty"` // phần lõi của Windows, chỉ xem
-	Category string    `json:"cat"`
-	File     *FileInfo `json:"file,omitempty"`
+	Name      string    `json:"name"`
+	Display   string    `json:"display"`
+	About     string    `json:"about,omitempty"`
+	State     string    `json:"state"` // running, stopped, paused, pending
+	PID       uint32    `json:"pid,omitempty"`
+	Start     string    `json:"start"` // auto, delayed, trigger, manual, disabled
+	User      string    `json:"user,omitempty"`
+	Path      string    `json:"path,omitempty"` // DLL bên trong nếu chạy trong svchost.exe
+	Command   string    `json:"cmd,omitempty"`
+	System    bool      `json:"sys,omitempty"`
+	Guard     bool      `json:"-"`
+	Locked    bool      `json:"lock,omitempty"` // phần lõi của Windows, chỉ xem
+	Protected bool      `json:"prot,omitempty"` // Windows từ chối mọi thay đổi, kể cả từ quản trị viên
+	Category  string    `json:"cat"`
+	File      *FileInfo `json:"file,omitempty"`
 }
 
 // Startup là một mục tự chạy khi đăng nhập.
 type Startup struct {
+	ID       string    `json:"id"` // nơi khai báo và tên gốc, dạng "user|Tên"
 	Name     string    `json:"name"`
 	Command  string    `json:"cmd,omitempty"`
 	Path     string    `json:"path,omitempty"`
@@ -227,6 +229,14 @@ type Task struct {
 	Locked     bool     `json:"lock,omitempty"`
 }
 
+// Change là một bước chuyển trạng thái. Hoàn tác là đổi chỗ From và To.
+type Change struct {
+	Kind string `json:"kind"` // startup, task, run (dịch vụ chạy hay dừng), mode (kiểu khởi động dịch vụ)
+	ID   string `json:"id"`
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
 // Source là nơi cung cấp số liệu: máy thật hoặc máy mô phỏng.
 type Source interface {
 	// Sample trả về vùng nhớ dùng lại, chỉ có giá trị tới lần gọi kế tiếp.
@@ -243,12 +253,29 @@ type Source interface {
 	Stop(ID) error
 	Suspend(ID) error
 	Resume(ID) error
+
+	// Plan đọc trạng thái hiện tại và trả về các bước cần làm, chưa thay đổi gì.
+	Plan(kind, id, to string) ([]Change, error)
+	// Apply làm từng bước, trả về số bước đã xong. Bước nào có trạng thái hiện tại khác From thì dừng lại.
+	Apply([]Change) (done int, err error)
 }
 
 var (
 	ErrGone   = errors.New("tiến trình đã đóng")
 	ErrDenied = errors.New("Windows không cho phép")
 	ErrLocked = errors.New("tiến trình lõi của Windows, chỉ xem")
+
+	ErrCore      = errors.New("phần lõi của Windows, chỉ xem")
+	ErrNeeded    = errors.New("một phần lõi của Windows đang cần tới nó")
+	ErrProtected = errors.New("Windows bảo vệ dịch vụ này")
+	ErrViewOnly  = errors.New("mục này chỉ xem được")
+	ErrSame      = errors.New("đã ở trạng thái này rồi")
+	ErrChanged   = errors.New("trạng thái đã đổi từ lúc đó")
+	ErrRefused   = errors.New("dịch vụ không nhận lệnh")
+	ErrSlow      = errors.New("chưa xong, không rõ kết quả")
+	ErrOff       = errors.New("dịch vụ đang bị vô hiệu hóa")
+	ErrNoDelay   = errors.New("dịch vụ này không khởi động trễ được")
+	ErrDeclined  = errors.New("người dùng không cấp quyền quản trị")
 )
 
 // Row là một tiến trình đã tính xong, sẵn sàng để hiển thị.

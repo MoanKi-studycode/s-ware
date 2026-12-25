@@ -27,6 +27,8 @@ func TestStructSizes(t *testing.T) {
 		"CERT_CHAIN_POLICY_STATUS":      {unsafe.Sizeof(policyStatus{}), 24},
 		"PERFORMANCE_INFORMATION":       {unsafe.Sizeof(perfInfo{}), 104},
 		"DISK_PERFORMANCE":              {unsafe.Sizeof(diskPerf{}), 88},
+		"SHELLEXECUTEINFOW":             {unsafe.Sizeof(shellExecuteInfo{}), 112},
+		"SERVICE_STATUS":                {unsafe.Sizeof(serviceStatus{}), 28},
 		"VARIANT":                       {unsafe.Sizeof(variant{}), 24},
 		"BITMAPINFO":                    {unsafe.Sizeof(bitmapInfo{}), 44},
 	} {

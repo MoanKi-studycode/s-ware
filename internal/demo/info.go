@@ -71,22 +71,72 @@ func (m *Machine) Detail(id model.ID) (*model.Detail, error) {
 	return nil, model.ErrGone
 }
 
+// state trả về trạng thái sau những lần người dùng bấm, hoặc was nếu chưa đổi. Gọi khi đang giữ m.mu.
+func (m *Machine) state(kind, id, was string) string {
+	key := kind + " " + id
+	if _, ok := m.states[key]; !ok {
+		m.states[key] = was
+	}
+	return m.states[key]
+}
+
+func (m *Machine) Plan(kind, id, to string) ([]model.Change, error) {
+	m.mu.Lock()
+	now, ok := m.states[kind+" "+id]
+	m.mu.Unlock()
+	switch {
+	case !ok:
+		return nil, model.ErrGone
+	case now == to:
+		return nil, model.ErrSame
+	}
+	plan := []model.Change{{Kind: kind, ID: id, From: now, To: to}}
+	if kind == "run" && to == "stopped" && id == "Spooler" { // một dịch vụ kéo theo dịch vụ khác, để thử hộp xác nhận
+		plan = append([]model.Change{{Kind: "run", ID: "PrintNotify", From: "running", To: "stopped"}}, plan...)
+	}
+	return plan, nil
+}
+
+func (m *Machine) Apply(list []model.Change) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for i, c := range list {
+		switch now := m.states[c.Kind+" "+c.ID]; now {
+		case c.To:
+		case c.From:
+			m.states[c.Kind+" "+c.ID] = c.To
+		default:
+			return i, model.ErrChanged
+		}
+	}
+	return len(list), nil
+}
+
 func (m *Machine) Services() ([]model.Service, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	one := func(name, display, state, start, path string, system bool) model.Service {
-		return model.Service{Name: name, Display: display, State: state, Start: start, User: "LocalSystem",
+		return model.Service{Name: name, Display: display, State: m.state("run", name, state), Start: m.state("mode", name, start), User: "LocalSystem",
 			Path: path, Command: path, System: system, File: fileOf(path, system)}
 	}
 	return []model.Service{
 		one("Dnscache", "DNS Client", "running", "trigger", sys32+"dnsrslvr.dll", true),
 		one("Spooler", "Print Spooler", "running", "auto", sys32+"spoolsv.exe", true),
+		one("PrintNotify", "Printer Extensions and Notifications", "running", "manual", sys32+"spool.dll", true),
 		one("gupdate", "Google Update Service", "stopped", "delayed", `C:\Program Files\Google\Chrome\updater.exe`, false),
 		one("WinUpdateHelper", "WinUpdateHelper", "running", "auto", home+`AppData\Roaming\WinUpdate\updater.exe`, false),
 	}, nil
 }
 
 func (m *Machine) Startup() ([]model.Startup, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	one := func(name, path, from string, on bool) model.Startup {
-		return model.Startup{Name: name, Command: `"` + path + `"`, Path: path, From: from, Enabled: on, File: fileOf(path, false)}
+		id, was := from+"|"+name, "off"
+		if on {
+			was = "on"
+		}
+		return model.Startup{ID: id, Name: name, Command: `"` + path + `"`, Path: path, From: from, Enabled: m.state("startup", id, was) == "on", File: fileOf(path, false)}
 	}
 	return []model.Startup{
 		one("Zalo", home+`AppData\Local\Programs\Zalo\Zalo.exe`, "user", true),
@@ -96,8 +146,14 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 }
 
 func (m *Machine) Tasks() ([]model.Task, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	one := func(path, when, program string, system bool) model.Task {
-		return model.Task{Path: path, State: "ready", Enabled: true, Triggers: []string{when}, User: "SYSTEM",
+		on, state := m.state("task", path, "on") == "on", "ready"
+		if !on {
+			state = "disabled"
+		}
+		return model.Task{Path: path, State: state, Enabled: on, Triggers: []string{when}, User: "SYSTEM",
 			LastRun: m.born.UnixMilli(), Steps: []model.Step{{Command: program, Program: program, System: system, File: fileOf(program, system)}}}
 	}
 	hidden := one(`\WinUpdateHelper`, "logon", home+`AppData\Roaming\WinUpdate\updater.exe`, false)

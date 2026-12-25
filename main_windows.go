@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/MoanKi-studycode/s-ware/assets"
 	"github.com/MoanKi-studycode/s-ware/internal/win"
@@ -13,6 +14,9 @@ func main() {
 	win.Harden()
 	tune()
 	o := parse()
+	if o.job != "" {
+		os.Exit(win.RunJob(o.job))
+	}
 	var err error
 	if o.demo {
 		err = runDemo(o, win.OpenWindow)
@@ -32,7 +36,7 @@ func run(o options) error {
 		}
 		return nil
 	}
-	s, err := newServer(win.NewMachine(), false, win.Confirm)
+	s, err := newServer(win.NewMachine(), historyFile(), win.Confirm)
 	if err != nil {
 		return err
 	}
@@ -64,4 +68,12 @@ func run(o options) error {
 	s.Close()
 	<-done
 	return err
+}
+
+// historyFile là nơi ghi trạng thái cũ của mọi thay đổi. Windows không cho biết thư mục thì chỉ giữ trong RAM.
+func historyFile() string {
+	if dir := win.DataDir(); dir != "" {
+		return filepath.Join(dir, "thay-doi.json")
+	}
+	return ""
 }

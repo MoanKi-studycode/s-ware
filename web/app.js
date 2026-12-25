@@ -10,17 +10,18 @@ document.documentElement.dataset.theme =
 
 // Mọi câu chữ nằm ở đây, để thêm tiếng Anh mà không phải sửa chỗ khác.
 const T = {
-  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ' },
+  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', history: 'Đã thay đổi' },
   fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', toLight: 'Nền sáng',
   search: 'Tìm tên, nhà phát hành, PID',
   stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
+  enable: 'Bật', disable: 'Tắt', start: 'Chạy', halt: 'Dừng', mode: 'Kiểu khởi động', undo: 'Hoàn tác',
   goProc: 'Đi tới tiến trình', goDetails: 'Đi tới Chi tiết', expand: 'Mở rộng', show: 'Xem',
   sections: { app: 'Ứng dụng', bg: 'Tiến trình nền', windows: 'Tiến trình Windows' },
   sectionCount: (name, n) => `${name} (${n})`,
   col: {
     name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', mem: 'RAM', io: 'Đọc/ghi',
     user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
-    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối',
+    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác',
   },
   tip: {
     cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
@@ -34,6 +35,7 @@ const T = {
     details: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
     services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', remote: 'Điều khiển từ xa', windows: 'Windows, tắt được', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
     startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
+    history: { all: 'Tất cả', open: 'Còn hoàn tác được' },
     tasks: { all: 'Tất cả', other: 'Không phải của Windows', on: 'Đang bật', off: 'Đang tắt', hidden: 'Bị ẩn', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần' },
   },
   cat: { pending: 'Đang kiểm tra', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', windows: 'Windows, tắt được', remote: 'Điều khiển từ xa', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
@@ -92,14 +94,31 @@ const T = {
     used: 'Đang dùng', free: 'Còn trống', commit: 'Đã cam kết', cached: 'Bộ nhớ đệm', paged: 'Vùng phân trang', nonPaged: 'Vùng cố định',
     read: 'Đọc', write: 'Ghi', recv: 'Nhận', sent: 'Gửi', size: 'Dung lượng', link: 'Tốc độ kết nối', kind: 'Loại kết nối', wire: 'Dây mạng', wifi: 'Wi-Fi',
   },
+  undone: 'Đã hoàn tác', canUndo: 'Còn hoàn tác được', undoneOne: (n) => `Đã hoàn tác: ${n}`, changedTo: 'Các bước', lockedItem: 'Đây là phần lõi của Windows nên S-ware chỉ cho xem.',
+  protectedItem: 'Windows bảo vệ dịch vụ này và từ chối mọi thay đổi, kể cả từ quản trị viên. S-ware chỉ cho xem.',
+  stillRuns: 'Dịch vụ đang chạy sẽ còn chạy tới khi bạn dừng nó hoặc khởi động lại máy.',
+  state: { on: 'Bật', off: 'Tắt', running: 'Đang chạy', stopped: 'Đã dừng', auto: 'Tự động', delayed: 'Tự động (trễ)', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
   copied: 'Đã sao chép đường dẫn',
-  did: { stop: (n) => `Đã dừng ${n}`, suspend: (n) => `Đã tạm dừng ${n}`, resume: (n) => `${n} đã chạy tiếp` },
+  did: { enable: (n) => `Đã bật ${n}`, disable: (n) => `Đã tắt ${n}`, start: (n) => `Đã chạy ${n}`, halt: (n) => `Đã dừng ${n}`, mode: (n) => `Đã đổi kiểu khởi động của ${n}`, stop: (n) => `Đã dừng ${n}`, suspend: (n) => `Đã tạm dừng ${n}`, resume: (n) => `${n} đã chạy tiếp` },
   errors: {
     gone: 'Mục này không còn nữa.',
     locked: 'Đây là phần lõi của Windows nên S-ware không dừng.',
     denied: 'Windows không cho phép. Chương trình này chạy bằng quyền cao hơn S-ware.',
     busy: 'Đang có một hộp xác nhận khác. Hãy trả lời hộp đó trước.',
     cancelled: 'Đã hủy, chưa có gì thay đổi.',
+    core: 'Đây là phần lõi của Windows nên S-ware chỉ cho xem.',
+    needed: 'Một phần lõi của Windows đang cần tới dịch vụ này nên S-ware không dừng nó.',
+    protected: 'Windows bảo vệ dịch vụ này và từ chối mọi thay đổi, kể cả từ quản trị viên.',
+    viewonly: 'Mục này do Windows hoặc người quản trị máy đặt, S-ware chỉ cho xem.',
+    same: 'Mục này đã ở trạng thái đó rồi.',
+    changed: 'Mục này đã bị đổi từ lúc đó nên S-ware dừng lại, chưa làm gì thêm. Hãy xem trạng thái hiện tại rồi thử lại.',
+    refused: 'Dịch vụ không nhận lệnh. Có thể nó không cho phép dừng, hoặc tự thoát ngay sau khi chạy.',
+    slow: 'Windows chưa làm xong. Hãy xem lại trạng thái sau vài giây.',
+    off: 'Dịch vụ đang bị vô hiệu hóa. Hãy đổi kiểu khởi động trước.',
+    nodelay: 'Windows không cho dịch vụ này khởi động trễ, vì nó phải chạy theo thứ tự với các dịch vụ khác. Chưa có gì thay đổi.',
+    declined: 'Bạn chưa cấp quyền quản trị nên chưa có gì thay đổi.',
+    partial: 'Chỉ làm được một phần. Phần đã làm nằm trong tab Đã thay đổi để bạn hoàn tác.',
+    history: 'Không ghi được nhật ký hoàn tác nên S-ware không thay đổi gì. Hãy kiểm tra ổ đĩa còn trống không.',
     failed: 'Không làm được. Hãy thử lại sau vài giây.',
   },
   noSession: 'Cửa sổ này đã hết phiên. Hãy mở lại S-ware từ biểu tượng cạnh đồng hồ.',
@@ -199,7 +218,7 @@ const GLYPH = {
   details: 'M3 4h1M7 4h8M3 9h1M7 9h8M3 14h1M7 14h8',
   services: 'M9 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.5 1.5M12.5 12.5 14 14M14 4l-1.5 1.5M5.5 12.5 4 14',
   theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
-  stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', goProc: 'M3 9h11M10 5l4 4-4 4',
+  stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
 };
 const glyph = (name) => svg('svg', { class: 'glyph', viewBox: '0 0 18 18', 'aria-hidden': 'true' }, svg('path', { d: GLYPH[name] }));
 
@@ -231,9 +250,9 @@ const base = (path) => path.slice(path.lastIndexOf('\\') + 1);
 const rows = new Map();  // mã tiến trình -> dòng số liệu
 let info = { ready: false, cpu: 0, machine: null, now: null };
 let hist = [];           // điểm hiệu năng, cũ trước
-const lists = { services: null, startup: null, tasks: null };
+const lists = { services: null, startup: null, tasks: null, history: null };
 let tab = 'procs', query = '', asking = false;
-const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all' };
+const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all', history: 'all' };
 
 const ofWindows = (cat) => cat === 'windows' || cat === 'core';
 const pidOf = (id) => id.slice(0, id.indexOf('-'));
@@ -288,7 +307,7 @@ const KEEP = {
   other: (r) => !ofWindows(r.cat),
   unsigned: (r) => !!r.sig && r.sig !== 'valid',
   running: (r) => r.state === 'running',
-  on: (r) => r.on, off: (r) => !r.on, hidden: (r) => r.hidden,
+  on: (r) => r.on, off: (r) => !r.on, hidden: (r) => r.hidden, open: (r) => !r.undone,
 };
 const keeps = (which) => KEEP[which] || ((r) => r.cat === which);
 function matches(...texts) { return !query || texts.some((t) => low(t).includes(query)); }
@@ -522,6 +541,10 @@ const grids = {
     textCol('when', 150, (l) => whenOf(l.data), 3), { k: 'last', w: 150, opt: 1, val: (l) => l.data.last || 0, get: (l) => (l.data.last ? when.format(new Date(l.data.last)) : [T.never, 'quiet']) },
     textCol('cat', 150, (l) => T.cat[l.data.cat], 4), textCol('pub', 170, (l) => l.pub, 2),
   ], 'name'),
+  history: new Grid('history', [
+    { k: 'name', val: (l) => l.name }, textCol('what', 180, (l) => l.data.title, 0), { k: 'at', w: 145, num: true, val: (l) => l.data.at, get: (l) => when.format(new Date(l.data.at)) },
+    textCol('undone', 170, (l) => (l.data.undone ? [T.undone, 'quiet'] : T.canUndo), 1),
+  ], 'at', true),
   services: new Grid('services', [
     { k: 'name', val: (l) => l.name }, { k: 'pid', w: 66, num: true, opt: 2, val: (l) => l.data.pid || 0, get: (l) => (l.data.pid ? String(l.data.pid) : '') },
     textCol('state', 104, (l) => [T.svc[l.data.state] || '', l.data.state === 'running' ? '' : 'quiet'], 0),
@@ -563,6 +586,7 @@ const lineOf = {
   },
   startup: () => extra('startup', (x) => ({ key: `${x.from}|${x.cmd || ''}|${x.name}`, name: x.file?.title || x.name, sub: x.file?.title && low(x.file.title) !== low(x.name) ? x.name : '' })),
   tasks: () => extra('tasks', (x) => ({ key: x.id, name: base(x.id), sub: x.id.slice(0, x.id.lastIndexOf('\\')) })),
+  history: () => extra('history', (x) => ({ key: String(x.id), name: x.name, sub: '' })),
   services: () => extra('services', (x) => ({ key: x.name, name: x.display || x.name, sub: x.name })),
 };
 function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến trình
@@ -572,6 +596,7 @@ function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến
 function extra(name, about) {
   const list = (lists[name] || []).filter(keeps(filter[name])).map((x) => {
     const f = flat(x);
+    x.path ||= '';
     return { ...about(x), data: x, items: [x], icon: x.path, pub: x.from === 'store' ? ['', ''] : x.inline ? [T.via(x.via), 'warn'] : publisher(f, x.path) };
   });
   return grids[name].arrange(list.filter((l) => matches(l.name, l.sub, l.pub[0], l.data.path, l.data.cmd, l.data.about, String(l.data.pid || ''))));
@@ -589,11 +614,21 @@ function commandsFor(l) {
   const frozen = l && isProc() && l.items.every((r) => r.susp);
   const canAct = !!l && isProc() && !lockedLine(l) && !asking;
   const act = isProc() ? [[frozen ? 'resume' : 'suspend', canAct], ['stop', canAct]] : [];
-  if (tab === 'services') act.push(['goProc', !!l?.data.pid]);
+  const x = l?.data, may = !!x && !x.lock && !x.prot && !asking;
+  if (tab === 'startup' || tab === 'tasks') act.push([x && !x.on ? 'enable' : 'disable', may && x.from !== 'wmi']);
+  if (tab === 'services') act.push([x && x.state === 'stopped' ? 'start' : 'halt', may && x.state !== 'pending' && !(x.state === 'stopped' && x.start === 'disabled')], ['mode', may], ['goProc', !!x?.pid]);
+  if (tab === 'history') return [['undo', !!x && !x.undone && !asking]];
   return [...act, ['reveal', !!pathOf(l)]];
 }
 const ACT = {
   stop: () => send('stop'), suspend: () => send('suspend'), resume: () => send('resume'),
+  enable: () => change('enable', kindOf(), 'on'), disable: () => change('disable', kindOf(), 'off'),
+  start: () => change('start', 'run', 'running'), halt: () => change('halt', 'run', 'stopped'),
+  mode() {
+    const l = picked(), now = l.data.start === 'trigger' ? 'manual' : l.data.start, at = $('commands').querySelector('[data-act="mode"]').getBoundingClientRect();
+    showMenu(['auto', 'delayed', 'manual', 'disabled'].map((k) => [T.state[k], k !== now, () => change('mode', 'mode', k)]), at.left, at.bottom + 4, grids.services.shown.get(l.key)?.tr);
+  },
+  undo: () => act('undo', '/api/undo', (l) => ({ id: l.data.id }), (l) => T.undoneOne(l.name)),
   async reveal() {
     const res = await post('/api/reveal', { path: pathOf(picked()) });
     if (!res.ok) toast(await why(res));
@@ -645,13 +680,15 @@ function openMenu(ev, tr) {
   if (!l) return;
   const list = [...commandsFor(l), ['copy', !!pathOf(l)]];
   if (tab === 'procs') list.push(['goDetails', true]);
-  const m = $('menu');
-  m.replaceChildren(...list.map(([k, on]) => h('button', { type: 'button', role: 'menuitem', disabled: !on, onclick: () => { closeMenu(); run(k); } }, T[k])));
-  m.hidden = false;
-  menuFrom = tr;
   // Mở bằng bàn phím thì không có tọa độ chuột, lấy vị trí của dòng.
   const r = tr.getBoundingClientRect();
-  const x = ev.clientX || r.left + 60, y = ev.clientY || r.bottom;
+  showMenu(list.map(([k, on]) => [T[k], on, () => run(k)]), ev.clientX || r.left + 60, ev.clientY || r.bottom, tr);
+}
+function showMenu(list, x, y, from) {
+  const m = $('menu');
+  m.replaceChildren(...list.map(([text, on, go]) => h('button', { type: 'button', role: 'menuitem', disabled: !on, onclick: () => { closeMenu(); go(); } }, text)));
+  m.hidden = false;
+  menuFrom = from;
   m.style.left = `${Math.min(x, innerWidth - m.offsetWidth - 8)}px`;
   m.style.top = `${Math.min(y, innerHeight - m.offsetHeight - 8)}px`;
   m.querySelector('button:not(:disabled)')?.focus();
@@ -667,7 +704,15 @@ function call(url, opt = {}) { return fetch(url, { cache: 'no-store', ...opt, he
 function post(url, body) { return call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
 async function why(res) { try { return T.errors[(await res.json()).error] || T.errors.failed; } catch { return T.errors.failed; } }
 
-async function send(action) {
+function send(action) {
+  return act(action, '/api/process', (l) => ({ ids: [...l.items].sort((a, b) => a.at - b.at).map((r) => r.id), action }), (l) => T.did[action](l.name));
+}
+const kindOf = () => (tab === 'tasks' ? 'task' : 'startup');
+const change = (name, kind, to) => act(name, '/api/change', (l) => ({ kind, id: kind === 'run' || kind === 'mode' ? l.data.name : l.data.id, to }),
+  (l) => T.did[name](l.name) + (kind === 'mode' && l.data.state === 'running' && to === 'disabled' ? `. ${T.stillRuns}` : ''));
+
+// act gửi một việc cần người dùng xác nhận, rồi đọc lại danh sách để thấy kết quả thật.
+async function act(name, url, body, done) {
   const l = picked();
   if (asking || !l) return;
   asking = true;
@@ -675,15 +720,15 @@ async function send(action) {
   render();
   let text;
   try {
-    const ids = [...l.items].sort((a, b) => a.at - b.at).map((r) => r.id);
-    const res = await post('/api/process', { ids, action });
-    text = res.ok ? T.did[action](l.name) : await why(res);
+    const res = await post(url, body(l));
+    text = res.ok ? done(l) : await why(res);
   } catch {
     text = T.errors.failed;
   }
   asking = false;
   toast(text);
   render();
+  if (url !== '/api/process' && tab in lists) load(tab);
 }
 
 let toastTimer;
@@ -768,7 +813,8 @@ function renderDetail() {
 
 function hintOf(l) {
   const x = l.data || l.first;
-  if (x.from === 'store') return '';
+  if (tab === 'history' || x.from === 'store') return '';
+  if (l.data && x.prot) return T.protectedItem;
   if (x.inline) return `${T.inline}. ${T.hint.unknown}`;
   return (tab === 'services' && ofWindows(x.cat) && x.cat !== 'core' && LOSE[low(x.name).replace(/_[0-9a-f]+$/, '')]) || T.hint[x.cat] || '';
 }
@@ -825,6 +871,10 @@ function connList(list) {
 }
 function aboutItem(l) {
   const x = l.data, list = [];
+  if (tab === 'history') {
+    const step = (c) => `${c.id}: ${c.kind === 'startup' ? x.title : `${T.state[c.from] || c.from}, ${T.state[c.to] || c.to}`}`;
+    return [{ title: T.tabs.history, list: [[T.col.what, x.title], [T.col.at, when.format(new Date(x.at))], [T.col.undone, x.undone ? T.undone : T.canUndo], [T.changedTo, x.changes.map(step).join('\n')]] }];
+  }
   if (tab === 'services') {
     list.push([T.d.name, x.name], [T.col.state, T.svc[x.state] || ''], [T.col.start, T.startType[x.start] || T.d.noPath]);
     if (x.pid) list.push(['PID', String(x.pid)]);

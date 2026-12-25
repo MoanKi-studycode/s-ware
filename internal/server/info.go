@@ -79,7 +79,7 @@ func (s *Server) startup(w http.ResponseWriter, _ *http.Request) {
 		engine.Startup(v)
 		v.File = tidyFile(v.File)
 		real := v.Path
-		tidy(&v.Name, &v.Path, &v.Command)
+		tidy(&v.ID, &v.Name, &v.Path, &v.Command)
 		paths[v.Path] = real
 	}
 	s.remember("startup", paths)

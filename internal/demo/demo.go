@@ -27,22 +27,23 @@ type app struct {
 
 // Machine là một máy giả. An toàn khi gọi từ nhiều luồng.
 type Machine struct {
-	mu    sync.Mutex
-	rng   *rand.Rand
-	born  time.Time
-	last  time.Time
-	now   func() time.Time
-	apps  []*app
-	total time.Duration
-	idle  time.Duration
-	out   model.Sample
+	mu     sync.Mutex
+	rng    *rand.Rand
+	born   time.Time
+	last   time.Time
+	now    func() time.Time
+	apps   []*app
+	total  time.Duration
+	idle   time.Duration
+	out    model.Sample
+	states map[string]string // trạng thái người dùng đã đổi
 }
 
 // New tạo máy giả. strange thêm vài chương trình có dấu hiệu lạ.
 func New(strange bool) *Machine { return newAt(strange, time.Now) }
 
 func newAt(strange bool, now func() time.Time) *Machine {
-	m := &Machine{rng: rand.New(rand.NewPCG(1, 2)), now: now, born: now(), last: now()}
+	m := &Machine{rng: rand.New(rand.NewPCG(1, 2)), now: now, born: now(), last: now(), states: map[string]string{}}
 	m.windows()
 	m.user()
 	if strange {

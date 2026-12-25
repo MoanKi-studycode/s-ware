@@ -5,7 +5,7 @@
 S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
 
 > [!IMPORTANT]
-> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Bật, tắt dịch vụ và mục khởi động, chấm điểm và cảnh báo **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt và hoàn tác đã có. Chấm điểm và cảnh báo **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
 
 ## Hiện đã có
 
@@ -19,10 +19,13 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 | Tác vụ theo lịch | Mọi tác vụ, kể cả tác vụ bị ẩn: chạy khi nào, bằng quyền gì, và file thật được chạy |
 | Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
 | Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
+| Đã thay đổi | Những gì bạn đã bật, tắt hoặc đổi, và nút hoàn tác cho từng thay đổi |
 
 Mỗi mục thuộc một trong [bảy nhóm](docs/DESIGN-vi.md#phân-loại), kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc ở đầu cửa sổ.
 
-Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối mạng và chương trình đã mở nó. Dừng hoặc tạm dừng chương trình phải qua hộp xác nhận của Windows.
+Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối mạng và chương trình đã mở nó. Mọi thao tác đều phải qua hộp xác nhận của Windows.
+
+Bật, tắt mục khởi động dùng đúng cơ chế của Task Manager nên không xóa gì. Phần lõi của Windows chỉ xem. S-ware lưu trạng thái cũ vào `%LOCALAPPDATA%\S-ware\thay-doi.json` trước khi thay đổi, nên vẫn hoàn tác được sau khi khởi động lại máy.
 
 ## S-ware sẽ làm gì
 
