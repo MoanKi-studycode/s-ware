@@ -66,10 +66,14 @@ func (h *history) save() error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(h.file), 0o700); err != nil {
+	return writeFile(h.file, b)
+}
+
+func writeFile(file string, b []byte) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
 		return err
 	}
-	tmp := h.file + ".tmp"
+	tmp := file + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
@@ -84,7 +88,7 @@ func (h *history) save() error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, h.file)
+	return os.Rename(tmp, file)
 }
 
 func (h *history) add(e entry) (int, error) {

@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Interface laid out like Task Manager with seven tabs: Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Changes.
+- Interface laid out like Task Manager with eight tabs: Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Changes.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.
 - Details panel: command line, signature, account, administrator rights, hosted services, network connections.
@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Seven groups for every item, with an explanation of what happens if you turn it off. Running remote control software is always pointed out.
 - Finds the real file being run by `rundll32.exe`, `powershell.exe`, `cmd.exe` and similar programs.
 - Checks files of Store apps against the signed block map of their package.
+- Scores every unusual sign, with the reason and the evidence. You can trust an item, except for hard evidence.
+- Safety tab: hidden services and tasks, commands you were tricked into pasting in the Run box, programs attached to IFEO, Winlogon, AppInit_DLLs and COM, and weakened protection. It says what could not be checked.
+- Recognizes miners that use the CPU or GPU for a long time, including those that stop when Task Manager opens.
+- GPU column for each process.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Vietnamese interface with light and dark themes, served by a local server that listens only on `127.0.0.1`.
 - System tray icon.

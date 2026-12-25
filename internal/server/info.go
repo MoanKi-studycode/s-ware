@@ -58,6 +58,7 @@ func (s *Server) services(w http.ResponseWriter, _ *http.Request) {
 	for i := range list {
 		v := &list[i]
 		engine.Service(v)
+		engine.ServiceRisk(v, s.Trusted)
 		v.File = tidyFile(v.File)
 		real := v.Path
 		tidy(&v.Name, &v.Display, &v.About, &v.User, &v.Path, &v.Command)
@@ -77,6 +78,7 @@ func (s *Server) startup(w http.ResponseWriter, _ *http.Request) {
 	for i := range list {
 		v := &list[i]
 		engine.Startup(v)
+		engine.StartupRisk(v, s.Trusted)
 		v.File = tidyFile(v.File)
 		real := v.Path
 		tidy(&v.ID, &v.Name, &v.Path, &v.Command)
@@ -96,6 +98,7 @@ func (s *Server) tasks(w http.ResponseWriter, _ *http.Request) {
 	for i := range list {
 		v := &list[i]
 		engine.Task(v)
+		engine.TaskRisk(v, s.Trusted)
 		v.File = tidyFile(v.File)
 		real := v.Program
 		tidy(&v.Path, &v.Author, &v.About, &v.User, &v.Command, &v.Program)

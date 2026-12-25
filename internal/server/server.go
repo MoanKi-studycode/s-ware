@@ -15,6 +15,7 @@ import (
 	"io/fs"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"time"
@@ -43,8 +44,8 @@ type Options struct {
 	// Confirm hỏi người dùng bằng hộp thoại nằm ngoài trình duyệt, để mã chạy trong
 	// trình duyệt không tự bấm đồng ý được.
 	Confirm func(title, text string) bool
-	// History là file nhật ký để hoàn tác. Trống thì chỉ giữ trong RAM.
-	History string
+	// Dir là thư mục giữ nhật ký hoàn tác và danh sách tin cậy. Trống thì chỉ giữ trong RAM.
+	Dir string
 }
 
 type session struct{ cookie, page string }
@@ -60,18 +61,30 @@ type Server struct {
 	asking sync.Mutex
 
 	history *history
+	trust   *trust
 
 	mu       sync.Mutex
 	logins   map[string]time.Time
 	sessions []session
+	labels   map[string]string            // mã trong tab An toàn -> mô tả để hỏi người dùng
 	paths    map[string]map[string]string // danh sách -> đường dẫn đã hiện -> đường dẫn thật
 }
 
 // New mở cổng ngẫu nhiên trên 127.0.0.1. Gọi Serve để bắt đầu nhận yêu cầu.
 func New(opt Options) (*Server, error) {
-	past, err := openHistory(opt.History)
+	at := func(name string) string {
+		if opt.Dir == "" {
+			return ""
+		}
+		return filepath.Join(opt.Dir, name)
+	}
+	past, err := openHistory(at("thay-doi.json"))
 	if err != nil {
 		return nil, fmt.Errorf("không đọc được nhật ký thay đổi: %w", err)
+	}
+	known, err := openTrust(at("tin-cay.json"))
+	if err != nil {
+		return nil, fmt.Errorf("không đọc được danh sách tin cậy: %w", err)
 	}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -79,7 +92,7 @@ func New(opt Options) (*Server, error) {
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	s := &Server{
-		opt: opt, ln: ln, now: time.Now, history: past,
+		opt: opt, ln: ln, now: time.Now, history: past, trust: known,
 		host: ln.Addr().String(),
 		// Trình duyệt dùng chung cookie giữa các cổng của 127.0.0.1. Có số cổng trong tên
 		// thì bản mô phỏng và bản thật chạy cùng lúc không ghi đè cookie của nhau.
@@ -95,6 +108,8 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/services", s.auth(s.services))
 	mux.HandleFunc("GET /api/startup", s.auth(s.startup))
 	mux.HandleFunc("GET /api/tasks", s.auth(s.tasks))
+	mux.HandleFunc("GET /api/safety", s.auth(s.safety))
+	mux.HandleFunc("POST /api/trust", s.auth(s.setTrust))
 	mux.HandleFunc("GET /api/icon", s.auth(s.icon))
 	mux.HandleFunc("POST /api/reveal", s.auth(s.reveal))
 	mux.HandleFunc("POST /api/process", s.auth(s.process))

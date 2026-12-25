@@ -106,6 +106,13 @@ Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của 
 | Driver có lỗ hổng | Đối chiếu mã băm với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
 | Bán băng thông (proxyware) | Lưu lượng ra đều đặn từ ứng dụng không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
 
+Vài chi tiết rút ra khi thử trên máy thật:
+
+- Windows cũng giấu vài dịch vụ của chính nó khỏi tài khoản thường, ví dụ `ZTHELPER`. Vì vậy chỉ báo khi file của dịch vụ không phải của Microsoft.
+- Khóa registry do phần mềm đã gỡ để lại không phải dịch vụ ẩn. Windows trả lời "không có dịch vụ này" thay vì "không cho xem".
+- Vùng loại trừ của Defender và một phần danh sách tác vụ chỉ quản trị viên đọc được. Tab An toàn nói rõ là chưa kiểm tra được, không coi là sạch.
+- Trò chơi giảm tải khi mất tiêu điểm, nên chương trình đang có cửa sổ không bị xét là né Task Manager.
+
 Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ báo nhầm khi".
 
 ## Giới hạn

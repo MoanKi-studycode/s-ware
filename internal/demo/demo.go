@@ -23,6 +23,7 @@ type app struct {
 	load  float64 // phần trăm toàn máy
 	wave  float64 // độ dao động quanh load
 	after time.Duration
+	gpu   float64 // phần trăm card đồ họa trên mỗi phần trăm CPU
 }
 
 // Machine là một máy giả. An toàn khi gọi từ nhiều luồng.
@@ -36,6 +37,7 @@ type Machine struct {
 	total  time.Duration
 	idle   time.Duration
 	out    model.Sample
+	odd    bool              // có chương trình lạ
 	states map[string]string // trạng thái người dùng đã đổi
 }
 
@@ -46,7 +48,7 @@ func newAt(strange bool, now func() time.Time) *Machine {
 	m := &Machine{rng: rand.New(rand.NewPCG(1, 2)), now: now, born: now(), last: now(), states: map[string]string{}}
 	m.windows()
 	m.user()
-	if strange {
+	if m.odd = strange; strange {
 		m.strange()
 	}
 	return m
@@ -108,7 +110,7 @@ func (m *Machine) user() {
 
 // strange dựng các tình huống mà bản sau phải nhận ra. Bản này chỉ cần hiển thị đúng, không phán xét.
 func (m *Machine) strange() {
-	m.add(7100, 3100, "svchost.exe", home+`AppData\Local\Temp\svchost.exe`, 34, 3, 412*mb, 9)
+	m.add(7100, 3100, "svchost.exe", home+`AppData\Local\Temp\svchost.exe`, 34, 3, 412*mb, 9).gpu = 2
 	m.add(7200, 3100, "hoadon\u202efdp.exe", home+`Downloads\hoadon`+"\u202e"+`fdp.exe`, 0.1, 0.1, 18*mb, 4)
 	late := m.add(8800, 7100, "updater.exe", home+`AppData\Roaming\WinUpdate\updater.exe`, 6, 2, 64*mb, 6)
 	late.after = 12 * time.Second
@@ -140,6 +142,7 @@ func (m *Machine) Sample() (*model.Sample, error) {
 			spent := time.Duration(float64(whole) * pct / 100)
 			a.CPUTime += spent
 			busy += spent
+			a.GPU = pct * a.gpu
 		}
 		used += a.Mem
 		m.out.Procs = append(m.out.Procs, a.Proc)
