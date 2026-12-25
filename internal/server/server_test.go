@@ -28,6 +28,11 @@ type fakeSource struct {
 	gone     model.ID
 	services []model.Service
 	tasks    []model.Task
+	startup  []model.Startup
+	needs    []string // dịch vụ bị kéo theo
+	during   func()
+	failAt   int
+	applyErr error
 }
 
 func (f *fakeSource) Detail(id model.ID) (*model.Detail, error) {
@@ -35,7 +40,29 @@ func (f *fakeSource) Detail(id model.ID) (*model.Detail, error) {
 }
 func (f *fakeSource) Services() ([]model.Service, error) { return f.services, nil }
 func (f *fakeSource) Startup() ([]model.Startup, error) {
-	return []model.Startup{{Name: "goi", From: "store"}}, nil
+	return append([]model.Startup{{ID: "store|goi", Name: "goi", From: "store"}}, f.startup...), nil
+}
+func (f *fakeSource) Plan(kind, id, to string) ([]model.Change, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	plan := []model.Change{{Kind: kind, ID: id, From: "cũ", To: to}}
+	for _, name := range f.needs {
+		plan = append([]model.Change{{Kind: kind, ID: name, From: "cũ", To: to}}, plan...)
+	}
+	return plan, nil
+}
+func (f *fakeSource) Apply(list []model.Change) (int, error) {
+	if f.during != nil {
+		f.during()
+	}
+	for i, c := range list {
+		if f.failAt > 0 && i+1 == f.failAt {
+			return i, f.applyErr
+		}
+		f.did = append(f.did, c.Kind+" "+c.ID+" "+c.To)
+	}
+	return len(list), nil
 }
 func (f *fakeSource) Tasks() ([]model.Task, error) { return f.tasks, nil }
 func (f *fakeSource) Icon(path string) ([]byte, error) {

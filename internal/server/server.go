@@ -10,6 +10,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net"
@@ -42,6 +43,8 @@ type Options struct {
 	// Confirm hỏi người dùng bằng hộp thoại nằm ngoài trình duyệt, để mã chạy trong
 	// trình duyệt không tự bấm đồng ý được.
 	Confirm func(title, text string) bool
+	// History là file nhật ký để hoàn tác. Trống thì chỉ giữ trong RAM.
+	History string
 }
 
 type session struct{ cookie, page string }
@@ -56,6 +59,8 @@ type Server struct {
 	hub    hub
 	asking sync.Mutex
 
+	history *history
+
 	mu       sync.Mutex
 	logins   map[string]time.Time
 	sessions []session
@@ -64,13 +69,17 @@ type Server struct {
 
 // New mở cổng ngẫu nhiên trên 127.0.0.1. Gọi Serve để bắt đầu nhận yêu cầu.
 func New(opt Options) (*Server, error) {
+	past, err := openHistory(opt.History)
+	if err != nil {
+		return nil, fmt.Errorf("không đọc được nhật ký thay đổi: %w", err)
+	}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	s := &Server{
-		opt: opt, ln: ln, now: time.Now,
+		opt: opt, ln: ln, now: time.Now, history: past,
 		host: ln.Addr().String(),
 		// Trình duyệt dùng chung cookie giữa các cổng của 127.0.0.1. Có số cổng trong tên
 		// thì bản mô phỏng và bản thật chạy cùng lúc không ghi đè cookie của nhau.
@@ -89,6 +98,9 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/icon", s.auth(s.icon))
 	mux.HandleFunc("POST /api/reveal", s.auth(s.reveal))
 	mux.HandleFunc("POST /api/process", s.auth(s.process))
+	mux.HandleFunc("GET /api/history", s.auth(s.changes))
+	mux.HandleFunc("POST /api/change", s.auth(s.change))
+	mux.HandleFunc("POST /api/undo", s.auth(s.undo))
 	mux.Handle("GET /", http.FileServerFS(opt.Web))
 	s.http = &http.Server{
 		Handler:           s.guard(mux),
@@ -351,7 +363,19 @@ func fail(w http.ResponseWriter, status int, code string) {
 	json.NewEncoder(w).Encode(map[string]string{"error": code})
 }
 
+// conflicts là các lỗi do trạng thái của mục, giao diện có câu giải thích riêng cho từng lỗi.
+var conflicts = map[error]string{
+	model.ErrCore: "core", model.ErrNeeded: "needed", model.ErrProtected: "protected", model.ErrViewOnly: "viewonly", model.ErrSame: "same",
+	model.ErrChanged: "changed", model.ErrRefused: "refused", model.ErrSlow: "slow", model.ErrOff: "off", model.ErrDeclined: "declined",
+}
+
 func failWith(w http.ResponseWriter, err error) {
+	for e, code := range conflicts {
+		if errors.Is(err, e) {
+			fail(w, http.StatusConflict, code)
+			return
+		}
+	}
 	switch {
 	case errors.Is(err, model.ErrGone):
 		fail(w, http.StatusNotFound, "gone")

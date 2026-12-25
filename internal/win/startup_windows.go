@@ -129,6 +129,15 @@ var (
 	folderRoaming       = syscall.GUID{Data1: 0x3EB685DB, Data2: 0x65F9, Data3: 0x4CF6, Data4: [8]byte{0xA0, 0x3A, 0xE3, 0xEF, 0x65, 0x72, 0x9F, 0x3D}}
 )
 
+// DataDir là nơi S-ware cất dữ liệu của mình.
+func DataDir() string {
+	dir := folder(folderLocal)
+	if dir == "" {
+		return ""
+	}
+	return dir + `\S-ware`
+}
+
 // newPaths chuẩn bị giá trị cho %SystemRoot%, %ProgramFiles%... Lấy từ Windows và HKLM, không lấy
 // từ biến môi trường vì người dùng thường sửa được chúng.
 func newPaths() *paths {
@@ -483,6 +492,8 @@ func describeService(manager uintptr, p *paths, s *model.Service) {
 		ok, _, _ := procServiceMore.Call(h, level, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(unsafe.Pointer(&need)))
 		return ok != 0
 	}
+	const launchProtected = 12
+	s.Protected = more(launchProtected) && le.Uint32(buf) != 0
 	if more(description) {
 		s.About = b.text(le.Uint64(buf))
 	}
@@ -574,7 +585,7 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 			if cmd == "" {
 				continue
 			}
-			s := model.Startup{Name: name, Command: cmd, From: r.from, Enabled: state(r.root, r.list, name)}
+			s := model.Startup{ID: r.from + "|" + name, Name: name, Command: cmd, From: r.from, Enabled: state(r.root, r.list, name)}
 			s.Path, s.Via, s.Inline = p.target(cmd)
 			add(s)
 		}
@@ -599,7 +610,7 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 				continue
 			}
 			full := filepath.Join(dir, e.Name())
-			s := model.Startup{Name: strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())), Command: full, Path: full, From: f.from,
+			s := model.Startup{ID: f.from + "|" + e.Name(), Name: strings.TrimSuffix(e.Name(), filepath.Ext(e.Name())), Command: full, Path: full, From: f.from,
 				Enabled: state(f.root, "StartupFolder", e.Name())}
 			if strings.EqualFold(filepath.Ext(e.Name()), ".lnk") {
 				if b, err := os.ReadFile(full); err == nil {
@@ -631,7 +642,7 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 					if name == "" {
 						name, _, _ = strings.Cut(pkg, "_")
 					}
-					add(model.Startup{Name: name, Command: pkg + "!" + task, From: "store", Enabled: v == 2 || v == 4})
+					add(model.Startup{ID: "store|" + pkg + "!" + task, Name: name, Command: pkg + "!" + task, From: "store", Enabled: v == 2 || v == 4})
 				}
 				tk.close()
 			}

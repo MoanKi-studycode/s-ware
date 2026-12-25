@@ -84,7 +84,9 @@ Quy tắc chung:
 - Mọi thao tác phải qua bước xác nhận.
 - Trước khi dừng dịch vụ, liệt kê các dịch vụ khác phụ thuộc vào nó.
 - Lưu trạng thái cũ trước khi đổi, để hoàn tác được từng mục.
-- Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị.
+- Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị. S-ware mở lại chính nó với đúng các bước cần làm, làm xong thì thoát.
+- Trạng thái hiện tại khác với lúc bạn đồng ý thì dừng lại, để không ghi đè thay đổi của chương trình khác.
+- Nhật ký hoàn tác nằm trong thư mục của người dùng nên chương trình khác sửa được. Vì vậy hộp xác nhận nêu đúng mục sẽ bị đổi, và hoàn tác cũng không tắt được phần lõi của Windows.
 - Dịch vụ được Windows bảo vệ sẽ từ chối thay đổi. S-ware báo rõ lý do và không tìm cách lách.
 
 ### Dịch vụ dùng `svchost.exe`

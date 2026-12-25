@@ -118,9 +118,16 @@ func Service(s *model.Service) {
 	if i := strings.LastIndexByte(name, '_'); i > 0 {
 		base = name[:i]
 	}
+	core := coreServices[name] || coreServices[base]
 	s.Category = thing{path: s.Path, system: s.System, guard: s.Guard, file: s.File,
-		core: coreServices[name] || coreServices[base], safety: securityServices[name] || securityServices[base]}.category()
-	s.Locked = s.Category == CatCore
+		core: core, safety: securityServices[name] || securityServices[base]}.category()
+	s.Locked = locked(s.Category, core)
+}
+
+// locked khóa cả mục chưa kiểm tra xong mà tên nằm trong danh sách thiết yếu, để vài giây đầu sau khi mở
+// S-ware không ai tắt nhầm phần lõi.
+func locked(category string, core bool) bool {
+	return category == CatCore || category == CatPending && core
 }
 
 // Startup xếp nhóm một mục khởi động.
@@ -160,5 +167,5 @@ func Task(t *model.Task) {
 			t.Also = append(t.Also, s.Command)
 		}
 	}
-	t.Locked = t.Category == CatCore
+	t.Locked = locked(t.Category, core)
 }

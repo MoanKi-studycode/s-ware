@@ -5,7 +5,7 @@
 S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
 > [!IMPORTANT]
-> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Enabling and disabling services and startup items, scoring and warnings **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.md).
+> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo is in place. Scoring and warnings **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What works today
 
@@ -19,10 +19,13 @@ The layout follows Task Manager and shows real numbers from the running machine.
 | Scheduled tasks | Every task, including hidden ones: when it runs, with what rights, and the real file it runs |
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |
+| Changes | What you have turned on, turned off or changed, with an undo button for each change |
 
 Every item belongs to one of [seven groups](docs/DESIGN.md#groups), with an explanation of what happens if you turn it off. Remote control software that is running is always pointed out at the top of the window.
 
-Select a row to see its command line, signature, version, network connections and the program that opened it. Stopping or suspending a program goes through a Windows confirmation dialog.
+Select a row to see its command line, signature, version, network connections and the program that opened it. Every action goes through a Windows confirmation dialog.
+
+Turning startup items on and off uses the same mechanism as Task Manager, so nothing is deleted. Core parts of Windows are view only. S-ware saves the previous state to `%LOCALAPPDATA%\S-ware\thay-doi.json` before each change, so it can still be undone after a restart.
 
 ## What S-ware will do
 

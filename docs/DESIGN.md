@@ -84,7 +84,9 @@ General rules:
 - Every action needs confirmation.
 - Before stopping a service, list the other services that depend on it.
 - Save the previous state before each change, so every item can be undone.
-- Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator.
+- Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator. S-ware starts itself again with just the steps to perform, and that copy exits when they are done.
+- If the current state differs from what it was when you agreed, stop, so that another program's change is not overwritten.
+- The undo log is stored in the user's folder, so other programs can edit it. That is why the confirmation names the exact item to be changed, and undo can't turn off core parts of Windows either.
 - Services protected by Windows will refuse changes. S-ware explains why and does not try to work around it.
 
 ### Services inside `svchost.exe`

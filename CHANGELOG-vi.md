@@ -8,11 +8,14 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 
 ### Thêm
 
-- Giao diện bố trí giống Task Manager với sáu tab: Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ.
+- Giao diện bố trí giống Task Manager với bảy tab: Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ, Đã thay đổi.
 - Tên, biểu tượng, nhà phát hành và phiên bản của từng chương trình. Nhà phát hành lấy từ chữ ký số đã kiểm tra.
 - Biểu đồ CPU, từng luồng CPU, RAM, ổ đĩa và mạng trong 60 giây gần nhất.
 - Bảng chi tiết: dòng lệnh, chữ ký, tài khoản, quyền quản trị, dịch vụ bên trong, kết nối mạng.
-- Xem dịch vụ, tác vụ theo lịch, mục khởi động và bộ kích hoạt WMI. Chưa cho bật, tắt.
+- Xem dịch vụ, tác vụ theo lịch, mục khởi động và bộ kích hoạt WMI.
+- Bật, tắt mục khởi động và tác vụ mà không xóa chúng. Dừng, chạy và đổi kiểu khởi động dịch vụ, nêu rõ dịch vụ khác bị dừng theo.
+- Tab Đã thay đổi: hoàn tác từng thay đổi về đúng trạng thái cũ, kể cả sau khi khởi động lại máy.
+- Chỉ xin quyền quản trị cho đúng thao tác Windows đòi hỏi. Cửa sổ chính không chạy bằng quyền quản trị.
 - Bảy nhóm cho mọi mục, kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc.
 - Tìm ra file thật được chạy hộ bởi `rundll32.exe`, `powershell.exe`, `cmd.exe` và các chương trình tương tự.
 - Đối chiếu file của ứng dụng Store với bản kê đã ký của gói.
