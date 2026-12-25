@@ -13,13 +13,14 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 
 | Tab | Cho biết |
 |---|---|
-| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, kèm nhà phát hành lấy từ chữ ký số, CPU, RAM, tốc độ đọc/ghi |
+| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, tốc độ đọc/ghi và tốc độ mạng |
 | Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
 | Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup, gói ứng dụng và bộ kích hoạt WMI, đang bật hay tắt |
 | Tác vụ theo lịch | Mọi tác vụ, kể cả tác vụ bị ẩn: chạy khi nào, bằng quyền gì, và file thật được chạy |
 | Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
 | Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
 | An toàn | Những dấu hiệu lạ tìm thấy trên máy, kèm lý do, và những chỗ chưa kiểm tra được |
+| Phần cứng | Tình trạng ổ đĩa, pin, RAM, card đồ họa, và lỗi phần cứng Windows ghi lại trong 30 ngày |
 | Đã thay đổi | Những gì bạn đã bật, tắt hoặc đổi, và nút hoàn tác cho từng thay đổi |
 
 Mỗi mục thuộc một trong [bảy nhóm](docs/DESIGN-vi.md#phân-loại), kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc ở đầu cửa sổ.

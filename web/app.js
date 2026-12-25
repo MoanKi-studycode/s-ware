@@ -10,7 +10,7 @@ document.documentElement.dataset.theme =
 
 // Mọi câu chữ nằm ở đây, để thêm tiếng Anh mà không phải sửa chỗ khác.
 const T = {
-  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', safety: 'An toàn', history: 'Đã thay đổi' },
+  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', safety: 'An toàn', hardware: 'Phần cứng', history: 'Đã thay đổi' },
   fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', toLight: 'Nền sáng',
   search: 'Tìm tên, nhà phát hành, PID',
   stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
@@ -21,7 +21,7 @@ const T = {
   col: {
     name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Đọc/ghi', net: 'Mạng',
     user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
-    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm',
+    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm', temp: 'Nhiệt độ', note: 'Chi tiết',
   },
   tip: {
     cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
@@ -38,6 +38,7 @@ const T = {
     details: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
     services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', remote: 'Điều khiển từ xa', windows: 'Windows, tắt được', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
     startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
+    hardware: { all: 'Tất cả', issue: 'Cần chú ý' },
     safety: { all: 'Tất cả', danger: 'Nguy hiểm', warn: 'Đáng ngờ', trusted: 'Đã tin cậy' },
     history: { all: 'Tất cả', open: 'Còn hoàn tác được' },
     tasks: { all: 'Tất cả', other: 'Không phải của Windows', on: 'Đang bật', off: 'Đang tắt', hidden: 'Bị ẩn', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần' },
@@ -73,7 +74,27 @@ const T = {
   },
   blind: {
     exclusions: 'vùng loại trừ của Defender (Windows chỉ cho quản trị viên xem)', tasks: 'một số tác vụ bị giấu (cần quyền quản trị)', services: 'danh sách dịch vụ', ifeo: 'danh sách chương trình bị chạy thay',
-    hosts: 'file hosts', startup: 'mục khởi động', drivers: 'danh sách driver bị Microsoft chặn (không đọc được trên máy này)', tasklist: 'tác vụ theo lịch',
+    hosts: 'file hosts', startup: 'mục khởi động', events: 'nhật ký lỗi của Windows', drivers: 'danh sách driver bị Microsoft chặn (không đọc được trên máy này)', tasklist: 'tác vụ theo lịch',
+  },
+  hw: {
+    kind: { disk: 'Ổ đĩa', battery: 'Pin', ram: 'RAM', gpu: 'Card đồ họa', faults: 'Lỗi đã ghi lại' },
+    state: { good: 'Tốt', warn: 'Cần chú ý', bad: 'Có nguy cơ hỏng', unknown: 'Không rõ' },
+    disk: (name) => `Ổ ${name}`,
+    faults: { whea: 'Lỗi do CPU hoặc bo mạch báo', memory: 'Lỗi RAM', storage: 'Lỗi đọc ghi ổ đĩa', display: 'Card đồ họa bị treo' },
+    why: {
+      failing: 'Ổ này sắp hỏng hoặc không còn đáng tin. Hãy sao lưu dữ liệu quan trọng ngay, rồi thay ổ.', readonly: 'Ổ đã tự khóa, chỉ còn đọc được. Hãy sao lưu dữ liệu ngay, rồi thay ổ.',
+      spare: 'Ổ gần hết vùng nhớ dự phòng. Hãy sao lưu dữ liệu ngay, rồi thay ổ.', windows: 'Windows báo ổ này có vấn đề. Hãy sao lưu dữ liệu quan trọng.', errors: 'Ổ từng không đọc lại được dữ liệu đã ghi. Hãy sao lưu dữ liệu quan trọng.',
+      worn: 'Ổ đã dùng gần hết tuổi thọ mà nhà sản xuất tính. Nó có thể còn chạy lâu, nhưng nên có bản sao lưu.', hot: 'Đang quá nóng. Hãy kiểm tra quạt, bụi và chỗ thoát gió.',
+      tired: 'Pin đã chai, thời gian dùng ngắn hơn hẳn lúc mới.', dead: 'Pin chai nặng, máy có thể tắt đột ngột. Nên thay pin. Nếu pin phồng, hãy ngừng dùng.',
+      memory: 'Windows ghi lại lỗi RAM trong 30 ngày qua. Hãy chạy Windows Memory Diagnostic, và thử tháo lắp lại các thanh RAM.', whea: 'Phần cứng báo lỗi cho Windows trong 30 ngày qua. Nếu máy đang ép xung, hãy trả về mức gốc.',
+      storage: 'Windows không đọc được một số chỗ trên ổ đĩa. Hãy sao lưu dữ liệu, rồi kiểm tra ổ và dây cắm.', resets: 'Card đồ họa bị treo nhiều lần trong 30 ngày qua. Hãy cập nhật driver và kiểm tra nhiệt độ.', display: 'Windows phải khởi động lại card đồ họa nhiều lần. Hãy cập nhật driver và kiểm tra nhiệt độ.',
+    },
+    fine: { disk: 'Chưa thấy dấu hiệu hỏng. Vẫn nên có bản sao lưu, vì ổ có thể hỏng mà không báo trước.', battery: 'Pin còn giữ được phần lớn dung lượng.', ram: 'Windows chưa ghi lại lỗi RAM nào trong 30 ngày qua. Đây không phải là bài kiểm tra RAM đầy đủ.', gpu: 'Không thấy dấu hiệu bất thường.', faults: 'Không có lỗi nào trong 30 ngày qua.' },
+    unsure: 'Phần cứng này, hoặc Windows, không cho biết đủ số liệu để đánh giá.',
+    media: { ssd: 'SSD', hdd: 'Ổ cơ (HDD)' }, power: { charging: 'Đang sạc', plugged: 'Cắm điện, không sạc', using: 'Đang dùng pin' },
+    f: { kind: 'Loại', model: 'Mã sản phẩm', power: 'Nguồn điện', maker: 'Hãng', temp: 'Nhiệt độ', wear: 'Tuổi thọ đã dùng', spare: 'Vùng dự phòng còn', written: 'Đã ghi tổng cộng', read: 'Đã đọc tổng cộng', hours: 'Đã chạy', unsafe: 'Mất điện đột ngột', errors: 'Lỗi dữ liệu', full: 'Dung lượng khi đầy', design: 'Dung lượng lúc mới', cycles: 'Số lần sạc', charge: 'Đang còn',
+      speed: 'Tốc độ', rated: 'Tốc độ tối đa của thanh', slot: 'Khe cắm', memory: 'Bộ nhớ', driver: 'Phiên bản driver', date: 'Ngày của driver', fan: 'Quạt', count: 'Số lần trong 30 ngày', last: 'Lần gần nhất' },
+    hours: (h) => `${n0.format(h)} giờ`, times: (n) => `${n0.format(n)} lần`, rpm: (n) => `${n0.format(n)} vòng/phút`, mts: (n) => `${n0.format(n)} MT/s`, wh: (n) => `${n1.format(n / 1000)} Wh`, degrees: (n) => `${n0.format(n)} °C`, left: (n) => `còn ${pct(n)} so với lúc mới`, worn: (n) => `đã dùng ${pct(n)} tuổi thọ`,
   },
   blindNote: (list) => `Chưa kiểm tra được: ${list}.`,
   clean: 'Chưa thấy dấu hiệu lạ nào. S-ware không thay thế phần mềm diệt virus, hãy để phần mềm đó tiếp tục chạy.',
@@ -257,6 +278,7 @@ const GLYPH = {
   tasks: 'M9 2.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM9 5v4l3 2',
   details: 'M3 4h1M7 4h8M3 9h1M7 9h8M3 14h1M7 14h8',
   services: 'M9 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.5 1.5M12.5 12.5 14 14M14 4l-1.5 1.5M5.5 12.5 4 14',
+  hardware: 'M5 5h8v8H5zM7 2v3M11 2v3M7 13v3M11 13v3M2 7h3M2 11h3M13 7h3M13 11h3',
   theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
   stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', safety: 'M9 2l6 2v5c0 3.5-2.5 5.800-6 7-3.500-1.200-6-3.500-6-7V4z', trust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM6 9l2 2 4-4', untrust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM7 7l4 4M11 7l-4 4', goItem: 'M3 9h11M10 5l4 4-4 4', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
 };
@@ -290,10 +312,11 @@ const base = (path) => path.slice(path.lastIndexOf('\\') + 1);
 const rows = new Map();  // mã tiến trình -> dòng số liệu
 let info = { ready: false, cpu: 0, machine: null, now: null };
 let hist = [];           // điểm hiệu năng, cũ trước
-const lists = { services: null, startup: null, tasks: null, history: null, safety: null };
-let blind = [], unchecked = false;
+const lists = { services: null, startup: null, tasks: null, history: null, safety: null, hardware: null };
+const blind = { safety: [], hardware: [] };
+let unchecked = false;
 let tab = 'procs', query = '', asking = false;
-const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all', history: 'all', safety: 'all' };
+const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all', history: 'all', safety: 'all', hardware: 'all' };
 
 const ofWindows = (cat) => cat === 'windows' || cat === 'core';
 const pidOf = (id) => id.slice(0, id.indexOf('-'));
@@ -409,7 +432,7 @@ class Grid {
     this.open = new Set(); this.shown = new Map(); this.sel = null; this.hover = false;
     this.head = h('tr'); this.body = h('tbody');
     this.none = h('p', { class: 'empty', hidden: true });
-    this.el = h('div', null, h('table', null, h('thead', null, this.head), this.body), this.none);
+    this.el = h('div', { class: `list-${name}` }, h('table', null, h('thead', null, this.head), this.body), this.none);
     for (const c of cols) {
       c.total = h('b'); c.total.hidden = !c.sum;
       const th = h('th', { scope: 'col', class: cls(c) },
@@ -596,6 +619,10 @@ const grids = {
     { k: 'name', val: (l) => l.name }, textCol('level', 110, (l) => [levelOf(l.data.risk), l.data.risk.lv ? 'warn' : 'quiet'], 0), { k: 'score', w: 70, num: true, val: (l) => l.data.risk.score, get: (l) => String(l.data.risk.score) },
     textCol('kind', 210, (l) => T.kind[l.data.kind], 1),
   ], 'score', true),
+  hardware: new Grid('hardware', [
+    { k: 'name', val: (l) => l.name }, textCol('state', 140, (l) => [T.hw.state[l.data.state], l.data.state === 'good' ? '' : l.data.state === 'unknown' ? 'quiet' : 'warn'], 0),
+    { k: 'temp', w: 92, num: true, val: (l) => l.data.temp || 0, get: (l) => (l.data.temp ? T.hw.degrees(l.data.temp) : '') }, textCol('note', 260, (l) => l.note, 1),
+  ]),
   history: new Grid('history', [
     { k: 'name', val: (l) => l.name }, textCol('what', 180, (l) => l.data.title, 0), { k: 'at', w: 145, num: true, val: (l) => l.data.at, get: (l) => when.format(new Date(l.data.at)) },
     textCol('undone', 170, (l) => (l.data.undone ? [T.undone, 'quiet'] : T.canUndo), 1),
@@ -643,9 +670,24 @@ const lineOf = {
   tasks: () => extra('tasks', (x) => ({ key: x.id, name: base(x.id), sub: x.id.slice(0, x.id.lastIndexOf('\\')) })),
   safety: () => extra('safety', (x) => ({ key: x.risk.key + x.kind + x.where, name: x.kind === 'run' ? x.value : x.kind === 'tasks' || x.kind === 'task' ? base(x.name) : x.name,
     sub: x.risk.signs.map((s) => T.sign[s.k][0]).join('. ') })),
+  hardware: () => (lists.hardware || []).length ? partLines() : [],
   history: () => extra('history', (x) => ({ key: String(x.id), name: x.name, sub: '' })),
   services: () => extra('services', (x) => ({ key: x.name, name: x.display || x.name, sub: x.name })),
 };
+const partName = (x) => (x.kind === 'disk' ? T.hw.disk(x.name) : x.kind === 'faults' ? T.hw.faults[x.id] : x.kind === 'ram' ? `RAM ${x.slot || ''}` : x.name || T.hw.kind[x.kind]);
+function partLines() {
+  const note = (x) => {
+    if (x.kind === 'disk') return [x.media && T.hw.media[x.media], bytes(x.size), x.wear !== undefined && T.hw.worn(x.wear)];
+    if (x.kind === 'battery') return [x.charge !== undefined && pct(x.charge), x.design && T.hw.left(Math.min(100, (100 * x.full) / x.design))];
+    if (x.kind === 'ram') return [x.media, bytes(x.size), x.speed && T.hw.mts(x.speed)];
+    if (x.kind === 'gpu') return [x.size && bytes(x.size), x.driver && `driver ${x.driver}`];
+    return [T.hw.times(x.count || 0)];
+  };
+  const list = lists.hardware.filter((x) => filter.hardware === 'all' || x.state === 'warn' || x.state === 'bad');
+  const lines = list.map((x) => ({ key: x.id, name: partName(x), sub: x.kind === 'disk' ? x.model : '', data: x, items: [x], part: x.kind, note: note(x).filter(Boolean).join(', ') })).filter((l) => matches(l.name, l.sub, l.note));
+  // Giữ đúng thứ tự nhóm khi chưa chọn cột nào để xếp.
+  return grids.hardware.sort ? grids.hardware.arrange(lines) : lines;
+}
 const startupKey = (x) => `${x.from}|${x.cmd || ''}|${x.name}`;
 function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến trình
   const s = x.file?.sig;
@@ -675,6 +717,7 @@ function commandsFor(l) {
   const x = l?.data, may = !!x && !x.lock && !x.prot && !asking;
   if (tab === 'startup' || tab === 'tasks') act.push([x && !x.on ? 'enable' : 'disable', may && x.from !== 'wmi']);
   if (tab === 'services') act.push([x && x.state === 'stopped' ? 'start' : 'halt', may && x.state !== 'pending' && !(x.state === 'stopped' && x.start === 'disabled')], ['mode', may], ['goProc', !!x?.pid]);
+  if (tab === 'hardware') return [];
   if (tab === 'safety') return [[x?.risk.trust ? 'untrust' : 'trust', !!x && !asking], ['goItem', !!x && !!GO[x.kind]], ['reveal', !!pathOf(l)]];
   if (tab === 'history') return [['undo', !!x && !x.undone && !asking]];
   return [...act, ['reveal', !!pathOf(l)]];
@@ -878,7 +921,7 @@ function renderDetail() {
     box.scrollTop = top;
     if (focus) close.focus();
   }
-  setIcon(panel.icon, pathOf(l));
+  setIcon(panel.icon, pathOf(l)); panel.icon.hidden = tab === 'hardware';
   setText(panel.name, l.name);
   setText(panel.sub, l.data ? l.data.about || l.sub || '' : aboutOf(l.first) || l.first.name);
   const tip = isProc() && lockedLine(l) ? T.locked : hintOf(l);
@@ -898,6 +941,7 @@ function renderDetail() {
 function hintOf(l) {
   const x = l.data || l.first;
   if (tab === 'safety') return T.safetyHint[x.risk.lv || ''];
+  if (tab === 'hardware') return x.state === 'unknown' ? T.hw.unsure : x.why ? x.why.map((k) => T.hw.why[k]).join('\n') : T.hw.fine[x.kind];
   if (tab === 'history' || x.from === 'store') return '';
   if (l.data && x.prot) return T.protectedItem;
   if (x.inline) return `${T.inline}. ${T.hint.unknown}`;
@@ -960,6 +1004,18 @@ function aboutItem(l) {
     const step = (c) => `${c.id}: ${c.kind === 'startup' ? x.title : `${T.state[c.from] || c.from}, ${T.state[c.to] || c.to}`}`;
     return [{ title: T.tabs.history, list: [[T.col.what, x.title], [T.col.at, when.format(new Date(x.at))], [T.col.undone, x.undone ? T.undone : T.canUndo], [T.changedTo, x.changes.map(step).join('\n')]] }];
   }
+  if (tab === 'hardware') {
+    const f = T.hw.f, add = (k, v, show = String) => { if (v !== undefined && v !== '') list.push([f[k], show(v)]); };
+    list.push([T.col.state, T.hw.state[x.state]]);
+    add('kind', x.media && (T.hw.media[x.media] || x.media)); add('model', x.model); add('maker', x.maker); add('slot', x.slot); add(x.kind === 'gpu' ? 'memory' : 'kind', x.kind === 'gpu' && x.size ? x.size : undefined, bytes);
+    if (x.kind !== 'gpu' && x.size) list.push([T.d.size, bytes(x.size)]);
+    add('temp', x.temp, T.hw.degrees); add('wear', x.wear, pct); add('spare', x.spare, pct); add('written', x.written, bytes); add('read', x.read, bytes); add('hours', x.hours, T.hw.hours); add('unsafe', x.unsafe, T.hw.times);
+    if (x.bus === 'nvme') add('errors', x.errors || 0, T.hw.times);
+    add('charge', x.charge, pct); if (x.power) list.push([f.power, T.hw.power[x.power]]); add('full', x.full, T.hw.wh); add('design', x.design, T.hw.wh); add('cycles', x.cycles, T.hw.times);
+    add('speed', x.speed, T.hw.mts); add('rated', x.rated, T.hw.mts); add('driver', x.driver); add('date', x.date, (v) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(v))); add('fan', x.fan, T.hw.rpm);
+    if (x.kind === 'faults') { add('count', x.count || 0, T.hw.times); add('last', x.last, (v) => when.format(new Date(v))); }
+    return [{ title: T.hw.kind[x.kind], list }];
+  }
   if (tab === 'safety') {
     const facts = [[T.col.kind, T.kind[x.kind]], [T.col.level, levelOf(x.risk)], [T.col.score, String(x.risk.score)]];
     if (x.kind !== 'proc') facts.push([T.col.from, x.where]);
@@ -995,7 +1051,7 @@ function devices() {
   return [
     { id: 'cpu', tone: 'cpu', name: T.perf.cpu, line: pct(p.cpu || 0), max: 100, val: (x) => [x.cpu] },
     { id: 'mem', tone: 'mem', name: T.perf.mem, line: `${bytes(m.memUsed)} trên ${bytes(m.memTotal)}`, max: 100, val: (x) => [x.mem] },
-    ...m.disks.map((d, i) => ({ id: `disk${i}`, tone: 'disk', name: d.name, line: `${pct(p.disks?.[i]?.[0] || 0)}, ${d.model}`, max: 100, val: (x) => [x.disks?.[i]?.[0]], disk: d, i })),
+    ...m.disks.map((d, i) => ({ id: `disk${i}`, tone: 'disk', name: T.hw.disk(d.name), line: `${pct(p.disks?.[i]?.[0] || 0)}, ${d.model}`, max: 100, val: (x) => [x.disks?.[i]?.[0]], disk: d, i })),
     ...m.nets.map((d, i) => ({ id: `net${i}`, tone: 'net', name: d.name, line: `↓ ${bits(p.nets?.[i]?.[0] || 0)}  ↑ ${bits(p.nets?.[i]?.[1] || 0)}`, max: 0, val: (x) => x.nets?.[i] || [], net: d, i })),
   ];
 }
@@ -1154,9 +1210,9 @@ function render() {
     const loaded = isProc() ? rows.size > 0 : lists[tab];
     const spotless = tab === 'safety' && loaded && !loaded.length;
     grid().paint(lineOf[tab](), !loaded ? T.empty.loading : spotless ? (unchecked ? T.checking : T.clean) : T.empty.none);
-    if (tab === 'safety') {
-      setText(blindNote, blind.length ? T.blindNote([...new Set(blind)].map((k) => T.blind[k]).join(', ')) : '');
-      if (!blindNote.isConnected) grid().el.append(blindNote);
+    if (tab === 'safety' || tab === 'hardware') {
+      setText(blindNote, blind[tab].length ? T.blindNote([...new Set(blind[tab])].map((k) => T.blind[k]).join(', ')) : '');
+      if (blindNote.parentNode !== grid().el) grid().el.append(blindNote);
     }
     const l = picked();
     if (l && isProc()) askMore(l.first.id);
@@ -1175,7 +1231,7 @@ async function load(name) {
     const res = await call(`/api/${name}`);
     if (res.ok) {
       const got = await res.json();
-      if (name === 'safety') { lists.safety = got.items; blind = got.blind; unchecked = got.pending; } else lists[name] = got;
+      if (name in blind) { lists[name] = got.items; blind[name] = got.blind; if (name === 'safety') unchecked = got.pending; } else lists[name] = got;
     }
     else if (tab === name) toast(await why(res));
   } catch { /* mất kết nối đã có thông báo riêng */ }

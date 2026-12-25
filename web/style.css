@@ -111,6 +111,7 @@ tbody tr:focus { outline: none; }
 tbody tr:focus-visible td { box-shadow: inset 0 1px var(--accent), inset 0 -1px var(--accent); }
 td.quiet { color: var(--muted); }
 td.warn { color: var(--warn); }
+.list-hardware .ico, .detail .ico[hidden] { display: none; }
 td[data-heat="0"] { background: color-mix(in srgb, var(--heat) 7%, var(--surface)); }
 td[data-heat="1"] { background: color-mix(in srgb, var(--heat) 16%, var(--surface)); }
 td[data-heat="2"] { background: color-mix(in srgb, var(--heat) 28%, var(--surface)); }
@@ -144,7 +145,7 @@ tr.section td { overflow: visible; height: 38px; padding-top: 8px; font-size: 14
 .detail .head p { margin: 1px 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .close { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 18px; line-height: 1; }
 .close:hover { background: var(--hover); }
-.detail .hint { margin: 12px 0 0; padding: 8px 10px; border-radius: 5px; background: var(--hover); }
+.detail .hint { white-space: pre-line; margin: 12px 0 0; padding: 8px 10px; border-radius: 5px; background: var(--hover); }
 .detail h3 { margin: 18px 0 4px; font-size: 13.5px; }
 .detail dl { display: grid; grid-template-columns: 112px 1fr; gap: 5px 12px; margin: 0; }
 .detail dt { color: var(--muted); }

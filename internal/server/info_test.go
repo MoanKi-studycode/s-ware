@@ -85,3 +85,18 @@ func TestInfoIsCleaned(t *testing.T) {
 		}
 	}
 }
+
+func TestHardware(t *testing.T) {
+	f := manage(t)
+	res := f.call("GET", "/api/hardware", "", nil)
+	var got struct {
+		Items []model.Part `json:"items"`
+		Blind []string     `json:"blind"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 1 || got.Items[0].State != "warn" || strings.Contains(got.Items[0].Model, "\u202e") || len(got.Blind) != 1 {
+		t.Fatalf("%+v", got)
+	}
+}

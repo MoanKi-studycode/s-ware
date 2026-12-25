@@ -32,6 +32,9 @@ func TestStructSizes(t *testing.T) {
 		"SERVICE_STATUS":                {unsafe.Sizeof(serviceStatus{}), 28},
 		"VARIANT":                       {unsafe.Sizeof(variant{}), 24},
 		"MEMORY_BASIC_INFORMATION":      {unsafe.Sizeof(region{}), 48},
+		"D3DKMT_ADAPTERINFO":            {unsafe.Sizeof(adapterInfo{}), 20},
+		"D3DKMT_ADAPTER_PERFDATA":       {unsafe.Sizeof(adapterPerf{}), 64},
+		"D3DKMT_QUERYADAPTERINFO":       {unsafe.Sizeof(adapterQuery{}), 24},
 		"BITMAPINFO":                    {unsafe.Sizeof(bitmapInfo{}), 44},
 	} {
 		if c.got != c.want {

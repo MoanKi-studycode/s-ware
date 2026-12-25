@@ -129,6 +129,20 @@ Danh sách chặn của Microsoft có sẵn trong `System32\CodeIntegrity\driver
 
 Windows đếm sẵn số byte mỗi tiến trình truyền qua mạng để tính pin. Đây là cách duy nhất không cần quyền quản trị, nhưng chỉ có một tổng, không tách gửi với nhận. Đo trên máy thật trong 20 giây, tổng của các tiến trình khớp với card mạng, lệch dưới 1%. Tiến trình của tài khoản khác thì để trống, vì Windows không cho xem.
 
+### Phần cứng
+
+Chỉ đọc, và chỉ dùng những gì tài khoản thường được xem. Không có số liệu thì ghi "Không rõ", không coi là tốt.
+
+| Phần | Nguồn | Cảnh báo khi |
+|---|---|---|
+| Ổ NVMe | Nhật ký sức khỏe do ổ tự ghi | Ổ tự báo hỏng, hết vùng dự phòng, có lỗi dữ liệu, dùng từ 90% tuổi thọ, từ 75 °C |
+| Ổ SATA, USB | Đánh giá của Windows. Số liệu chi tiết cần quyền quản trị | Windows báo có vấn đề; ổ cơ từ 60 °C |
+| Pin | Driver pin | Dung lượng còn dưới 70% so với lúc mới, dưới 40% là hỏng |
+| RAM | Bảng của nhà sản xuất mainboard và nhật ký lỗi của Windows | Windows ghi lại lỗi RAM trong 30 ngày |
+| Card đồ họa | Driver màn hình | Từ 95 °C, hoặc bị treo từ 3 lần trong 30 ngày |
+
+RAM thường không tự báo lỗi, nên "Tốt" chỉ có nghĩa là Windows chưa ghi lại lỗi nào.
+
 ### Kiểm thử
 
 Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ báo nhầm khi".

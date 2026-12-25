@@ -13,13 +13,14 @@ The layout follows Task Manager and shows real numbers from the running machine.
 
 | Tab | Shows |
 |---|---|
-| Processes | Apps, background processes and Windows processes, with the publisher taken from the digital signature, CPU, RAM and read/write speed |
+| Processes | Apps, background processes and Windows processes, with the publisher taken from the digital signature, CPU, GPU, RAM, read/write speed and network speed |
 | Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
 | Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, enabled or disabled |
 | Scheduled tasks | Every task, including hidden ones: when it runs, with what rights, and the real file it runs |
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |
 | Safety | Unusual signs found on the machine, with reasons, and what could not be checked |
+| Hardware | Health of drives, battery, RAM and graphics cards, and the hardware errors Windows logged in the last 30 days |
 | Changes | What you have turned on, turned off or changed, with an undo button for each change |
 
 Every item belongs to one of [seven groups](docs/DESIGN.md#groups), with an explanation of what happens if you turn it off. Remote control software that is running is always pointed out at the top of the window.

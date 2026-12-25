@@ -20,7 +20,7 @@ func (m *Machine) hardware(whole, busy time.Duration) {
 	}
 	if o.Cores == nil {
 		o.Cores = make([]model.CoreTime, Cores)
-		o.Disks = []model.Disk{{Name: "Ổ 0 (C: D:)", Model: "SSD mô phỏng", Size: 512e9}}
+		o.Disks = []model.Disk{{Name: "0 (C: D:)", Model: "SSD mô phỏng", Size: 512e9}}
 		o.Nets = []model.Net{{Name: "Wi-Fi", Model: "Card mạng mô phỏng", WiFi: true, Speed: 866e6}}
 	}
 	each := whole / Cores
@@ -206,5 +206,26 @@ func (m *Machine) Audit() (*model.Audit, error) {
 			model.Finding{Kind: "driver", Name: "RTCore64.sys", Where: `HKLM\SYSTEM\CurrentControlSet\Services\RTCore64`, Path: driver, File: weak})
 	}
 	out.Findings = append(out.Findings, model.Finding{Kind: "hosts", Name: "hosts", Where: sys32 + `drivers\etc\hosts`, Value: hosts})
+	return out, nil
+}
+
+func (m *Machine) Health() (*model.Health, error) {
+	n := func(v int) *int { return &v }
+	wear, spare := 68, 100
+	out := &model.Health{Blind: []string{}, Parts: []model.Part{
+		{Kind: "disk", ID: "disk0", Name: "0 (C: D:)", Model: "SSD mô phỏng", Media: "ssd", Bus: "nvme", Size: 512e9, Temp: 43, Reported: "good", Wear: &wear, Spare: &spare, SpareMin: 10,
+			Read: 89e12, Written: 116e12, Hours: 17212, Unsafe: 143},
+		{Kind: "disk", ID: "disk1", Name: "1 (E:)", Model: "HDD mô phỏng", Media: "hdd", Size: 1e12, Reported: "good"},
+		{Kind: "battery", ID: "battery0", Design: 50000, Full: 43000, Cycles: 212, Charge: n(81), Power: "charging"},
+		{Kind: "ram", ID: "ram0", Slot: "DIMM A", Media: "DDR4", Size: 8 << 30, Speed: 3200, Rated: 3200},
+		{Kind: "ram", ID: "ram1", Slot: "DIMM B", Media: "DDR4", Size: 8 << 30, Speed: 3200, Rated: 3200},
+		{Kind: "gpu", ID: "gpu0", Name: "Card đồ họa mô phỏng", Size: 8 << 30, Temp: 47, Fan: 1100, Driver: "32.0.16.1088", DriverDate: "2026-07-22"},
+		{Kind: "faults", ID: "whea"}, {Kind: "faults", ID: "memory"}, {Kind: "faults", ID: "storage"}, {Kind: "faults", ID: "display"},
+	}}
+	if m.odd {
+		out.Parts[1].Reported, out.Parts[1].Temp = "bad", 48
+		out.Parts[2].Full = 31000
+		out.Parts[8].Count, out.Parts[8].Last = 14, m.now().Add(-26*time.Hour).UnixMilli()
+	}
 	return out, nil
 }
