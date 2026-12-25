@@ -7,7 +7,9 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 ## v0.1.0: Foundation
 
 - Go code skeleton, shared data types and a `--demo` simulation mode.
-- Process list with CPU and RAM.
+- Processes, Performance and Details tabs, laid out like Task Manager.
+- View services and startup items, including the DLLs inside `svchost.exe`, sorted into groups.
+- Check each file's signature, signature catalog and root certificate.
 - Local server that listens only on `127.0.0.1`, with sessions and caller checks.
 - Vietnamese interface, light and dark themes. Text is kept in its own table so English can be added later.
 
@@ -15,9 +17,9 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 
 ## v0.2.0: Know where things come from
 
-- Check signatures, signature catalogs, root certificates and Store packages.
-- View services, scheduled tasks and startup items, including the DLLs inside `svchost.exe`.
-- Sort items into groups. This version is view only.
+- Compare Store apps with their package manifest.
+- View scheduled tasks.
+- Use all seven groups from the [design](DESIGN.en.md#groups), with an explanation of whether each item is safe to turn off. This version is view only.
 
 **Done when:** no system file is flagged by mistake on one freshly installed Windows 10 machine and one Windows 11 machine.
 

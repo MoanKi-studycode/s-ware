@@ -14,8 +14,12 @@ Cách chấm điểm và các lớp xác minh nằm trong `README.md`. Đọc tr
 ## Lệnh
 
 ```
-go run . --demo                                        # máy mô phỏng
-go test ./internal/engine ./internal/server            # test an toàn, chạy sau mỗi thay đổi
+go run .                                               # bản thật, chạy trên máy này
+go run . --in-url                                      # bản thật, chỉ in URL, không mở cửa sổ
+go run . --demo                                        # máy mô phỏng, có chương trình lạ; chỉ để thử giao diện
+go run . --demo --sach                                 # máy mô phỏng, không có chương trình lạ
+go run . --demo --in-url                               # chỉ in URL, không mở cửa sổ
+go test ./internal/engine ./internal/server ./internal/demo   # test an toàn, chạy sau mỗi thay đổi
 go vet . ./internal/engine ./internal/server ./internal/demo
 node --check web/app.js                                # nếu có Node
 go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
@@ -27,7 +31,11 @@ go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
 
 ### Cẩn thận với test trong `internal/win`
 
-Các test này chạm vào máy thật. **Hỏi người dùng trước khi chạy `go test ./internal/win` hoặc `go test ./...` trên Windows.**
+Các test này chạm vào máy thật. **Hỏi người dùng trước khi chạy `go test ./internal/win` hoặc `go test ./...` trên Windows.** CI chạy đủ, vì máy của GitHub dùng xong là xóa.
+
+- `TestLive...` đọc danh sách tiến trình thật và dừng một tiến trình do chính test tạo ra.
+
+Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
 
 - `TestToggleRoundTrip` ghi rồi xóa mục `S-ware` trong khóa Run của người dùng, nên làm mất cài đặt tự chạy thật.
 - `TestFakeMicrosoftSignature` thêm một chứng chỉ gốc giả vào kho chứng chỉ. Chỉ chạy khi có biến `SWARE_SAMPLES`. Không bao giờ đặt biến này trên máy đang dùng; chỉ dùng máy ảo hoặc Wine. Các file mẫu không có trong kho mã.
@@ -35,26 +43,33 @@ Các test này chạm vào máy thật. **Hỏi người dùng trước khi ch�
 Test chỉ phân tích dữ liệu, chạy được thoải mái:
 
 ```
-go test ./internal/win -run "StructSizes|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts"
+go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts"
 ```
 
 ## Cấu trúc
 
 | Nơi | Việc |
 |---|---|
-| `main_windows.go` | Khởi động, khay hệ thống, nối các phần |
-| `main_other.go`, `demo.go` | Chế độ mô phỏng |
+| `app.go` | Tham số dòng lệnh, chế độ mô phỏng, nối nguồn dữ liệu với máy chủ |
+| `main_windows.go` | Khởi động trên Windows, một bản duy nhất |
+| `main_other.go` | Ngoài Windows, chỉ có chế độ mô phỏng |
 | `internal/model` | Kiểu dữ liệu chung và interface `Source` |
 | `internal/engine` | Lịch sử và chấm điểm. Không gọi hệ điều hành |
-| `internal/engine/rules.go` | Luật tĩnh: tên, đường dẫn, dòng lệnh, chữ ký |
+| `internal/engine/rules.go` | Phân loại. Luật tĩnh (tên, đường dẫn, dòng lệnh, chữ ký) chưa có |
 | `internal/engine/engine.go` | Luật hành vi theo thời gian (`evaluate`), gộp điểm (`Feed`) |
+| `internal/win/sys_windows.go` | `dll()`, thư mục hệ thống, đổi đường dẫn thiết bị thành tên ổ |
 | `internal/win/proc_windows.go` | Danh sách tiến trình, kết nối, dừng và tạm dừng |
-| `internal/win/identity_windows.go` | Chữ ký, chứng chỉ gốc, gói Store, đường dẫn theo PID |
+| `internal/win/tray_windows.go` | Khay hệ thống, hộp xác nhận, mở cửa sổ |
+| `internal/win/identity_windows.go` | Chữ ký, chứng chỉ gốc, thông tin file. Gói Store chưa có |
+| `internal/win/window_windows.go` | Cửa sổ đang mở, biểu tượng của file |
+| `internal/win/perf_windows.go` | Số liệu CPU, RAM, ổ đĩa, mạng cho tab Hiệu năng |
+| `internal/win/detail_windows.go` | Dòng lệnh, tài khoản, kết nối TCP, mở vị trí file |
 | `internal/win/deep_windows.go` | Soi bộ nhớ, tìm tiến trình ẩn, kiểm tra hàm bị móc |
 | `internal/win/posture_windows.go` | Tab An toàn, driver, nguồn gốc file, biểu tượng |
-| `internal/win/startup_windows.go` | Mục khởi động, tác vụ, dịch vụ, WMI |
+| `internal/win/startup_windows.go` | Mục khởi động, dịch vụ. Tác vụ và WMI chưa có |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
+| `internal/demo` | Máy mô phỏng |
 | `web` | HTML, CSS, JS thuần, không có bước build |
 
 Luồng dữ liệu: `Source.Sample()` → `Engine.Feed()` → SSE `/api/stream` → `onState()` trong `web/app.js`. Lấy mẫu mỗi 2 giây khi giao diện mở, 5 giây khi chạy nền.
@@ -66,7 +81,8 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 **Nhận diện**
 - Chỉ coi là Microsoft khi `Signature.Microsoft` đúng. Không so tên nhà phát hành: ai cũng đặt được tên "Microsoft" trong chứng chỉ.
 - Tên và công ty trong file (`FileInfo.Title`, `Company`) do file tự khai. Chỉ dùng làm tên hiển thị khi chữ ký hợp lệ.
-- Lấy thư mục hệ thống từ `win.Dir()`, `sysDir` hoặc registry HKLM. Không dùng biến môi trường, vì người dùng thường sửa được.
+- Lấy thư mục hệ thống từ `sysDir` hoặc registry HKLM. Không dùng biến môi trường, vì người dùng thường sửa được.
+- Kiểm tra file có nằm trong thư mục Windows bằng `inSystem` với đường dẫn thiết bị (`\Device\...`) và `windowsNT`. Không so `C:\Windows`, vì người dùng thường gán lại được ổ `C:` trong phiên của mình.
 - Không kiểm tra được thì ghi `unknown`, không kết luận là xấu.
 
 **Chấm điểm**
@@ -101,10 +117,10 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đang thiết kế, chưa có mã.** File này là bản thiết kế: các lệnh, thư mục và hàm nêu ở trên là đích cần viết tới, chưa tồn tại. Kiểm tra file có thật trước khi nhắc tới nó.
+**Đang viết v0.1.0.** Đã có: năm tab kiểu Task Manager trên dữ liệu thật, chữ ký số, xem dịch vụ và mục khởi động, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ và mục khởi động, tác vụ, gói Store, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`, `assets/app.rc`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
-- Bản đầu tiên là v0.1.0. Việc của từng bản nằm trong `docs/ROADMAP.md`, quyết định và lý do nằm trong `docs/DESIGN.md`.
-- Số phiên bản sẽ nằm ở `internal/server/server.go` và `assets/app.rc`.
+- Việc của từng bản nằm trong `docs/ROADMAP.md`, quyết định và lý do nằm trong `docs/DESIGN.md`.
+- Số phiên bản nằm ở `internal/server/server.go`, sau này thêm `assets/app.rc`.
 - Khi có lỗi nhận diện, xin người dùng file từ nút "Lưu báo cáo chẩn đoán" ở tab An toàn; trường `Sig.code` là mã Windows trả về.
 
 ## Kho mã

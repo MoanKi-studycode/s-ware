@@ -5,7 +5,21 @@
 S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
 > [!IMPORTANT]
-> The project is in the design stage. There is no code and nothing to download yet. This document describes what will be built; progress is tracked in the [roadmap](docs/ROADMAP.en.md).
+> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Enabling and disabling services and startup items, scoring and warnings **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.en.md).
+
+## What works today
+
+The layout follows Task Manager and shows real numbers from the running machine. The interface is in Vietnamese for now.
+
+| Tab | Shows |
+|---|---|
+| Processes | Apps, background processes and Windows processes, with the publisher taken from the digital signature, CPU, RAM and read/write speed |
+| Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
+| Startup apps | Items in the registry, the Startup folders and app packages, enabled or disabled |
+| Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
+| Services | State, startup type, group and the real file inside `svchost.exe` |
+
+Select a row to see its command line, signature, version, network connections and the program that opened it. Stopping or suspending a program goes through a Windows confirmation dialog.
 
 ## What S-ware will do
 
@@ -63,6 +77,19 @@ The table below holds **planned starting values**, to be tuned on real machines.
 | Service or task exists in the registry but Windows does not list it | 60 | Yes |
 | Broken signature: the file changed after signing | 70 | Yes |
 | Uses a system file's name but is not from Microsoft | 80 | Yes |
+
+## Running from source
+
+You need [Go](https://go.dev/dl/) 1.27 or later. The interface is in Vietnamese for now.
+
+```
+go run .
+go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+```
+
+The first command runs S-ware on your machine. The second creates `S-ware.exe`. While running, S-ware sits in the system tray next to the clock.
+
+Developers can add `--demo` to try the interface with made-up data, without touching the real machine.
 
 ## Documents
 

@@ -19,13 +19,17 @@ Go was chosen because a security tool with fewer dependencies is easier to audit
 
 ## Performance targets
 
-These are targets, not measurements. v0.1.0 must measure them and record the real results here.
-
 | Metric | In the background | With the interface open |
 |---|---|---|
-| Average CPU, across the whole machine | below 0.5% | below 2% |
-| Private RAM of `S-ware.exe` | below 40 MB | below 80 MB |
+| CPU target, average across the whole machine | below 0.5% | below 2% |
+| Measured | 0.009% | 0.03% |
+| Private RAM target for `S-ware.exe` | below 40 MB | below 80 MB |
+| Measured | 9.9 MB | 11.9 MB |
 | Sampling interval | 5 seconds | 2 seconds |
+
+Measured on 25 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 260 processes), over 30 seconds in each case, after all signatures had been checked. The first round of signature checks costs about 2 seconds of CPU on a low-priority thread. The code had no scoring yet, so every version must be measured again.
+
+The first time a new `.exe` runs, RAM can reach about 42 MB. The extra part is a 32 MB buffer for FIPS mode in Go's standard library. S-ware doesn't use it, and from the second run on it no longer takes up RAM.
 
 RAM used by the browser showing the interface is measured separately and is not included.
 

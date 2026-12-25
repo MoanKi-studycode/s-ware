@@ -7,7 +7,9 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 ## v0.1.0: Nền móng
 
 - Khung mã Go, kiểu dữ liệu chung và chế độ mô phỏng `--demo`.
-- Danh sách tiến trình kèm CPU và RAM.
+- Tab Tiến trình, Hiệu năng và Chi tiết, bố trí giống Task Manager.
+- Xem dịch vụ và mục khởi động, gồm cả DLL bên trong `svchost.exe`, có phân loại.
+- Kiểm tra chữ ký, danh mục chữ ký và chứng chỉ gốc của từng file.
 - Máy chủ nội bộ chỉ nghe `127.0.0.1`, có phiên và kiểm tra nguồn gọi.
 - Giao diện tiếng Việt, nền sáng và nền tối. Câu chữ để trong bảng riêng để thêm tiếng Anh sau.
 
@@ -15,9 +17,9 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 
 ## v0.2.0: Biết rõ nguồn gốc
 
-- Kiểm tra chữ ký, danh mục chữ ký, chứng chỉ gốc và gói Store.
-- Xem dịch vụ, tác vụ theo lịch, mục khởi động, gồm cả DLL bên trong `svchost.exe`.
-- Phân loại theo nhóm. Bản này chỉ xem, chưa cho thay đổi.
+- Đối chiếu ứng dụng Store với bản kê của gói.
+- Xem tác vụ theo lịch.
+- Phân loại đủ bảy nhóm trong [thiết kế](DESIGN.md#phân-loại), kèm giải thích có nên tắt không. Bản này chỉ xem, chưa cho thay đổi.
 
 **Hoàn thành khi:** không báo nhầm file hệ thống nào trên một máy Windows 10 và một máy Windows 11 mới cài.
 

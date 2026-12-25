@@ -5,7 +5,21 @@
 S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
 
 > [!IMPORTANT]
-> Dự án đang ở giai đoạn thiết kế. Chưa có mã và chưa có bản tải về. Tài liệu này mô tả những gì sẽ làm; tiến độ nằm ở [lộ trình](docs/ROADMAP.md).
+> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Bật, tắt dịch vụ và mục khởi động, chấm điểm và cảnh báo **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP.md).
+
+## Hiện đã có
+
+Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy đang chạy.
+
+| Tab | Cho biết |
+|---|---|
+| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, kèm nhà phát hành lấy từ chữ ký số, CPU, RAM, tốc độ đọc/ghi |
+| Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
+| Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup và gói ứng dụng, đang bật hay tắt |
+| Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
+| Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
+
+Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối mạng và chương trình đã mở nó. Dừng hoặc tạm dừng chương trình phải qua hộp xác nhận của Windows.
 
 ## S-ware sẽ làm gì
 
@@ -63,6 +77,19 @@ Bảng dưới là **điểm khởi đầu dự kiến**, sẽ chỉnh lại khi
 | Dịch vụ hoặc tác vụ có trong registry nhưng Windows không liệt kê | 60 | Có |
 | Chữ ký hỏng: file đã bị sửa sau khi ký | 70 | Có |
 | Mang tên file hệ thống nhưng không phải của Microsoft | 80 | Có |
+
+## Chạy từ mã nguồn
+
+Cần [Go](https://go.dev/dl/) 1.27 trở lên.
+
+```
+go run .
+go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
+```
+
+Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau tạo `S-ware.exe`. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
+
+Người phát triển có thể thêm `--demo` để thử giao diện với dữ liệu giả, không chạm vào máy thật.
 
 ## Tài liệu
 

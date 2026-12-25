@@ -23,8 +23,8 @@ jobs:
           persist-credentials: false
       - run: bash scripts/check-docs.sh
 
-  # Dự án chưa có mã. Các bước Go tự chạy khi có go.mod, để không phải sửa
-  # danh sách kiểm tra bắt buộc của nhánh main.
+  # Máy của GitHub dùng xong là xóa, nên chạy được cả test chạm vào Windows thật
+  # (internal/win), điều không nên làm trên máy đang dùng.
   go:
     name: go
     runs-on: windows-latest
@@ -33,19 +33,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Chưa có mã
-        if: hashFiles('go.mod') == ''
-        run: echo "::notice::Chưa có go.mod, bỏ qua vet, test và build."
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: hashFiles('go.mod') != ''
         with:
           go-version-file: go.mod
+      - name: Định dạng mã
+        shell: bash
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: Vet
-        if: hashFiles('go.mod') != ''
         run: go vet . ./internal/engine ./internal/server ./internal/demo
-      - name: Test an toàn
-        if: hashFiles('go.mod') != ''
-        run: go test ./internal/engine ./internal/server
+      - name: Vet bản mô phỏng trên Linux
+        shell: bash
+        run: GOOS=linux go vet .
+      - name: Cú pháp giao diện
+        run: node --check web/app.js
+      - name: Test
+        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/win
       - name: Build
-        if: hashFiles('go.mod') != ''
         run: go build -trimpath -ldflags "-s -w -H windowsgui" -o S-ware.exe .
