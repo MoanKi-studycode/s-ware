@@ -5,7 +5,7 @@
 S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
 > [!IMPORTANT]
-> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo is in place. Scoring and warnings **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.md).
+> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Memory inspection and driver checks **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What works today
 
@@ -19,6 +19,7 @@ The layout follows Task Manager and shows real numbers from the running machine.
 | Scheduled tasks | Every task, including hidden ones: when it runs, with what rights, and the real file it runs |
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |
+| Safety | Unusual signs found on the machine, with reasons, and what could not be checked |
 | Changes | What you have turned on, turned off or changed, with an undo button for each change |
 
 Every item belongs to one of [seven groups](docs/DESIGN.md#groups), with an explanation of what happens if you turn it off. Remote control software that is running is always pointed out at the top of the window.
@@ -66,23 +67,26 @@ Each sign adds points. The total decides the level shown:
 | 35 to 69 | Suspicious |
 | 70 and above | Dangerous |
 
-The table below holds **planned starting values**, to be tuned on real machines. A weak sign on its own always stays below 35. "Hard" marks evidence that does not disappear when you click "trust".
+The table below holds the values used in the code. They will be tuned as more results from real machines come in. A weak sign on its own always stays below 35. "Hard" marks evidence that does not disappear when you click "trust".
 
 | Sign | Points | Hard |
 |---|---:|:---:|
-| Not signed | 10 | |
+| Not signed, or signed with a certificate Windows does not trust | 10 | |
 | Runs from a temporary or downloads folder | 15 | |
-| Unsigned program with sustained high CPU use | 25 | |
-| CPU or GPU use drops the moment Task Manager opens | 30 | |
-| Signed program loads an unsigned DLL from a user folder | 30 | |
-| Per-user COM registration points to an unsigned DLL | 30 | |
-| Adds a Defender exclusion, or blocks antivirus sites in the hosts file | 50 | |
-| A debugger is attached to a program (IFEO), or Winlogon keys were changed | 50 | |
-| Driver is on Microsoft's block list | 50 | Yes |
-| Run box opens PowerShell or `mshta` to download code | 60 | |
+| Runs in place of another program, but is signed or could not be checked | 20 | |
+| Unsigned program using a lot of CPU or GPU for over 5 minutes with no window | 25 | |
+| CPU or GPU use drops the moment Task Manager opens, twice in a row | 30 | |
+| Per-user COM registration points to an unsigned file | 30 | |
+| Item that starts by itself downloads code or hides its command | 45 | |
+| Defender turned off, an overly broad exclusion, or security sites blocked in the hosts file | 50 | |
+| Unknown program attached to IFEO, Winlogon, AppInit_DLLs, or overriding Windows COM | 50 | |
+| File name contains text-reversing characters, or two extensions such as `.pdf.exe` | 50 | |
+| The Run box ran a command that downloads code | 60 | |
 | Service or task exists in the registry but Windows does not list it | 60 | Yes |
-| Broken signature: the file changed after signing | 70 | Yes |
+| Broken signature: the file changed after signing, or the certificate was revoked | 70 | Yes |
 | Uses a system file's name but is not from Microsoft | 80 | Yes |
+
+Version 0.5.0 will add two signs: a signed app loading an unsigned DLL, and a driver on Microsoft's block list.
 
 ## Running from source
 

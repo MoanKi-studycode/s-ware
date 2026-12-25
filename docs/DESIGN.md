@@ -106,6 +106,13 @@ Many services share `svchost.exe`, which is always a Microsoft file. S-ware must
 | Vulnerable driver | Compare hashes with Microsoft's block list | Older fan control and overclocking tools |
 | Bandwidth reselling (proxyware) | Steady outgoing traffic from an app with no window | Sync and file sharing apps |
 
+A few details learned on a real machine:
+
+- Windows also hides some of its own services from standard accounts, for example `ZTHELPER`. So a hidden service is reported only when its file is not from Microsoft.
+- A registry key left behind by an uninstalled program is not a hidden service. Windows answers "no such service" instead of "access denied".
+- Only administrators can read Defender exclusions and part of the task list. The Safety tab says these were not checked instead of treating them as clean.
+- Games slow down when they lose focus, so a program that has a window is not considered to be avoiding Task Manager.
+
 Every rule needs tests for both the "How it is recognized" and the "Likely false alarms" columns.
 
 ## Limits

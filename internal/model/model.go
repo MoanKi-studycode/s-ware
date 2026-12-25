@@ -49,6 +49,7 @@ type Proc struct {
 	System    bool          // nằm trong thư mục Windows mà người dùng thường không ghi được
 	Guard     bool          // nằm trong thư mục của phần mềm diệt virus đã đăng ký với Windows
 	Locked    bool          // chỉ xem: dừng nó sẽ làm hỏng phiên Windows
+	GPU       float64       // phần trăm card đồ họa trong vài giây gần nhất
 	CPUTime   time.Duration // tổng thời gian CPU đã dùng, cộng mọi nhân
 	Mem       uint64        // RAM riêng, tính bằng byte
 	Working   uint64        // RAM gồm cả phần dùng chung
@@ -179,6 +180,7 @@ type Service struct {
 	Protected bool      `json:"prot,omitempty"` // Windows từ chối mọi thay đổi, kể cả từ quản trị viên
 	Category  string    `json:"cat"`
 	File      *FileInfo `json:"file,omitempty"`
+	Risk      *Risk     `json:"risk,omitempty"`
 }
 
 // Startup là một mục tự chạy khi đăng nhập.
@@ -195,6 +197,7 @@ type Startup struct {
 	Inline   bool      `json:"inline,omitempty"` // lệnh viết thẳng cho trình chạy hộ, không có file để kiểm tra
 	Category string    `json:"cat"`
 	File     *FileInfo `json:"file,omitempty"`
+	Risk     *Risk     `json:"risk,omitempty"`
 }
 
 // Step là một lệnh mà tác vụ sẽ chạy.
@@ -227,6 +230,44 @@ type Task struct {
 	NextRun    int64    `json:"next,omitempty"`
 	LastResult uint32   `json:"result"`
 	Locked     bool     `json:"lock,omitempty"`
+	Risk       *Risk    `json:"risk,omitempty"`
+}
+
+// Sign là một dấu hiệu đáng chú ý, kèm bằng chứng cụ thể để người dùng tự kiểm chứng.
+type Sign struct {
+	Key    string `json:"k"`
+	Points int    `json:"p"`
+	Hard   bool   `json:"hard,omitempty"` // bấm "tin cậy" không xóa được
+	Detail string `json:"d,omitempty"`
+}
+
+// Risk là kết quả chấm điểm. Không sửa sau khi đã gắn vào, vì nhiều luồng cùng đọc.
+type Risk struct {
+	Key     string `json:"key"` // để người dùng bấm tin cậy đúng mục này
+	Score   int    `json:"score"`
+	Level   string `json:"lv,omitempty"` // warn, danger; trống khi dưới ngưỡng
+	Trusted bool   `json:"trust,omitempty"`
+	Signs   []Sign `json:"signs"`
+}
+
+// Finding là một chỗ mà mã độc hay bám vào, đọc được trên máy này. Bản thân nó chưa có nghĩa là xấu.
+type Finding struct {
+	Kind    string    `json:"kind"` // ifeo, winlogon, appinit, com, path, extension, process, policy, hosts, run, service, task
+	Name    string    `json:"name"`
+	Where   string    `json:"where"`
+	Value   string    `json:"value,omitempty"`
+	Path    string    `json:"path,omitempty"`
+	Via     string    `json:"via,omitempty"`
+	System  bool      `json:"sys,omitempty"`
+	Shadows bool      `json:"-"` // đăng ký COM của người dùng đè lên đăng ký của máy
+	File    *FileInfo `json:"file,omitempty"`
+	Risk    *Risk     `json:"risk,omitempty"`
+}
+
+// Audit là kết quả một lượt soát. Blind là những chỗ không đọc được, phải nói rõ cho người dùng.
+type Audit struct {
+	Findings []Finding
+	Blind    []string
 }
 
 // Change là một bước chuyển trạng thái. Hoàn tác là đổi chỗ From và To.
@@ -248,6 +289,7 @@ type Source interface {
 	Services() ([]Service, error)
 	Startup() ([]Startup, error)
 	Tasks() ([]Task, error)
+	Audit() (*Audit, error)
 	Icon(path string) ([]byte, error) // ảnh PNG
 	Reveal(path string) error         // mở thư mục chứa file
 	Stop(ID) error
@@ -288,6 +330,7 @@ type Row struct {
 	System    bool    `json:"sys,omitempty"`
 	Locked    bool    `json:"lock,omitempty"`
 	CPU       float64 `json:"cpu"` // phần trăm trên toàn máy, trung bình vài giây gần nhất
+	GPU       float64 `json:"gpu,omitempty"`
 	Mem       uint64  `json:"mem"`
 	Working   uint64  `json:"ws"`
 	Commit    uint64  `json:"com"`
@@ -308,7 +351,8 @@ type Row struct {
 	Microsoft bool    `json:"ms,omitempty"`
 	Sig       string  `json:"sig,omitempty"` // trống khi còn đang kiểm tra
 	Category  string  `json:"cat"`
-	Started   int64   `json:"at,omitempty"` // mili giây Unix
+	Started   int64   `json:"at,omitempty"`   // mili giây Unix
+	Risk      *Risk   `json:"risk,omitempty"` // engine trả lại đúng con trỏ cũ khi không có gì đổi
 }
 
 // Point là một điểm trên biểu đồ hiệu năng.

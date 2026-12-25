@@ -27,6 +27,10 @@ type track struct {
 	name    string
 	path    string
 	seen    uint64
+	busy    time.Duration // thời gian bận đã cộng dồn
+	gpu     float64
+	exempt  bool // của Windows, hoặc người dùng đang thấy nó trên màn hình
+	risk    *model.Risk
 }
 
 // Engine biến các lần chụp liên tiếp thành phần trăm CPU. Chỉ gọi từ một luồng.
@@ -39,11 +43,18 @@ type Engine struct {
 	last  counters
 	hist  []model.Point
 	procs map[model.ID]*track
-	byPID map[uint32]model.ID
+	index map[uint32]int // PID -> vị trí trong lần chụp đang xét
+
+	habits   map[string]*habit
+	watching bool // công cụ theo dõi như Task Manager đang mở
+
+	// Trusted cho biết người dùng đã bấm tin cậy mục nào. Đặt trước lần Feed đầu tiên.
+	Trusted func(key string) bool
+	byPID   map[uint32]model.ID
 }
 
 func New() *Engine {
-	return &Engine{procs: map[model.ID]*track{}, byPID: map[uint32]model.ID{}}
+	return &Engine{procs: map[model.ID]*track{}, byPID: map[uint32]model.ID{}, index: map[uint32]int{}, habits: map[string]*habit{}}
 }
 
 // Feed nhận một lần chụp và trả về trạng thái mới, không dùng chung vùng nhớ với s.
@@ -69,14 +80,29 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 	st.CPU = round1(e.cpu)
 	e.machine(s, st, valid, percent(total-idle, total), seconds)
 
+	e.before(s)
+	loads := map[string]load{}
 	clear(e.byPID)
+	clear(e.index)
 	for i := range s.Procs {
+		e.index[s.Procs[i].ID.PID] = i
 		e.byPID[s.Procs[i].ID.PID] = s.Procs[i].ID
+	}
+
+	find := func(pid uint32) *model.Proc {
+		if i, ok := e.index[pid]; ok {
+			return &s.Procs[i]
+		}
+		return nil
 	}
 
 	for i := range s.Procs {
 		p := &s.Procs[i]
 		t := e.procs[p.ID]
+		spent := p.CPUTime
+		if t != nil {
+			spent -= t.cpuTime
+		}
 		switch {
 		case t == nil:
 			t = &track{name: Clean(p.Name), path: Clean(p.Path), read: p.Read, written: p.Written}
@@ -91,13 +117,22 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 			t.wr += weight * (rate(p.Written, t.written, seconds) - t.wr)
 		}
 		t.cpuTime, t.read, t.written = p.CPUTime, p.Read, p.Written
-		t.seen = e.turn
+		t.seen, t.gpu = e.turn, p.GPU
+		t.exempt = p.Locked || genuine(p.System, p.File) || shown(p, find)
+		if valid {
+			if t.path != "" {
+				l := loads[t.path]
+				loads[t.path] = load{l.cpu + percent(spent, total), l.gpu + p.GPU}
+			}
+			t.worn(load{t.cpu, t.gpu}, s.At.Sub(e.at))
+		}
+		t.risk = e.risk(p, t)
 
 		row := model.Row{
 			ID: p.ID, Name: t.name, Path: t.path,
 			System: p.System, Locked: p.Locked,
 			// Bỏ dao động nhỏ để khỏi gửi lại cả bảng mỗi nhịp.
-			CPU: round1(t.cpu), Mem: p.Mem &^ 0xffff, Working: p.Working &^ 0xffff, Commit: p.Commit &^ 0xffff,
+			CPU: round1(t.cpu), GPU: round1(p.GPU), Risk: t.risk, Mem: p.Mem &^ 0xffff, Working: p.Working &^ 0xffff, Commit: p.Commit &^ 0xffff,
 			Read: uint64(t.rd) &^ 0x3ff, Write: uint64(t.wr) &^ 0x3ff,
 			CPUTime: int64(p.CPUTime / time.Second), Threads: p.Threads, Handles: p.Handles,
 			Suspended: p.Suspended, Hung: p.Hung, User: Clean(p.User), Arch: p.Arch, Elevated: p.Elevated,
@@ -119,6 +154,9 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 		st.Rows = append(st.Rows, row)
 	}
 
+	if valid {
+		e.after(s.At, loads)
+	}
 	for id, t := range e.procs {
 		if t.seen != e.turn {
 			delete(e.procs, id)

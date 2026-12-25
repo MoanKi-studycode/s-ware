@@ -74,6 +74,15 @@ func (h *hub) find(id model.ID) (model.Row, bool) {
 	return r, ok
 }
 
+func (h *hub) rowsNow() []model.Row {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.state == nil {
+		return nil
+	}
+	return h.state.Rows
+}
+
 func (h *hub) hasPath(path string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()

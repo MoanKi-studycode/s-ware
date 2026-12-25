@@ -5,7 +5,7 @@
 S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
 
 > [!IMPORTANT]
-> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt và hoàn tác đã có. Chấm điểm và cảnh báo **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Soi bộ nhớ và kiểm tra driver **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
 
 ## Hiện đã có
 
@@ -19,6 +19,7 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 | Tác vụ theo lịch | Mọi tác vụ, kể cả tác vụ bị ẩn: chạy khi nào, bằng quyền gì, và file thật được chạy |
 | Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
 | Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
+| An toàn | Những dấu hiệu lạ tìm thấy trên máy, kèm lý do, và những chỗ chưa kiểm tra được |
 | Đã thay đổi | Những gì bạn đã bật, tắt hoặc đổi, và nút hoàn tác cho từng thay đổi |
 
 Mỗi mục thuộc một trong [bảy nhóm](docs/DESIGN-vi.md#phân-loại), kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc ở đầu cửa sổ.
@@ -66,23 +67,26 @@ Mỗi dấu hiệu cộng một số điểm. Tổng điểm quyết định m�
 | 35 đến 69 | Đáng ngờ |
 | Từ 70 | Nguy hiểm |
 
-Bảng dưới là **điểm khởi đầu dự kiến**, sẽ chỉnh lại khi thử trên máy thật. Một dấu hiệu yếu đứng riêng luôn dưới 35. Cột "Cứng" là bằng chứng không mất đi khi bạn bấm "tin cậy".
+Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh khi có thêm kết quả từ máy thật. Một dấu hiệu yếu đứng riêng luôn dưới 35. Cột "Cứng" là bằng chứng không mất đi khi bạn bấm "tin cậy".
 
 | Dấu hiệu | Điểm | Cứng |
 |---|---:|:---:|
-| Không có chữ ký | 10 | |
+| Không có chữ ký, hoặc chữ ký không được Windows tin | 10 | |
 | Chạy từ thư mục tạm hoặc thư mục tải về | 15 | |
-| Chương trình không ký dùng nhiều CPU kéo dài | 25 | |
-| CPU hoặc GPU tụt ngay khi mở Task Manager | 30 | |
-| Chương trình có ký nhưng nạp DLL không ký trong thư mục người dùng | 30 | |
-| Đăng ký COM của người dùng trỏ tới DLL không ký | 30 | |
-| Thêm vùng loại trừ cho Defender, hoặc chặn trang diệt virus trong file hosts | 50 | |
-| Chương trình bị gắn trình gỡ lỗi (IFEO), hoặc khóa Winlogon bị đổi | 50 | |
-| Driver nằm trong danh sách chặn của Microsoft | 50 | Có |
-| Hộp Run mở PowerShell hoặc `mshta` để tải mã từ mạng | 60 | |
+| Được chạy thay cho chương trình khác, nhưng có chữ ký hoặc không kiểm tra được | 20 | |
+| Chương trình không ký dùng nhiều CPU hoặc GPU hơn 5 phút mà không có cửa sổ | 25 | |
+| CPU hoặc GPU tụt ngay khi mở Task Manager, hai lần liên tiếp | 30 | |
+| Đăng ký COM của người dùng trỏ tới file không ký | 30 | |
+| Mục tự chạy tải mã từ mạng hoặc che nội dung lệnh | 45 | |
+| Tắt Defender, loại trừ vùng quá rộng, hoặc chặn trang bảo mật trong file hosts | 50 | |
+| Chương trình lạ gắn vào IFEO, Winlogon, AppInit_DLLs hoặc đè lên COM của Windows | 50 | |
+| Tên file có ký tự đảo chiều chữ, hoặc hai đuôi như `.pdf.exe` | 50 | |
+| Hộp Run đã chạy lệnh tải mã từ mạng | 60 | |
 | Dịch vụ hoặc tác vụ có trong registry nhưng Windows không liệt kê | 60 | Có |
-| Chữ ký hỏng: file đã bị sửa sau khi ký | 70 | Có |
+| Chữ ký hỏng: file đã bị sửa sau khi ký, hoặc chứng chỉ bị thu hồi | 70 | Có |
 | Mang tên file hệ thống nhưng không phải của Microsoft | 80 | Có |
+
+Bản v0.5.0 sẽ thêm hai dấu hiệu: ứng dụng có ký nạp DLL không ký, và driver nằm trong danh sách chặn của Microsoft.
 
 ## Chạy từ mã nguồn
 

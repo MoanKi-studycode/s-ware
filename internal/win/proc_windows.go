@@ -145,6 +145,7 @@ type Machine struct {
 	out   model.Sample
 	files *files
 	disks disks
+	gpu   gpu
 	sids  chan string
 
 	mu       sync.Mutex // giữ các trường bên dưới
@@ -165,6 +166,7 @@ func NewMachine() *Machine {
 	go m.watchServices()
 	go m.watchGuards()
 	go m.disks.watch()
+	go m.gpu.watch()
 	return m
 }
 
@@ -196,7 +198,7 @@ func (m *Machine) Sample() (*model.Sample, error) {
 		w := m.wins[p.pid]
 		m.out.Procs = append(m.out.Procs, model.Proc{
 			ID: id, ParentPID: p.parent, Name: i.name, Path: i.path, System: i.system, Guard: i.guard, Locked: i.locked,
-			CPUTime: ticks(p.user + p.kernel), Mem: p.mem, Working: p.working, Commit: p.commit,
+			CPUTime: ticks(p.user + p.kernel), GPU: m.gpu.of(p.pid), Mem: p.mem, Working: p.working, Commit: p.commit,
 			Read: p.read, Written: p.written, Threads: p.threads, Handles: p.handles, Suspended: p.suspended,
 			User: m.userName(i.sid), Arch: i.arch, Elevated: i.elevated, Window: w.title, Hung: w.hung,
 			Services: m.services[p.pid], File: i.file,

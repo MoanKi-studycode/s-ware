@@ -29,6 +29,7 @@ type fakeSource struct {
 	services []model.Service
 	tasks    []model.Task
 	startup  []model.Startup
+	findings []model.Finding
 	needs    []string // dịch vụ bị kéo theo
 	during   func()
 	failAt   int
@@ -63,6 +64,9 @@ func (f *fakeSource) Apply(list []model.Change) (int, error) {
 		f.did = append(f.did, c.Kind+" "+c.ID+" "+c.To)
 	}
 	return len(list), nil
+}
+func (f *fakeSource) Audit() (*model.Audit, error) {
+	return &model.Audit{Findings: append([]model.Finding{}, f.findings...), Blind: []string{"exclusions"}}, nil
 }
 func (f *fakeSource) Tasks() ([]model.Task, error) { return f.tasks, nil }
 func (f *fakeSource) Icon(path string) ([]byte, error) {

@@ -31,9 +31,9 @@ func parse() options {
 // tune đổi thêm một ít CPU cho bộ dọn rác để lấy RAM thấp: S-ware cấp phát rất ít mỗi nhịp.
 func tune() { debug.SetGCPercent(50) }
 
-func newServer(src model.Source, history string, confirm func(title, text string) bool) (*server.Server, error) {
+func newServer(src model.Source, dir string, confirm func(title, text string) bool) (*server.Server, error) {
 	_, isDemo := src.(*demo.Machine)
-	return server.New(server.Options{Source: src, Web: web.Files, Demo: isDemo, Confirm: confirm, History: history})
+	return server.New(server.Options{Source: src, Web: web.Files, Demo: isDemo, Confirm: confirm, Dir: dir})
 }
 
 // runDemo không có khay hệ thống; đóng bằng Ctrl+C. Hộp xác nhận được bỏ qua vì không có gì thật để mất.
@@ -58,7 +58,9 @@ func serve(ctx context.Context, s *server.Server) error {
 	defer cancel()
 	out := make(chan error, 2)
 	go func() { out <- s.Serve() }()
-	go func() { out <- s.Run(ctx, engine.New().Feed) }()
+	e := engine.New()
+	e.Trusted = s.Trusted
+	go func() { out <- s.Run(ctx, e.Feed) }()
 	err := <-out
 	cancel()
 	s.Close()

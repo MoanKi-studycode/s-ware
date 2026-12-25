@@ -10,34 +10,68 @@ document.documentElement.dataset.theme =
 
 // Mọi câu chữ nằm ở đây, để thêm tiếng Anh mà không phải sửa chỗ khác.
 const T = {
-  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', history: 'Đã thay đổi' },
+  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', safety: 'An toàn', history: 'Đã thay đổi' },
   fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', toLight: 'Nền sáng',
   search: 'Tìm tên, nhà phát hành, PID',
   stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
-  enable: 'Bật', disable: 'Tắt', start: 'Chạy', halt: 'Dừng', mode: 'Kiểu khởi động', undo: 'Hoàn tác',
+  enable: 'Bật', disable: 'Tắt', start: 'Chạy', halt: 'Dừng', mode: 'Kiểu khởi động', undo: 'Hoàn tác', trust: 'Tin cậy', untrust: 'Bỏ tin cậy', goItem: 'Đi tới mục này',
   goProc: 'Đi tới tiến trình', goDetails: 'Đi tới Chi tiết', expand: 'Mở rộng', show: 'Xem',
   sections: { app: 'Ứng dụng', bg: 'Tiến trình nền', windows: 'Tiến trình Windows' },
   sectionCount: (name, n) => `${name} (${n})`,
   col: {
-    name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', mem: 'RAM', io: 'Đọc/ghi',
+    name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Đọc/ghi',
     user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
-    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác',
+    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm',
   },
   tip: {
     cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
+    gpu: 'Phần trăm card đồ họa trong vài giây gần nhất',
+    score: 'Tổng điểm của các dấu hiệu. Từ 35 là đáng ngờ, từ 70 là nguy hiểm',
     mem: 'RAM riêng của chương trình, không tính phần dùng chung với chương trình khác',
     io: 'Tốc độ đọc và ghi của chương trình, gồm cả đĩa lẫn mạng',
     hnd: 'Số file, khóa và đối tượng Windows mà chương trình đang giữ',
     pub: 'Tên trong chữ ký số của file',
   },
   filters: {
-    procs: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
+    procs: { all: 'Tất cả', risky: 'Có dấu hiệu lạ', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
     details: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
     services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', remote: 'Điều khiển từ xa', windows: 'Windows, tắt được', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
     startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
+    safety: { all: 'Tất cả', danger: 'Nguy hiểm', warn: 'Đáng ngờ', trusted: 'Đã tin cậy' },
     history: { all: 'Tất cả', open: 'Còn hoàn tác được' },
     tasks: { all: 'Tất cả', other: 'Không phải của Windows', on: 'Đang bật', off: 'Đang tắt', hidden: 'Bị ẩn', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần' },
   },
+  level: { danger: 'Nguy hiểm', warn: 'Đáng ngờ', '': 'Nhẹ' }, trusted: 'Đã tin cậy', signs: 'Dấu hiệu', points: (n) => `${n} điểm`, hard: 'bằng chứng nặng, bấm tin cậy không bỏ qua được',
+  riskOn: (names) => `S-ware thấy dấu hiệu lạ ở: ${names}.`,
+  kind: {
+    proc: 'Đang chạy', svc: 'Dịch vụ', startup: 'Mục khởi động', tasks: 'Tác vụ', ifeo: 'Chương trình bị chạy thay', winlogon: 'Lúc đăng nhập', appinit: 'Nạp vào mọi ứng dụng',
+    com: 'Đăng ký COM của bạn', path: 'Vùng loại trừ của Defender', extension: 'Vùng loại trừ của Defender', process: 'Vùng loại trừ của Defender', policy: 'Cài đặt của Defender',
+    hosts: 'File hosts', run: 'Lệnh bạn từng chạy', service: 'Dịch vụ bị giấu', task: 'Tác vụ bị giấu',
+  },
+  // Mỗi dấu hiệu: tên, rồi giải thích cho người không rành máy tính.
+  sign: {
+    unsigned: ['Không có chữ ký được tin', () => 'Không ai bảo đảm nguồn gốc file này. Nhiều phần mềm nhỏ cũng không ký nên riêng điều này chưa nói lên gì.'],
+    temp: ['Chạy từ thư mục tạm hoặc thư mục tải về', () => 'Phần mềm đã cài thường không nằm ở đây.'],
+    replaced: ['Một chương trình khác được chạy thay', (d) => `Mỗi lần mở chương trình này, Windows sẽ chạy: ${d}. Công cụ thay Task Manager cũng làm vậy, nên hãy nhớ lại xem bạn có tự cài không.`],
+    busy: ['Dùng nhiều CPU hoặc GPU kéo dài', (d) => `Chạy nặng hơn ${d} phút mà không có cửa sổ nào. Trình đào coin thường như vậy.`],
+    dodge: ['Ngừng chạy nặng mỗi khi mở Task Manager', (d) => `Đã thấy ${d} lần liên tiếp. Trình đào coin hay làm vậy để không bị phát hiện.`],
+    com: ['Thư viện không có chữ ký được đăng ký cho riêng bạn', (d) => `Ứng dụng khác có thể nạp file này: ${d}`],
+    fetch: ['Tự chạy lệnh tải mã từ mạng hoặc che nội dung lệnh', (d) => `Lệnh: ${d}`],
+    weakened: ['Lớp bảo vệ của máy bị nới lỏng', (d) => `Thấy: ${d}. Nếu bạn không tự đặt, có thể mã độc đã làm để khỏi bị phát hiện.`],
+    hijack: ['Chương trình lạ được gắn vào chỗ của Windows', (d) => `Windows sẽ tự chạy: ${d}`],
+    trick: ['Tên file đánh lừa mắt', (d) => `Tên thật là ${d}. File này là chương trình, không phải tài liệu hay hình ảnh.`],
+    pasted: ['Lệnh tải mã từ mạng đã được dán vào hộp Run', (d) => `Lệnh: ${d}\nTrang web giả hay bảo bạn bấm Windows + R rồi dán một dòng để "xác minh không phải robot" hoặc "sửa lỗi". Dòng đó tải mã độc về máy. Nếu bạn vừa làm theo: ngắt mạng, quét máy bằng Microsoft Defender, rồi đổi mật khẩu quan trọng từ một máy khác.`],
+    concealed: ['Bị giấu khỏi các công cụ của Windows', (d) => `Có trong registry nhưng Windows không liệt kê: ${d}`],
+    broken: ['Chữ ký hỏng', () => 'File bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi.'],
+    fake: ['Mang tên của Windows nhưng không phải của Microsoft', (d) => `File này đặt trùng tên một phần của Windows để trông vô hại: ${d}`],
+  },
+  blind: {
+    exclusions: 'vùng loại trừ của Defender (Windows chỉ cho quản trị viên xem)', tasks: 'một số tác vụ bị giấu (cần quyền quản trị)', services: 'danh sách dịch vụ', ifeo: 'danh sách chương trình bị chạy thay',
+    hosts: 'file hosts', startup: 'mục khởi động', tasklist: 'tác vụ theo lịch',
+  },
+  blindNote: (list) => `Chưa kiểm tra được: ${list}.`,
+  clean: 'Chưa thấy dấu hiệu lạ nào. S-ware không thay thế phần mềm diệt virus, hãy để phần mềm đó tiếp tục chạy.',
+  safetyHint: { danger: 'Có nhiều hoặc có bằng chứng nặng. Nếu bạn không biết mục này, hãy dừng nó rồi quét máy bằng phần mềm diệt virus.', warn: 'Chưa chắc là xấu. Đọc các dấu hiệu bên dưới và nhớ lại xem bạn có tự cài hay tự đặt nó không.', '': 'Dấu hiệu nhẹ, chỉ để bạn biết.' },
   cat: { pending: 'Đang kiểm tra', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', windows: 'Windows, tắt được', remote: 'Điều khiển từ xa', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
   // Trả lời câu hỏi "tắt có sao không" cho từng nhóm.
   hint: {
@@ -99,7 +133,7 @@ const T = {
   stillRuns: 'Dịch vụ đang chạy sẽ còn chạy tới khi bạn dừng nó hoặc khởi động lại máy.',
   state: { on: 'Bật', off: 'Tắt', running: 'Đang chạy', stopped: 'Đã dừng', auto: 'Tự động', delayed: 'Tự động (trễ)', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
   copied: 'Đã sao chép đường dẫn',
-  did: { enable: (n) => `Đã bật ${n}`, disable: (n) => `Đã tắt ${n}`, start: (n) => `Đã chạy ${n}`, halt: (n) => `Đã dừng ${n}`, mode: (n) => `Đã đổi kiểu khởi động của ${n}`, stop: (n) => `Đã dừng ${n}`, suspend: (n) => `Đã tạm dừng ${n}`, resume: (n) => `${n} đã chạy tiếp` },
+  did: { trust: (n) => `Đã tin cậy ${n}`, untrust: (n) => `Đã bỏ tin cậy ${n}`, enable: (n) => `Đã bật ${n}`, disable: (n) => `Đã tắt ${n}`, start: (n) => `Đã chạy ${n}`, halt: (n) => `Đã dừng ${n}`, mode: (n) => `Đã đổi kiểu khởi động của ${n}`, stop: (n) => `Đã dừng ${n}`, suspend: (n) => `Đã tạm dừng ${n}`, resume: (n) => `${n} đã chạy tiếp` },
   errors: {
     gone: 'Mục này không còn nữa.',
     locked: 'Đây là phần lõi của Windows nên S-ware không dừng.',
@@ -118,7 +152,7 @@ const T = {
     nodelay: 'Windows không cho dịch vụ này khởi động trễ, vì nó phải chạy theo thứ tự với các dịch vụ khác. Chưa có gì thay đổi.',
     declined: 'Bạn chưa cấp quyền quản trị nên chưa có gì thay đổi.',
     partial: 'Chỉ làm được một phần. Phần đã làm nằm trong tab Đã thay đổi để bạn hoàn tác.',
-    history: 'Không ghi được nhật ký hoàn tác nên S-ware không thay đổi gì. Hãy kiểm tra ổ đĩa còn trống không.',
+    history: 'Không ghi được vào ổ đĩa nên S-ware không thay đổi gì. Hãy kiểm tra ổ đĩa còn trống không.',
     failed: 'Không làm được. Hãy thử lại sau vài giây.',
   },
   noSession: 'Cửa sổ này đã hết phiên. Hãy mở lại S-ware từ biểu tượng cạnh đồng hồ.',
@@ -218,7 +252,7 @@ const GLYPH = {
   details: 'M3 4h1M7 4h8M3 9h1M7 9h8M3 14h1M7 14h8',
   services: 'M9 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.5 1.5M12.5 12.5 14 14M14 4l-1.5 1.5M5.5 12.5 4 14',
   theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
-  stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
+  stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', safety: 'M9 2l6 2v5c0 3.5-2.5 5.800-6 7-3.500-1.200-6-3.500-6-7V4z', trust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM6 9l2 2 4-4', untrust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM7 7l4 4M11 7l-4 4', goItem: 'M3 9h11M10 5l4 4-4 4', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
 };
 const glyph = (name) => svg('svg', { class: 'glyph', viewBox: '0 0 18 18', 'aria-hidden': 'true' }, svg('path', { d: GLYPH[name] }));
 
@@ -250,9 +284,10 @@ const base = (path) => path.slice(path.lastIndexOf('\\') + 1);
 const rows = new Map();  // mã tiến trình -> dòng số liệu
 let info = { ready: false, cpu: 0, machine: null, now: null };
 let hist = [];           // điểm hiệu năng, cũ trước
-const lists = { services: null, startup: null, tasks: null, history: null };
+const lists = { services: null, startup: null, tasks: null, history: null, safety: null };
+let blind = [], unchecked = false;
 let tab = 'procs', query = '', asking = false;
-const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all', history: 'all' };
+const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all', history: 'all', safety: 'all' };
 
 const ofWindows = (cat) => cat === 'windows' || cat === 'core';
 const pidOf = (id) => id.slice(0, id.indexOf('-'));
@@ -288,10 +323,10 @@ function programs(list) {
     // Mỗi svchost.exe chạy dịch vụ khác nhau nên để riêng, gộp lại thì không biết cái nào đang tốn máy.
     const key = low(own.name) === 'svchost.exe' ? own.id : `${own.name}|${own.path || ''}`.toLowerCase();
     let g = out.get(key);
-    if (!g) out.set(key, g = { key, items: [], cpu: 0, mem: 0, io: 0, first: own });
+    if (!g) out.set(key, g = { key, items: [], gpu: 0, cpu: 0, mem: 0, io: 0, first: own });
     if (own === r && r.at < g.first.at) g.first = own;
     g.items.push(r);
-    g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0);
+    g.gpu = Math.min(g.gpu + (r.gpu || 0), 100); g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0);
   }
   for (const g of out.values()) {
     g.kind = g.items.some((r) => r.win) ? 'app' : ofWindows(g.first.cat) ? 'windows' : 'bg';
@@ -299,11 +334,12 @@ function programs(list) {
   }
   return [...out.values()];
 }
-const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), name: titleOf(r), ...extra });
+const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, gpu: r.gpu || 0, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), name: titleOf(r), ...extra });
 
 const KEEP = {
   all: () => true,
-  active: (r) => r.cpu >= 0.5,
+  active: (r) => r.cpu >= 0.5 || r.gpu >= 0.5,
+  danger: (r) => r.risk?.lv === 'danger', warn: (r) => r.risk?.lv === 'warn', risky: (r) => !!r.risk?.lv, trusted: (r) => !!r.risk?.trust,
   other: (r) => !ofWindows(r.cat),
   unsigned: (r) => !!r.sig && r.sig !== 'valid',
   running: (r) => r.state === 'running',
@@ -486,8 +522,10 @@ class Grid {
     setText(e.t, line.name);
     setText(e.n, many ? `(${line.items.length})` : '');
     setText(e.s, line.sub || '');
-    e.tag.hidden = (line.data || line.first).cat !== 'remote';
-    if (!e.tag.hidden) { setText(e.tag, T.remoteTag); setAttr(e.tag, 'title', T.cat.remote); }
+    const lv = tab === 'safety' ? '' : riskOf(line)?.lv || '', far = (line.data || line.first).cat === 'remote';
+    e.tag.hidden = !lv && !far;
+    e.tag.classList.toggle('danger', lv === 'danger');
+    if (!e.tag.hidden) { setText(e.tag, lv ? T.level[lv] : T.remoteTag); setAttr(e.tag, 'title', lv ? T.signs : T.cat.remote); }
     setText(e.st, line.data ? '' : stateOf(line.items));
     setAttr(e.cells[0], 'title', line.sub ? `${line.name}\n${line.sub}` : line.name);
     this.cols.forEach((c, i) => {
@@ -505,6 +543,11 @@ class Grid {
   }
 }
 
+// riskOf lấy phần đáng lo nhất trong một dòng có nhiều tiến trình.
+const riskOf = (l) => l.items.reduce((top, x) => (x.risk && (!top || x.risk.score > top.score) ? x.risk : top), null);
+const levelOf = (r) => (r.trust && !r.lv ? T.trusted : T.level[r.lv || '']);
+const gpuCol = { k: 'gpu', w: 60, num: true, opt: 2, val: (l) => l.gpu, get: (l) => (l.gpu ? pct(l.gpu) : ''), heat: (l) => step(l.gpu, 0.5, 5, 20, 50) };
+
 const step = (v, ...at) => at.filter((x) => v >= x).length;
 const sum = (k) => { let t = 0; for (const r of rows.values()) t += k(r); return t; };
 const cpuCol = { k: 'cpu', w: 68, num: true, val: (l) => l.cpu, get: (l) => pct(l.cpu), heat: (l) => step(l.cpu, 0.5, 3, 10, 30) };
@@ -519,6 +562,7 @@ const grids = {
     { k: 'name', val: (l) => l.name },
     { ...stateCol }, textCol('pub', 158, (l) => publisher(l.first, l.first.path), 4), { ...pidCol },
     { ...cpuCol, sum: () => pct(info.cpu) },
+    { ...gpuCol },
     { ...memCol, sum: () => pct((100 * (info.machine?.memUsed || 0)) / (info.machine?.memTotal || 1)) },
     { k: 'io', w: 92, num: true, opt: 3, val: (l) => l.io, get: (l) => (l.io ? speed(l.io) : '0'), heat: (l) => step(l.io, 5e4, 1e6, 1e7, 1e8), sum: () => speed(sum((r) => (r.rd || 0) + (r.wr || 0))) },
   ], 'name'),
@@ -541,6 +585,10 @@ const grids = {
     textCol('when', 150, (l) => whenOf(l.data), 3), { k: 'last', w: 150, opt: 1, val: (l) => l.data.last || 0, get: (l) => (l.data.last ? when.format(new Date(l.data.last)) : [T.never, 'quiet']) },
     textCol('cat', 150, (l) => T.cat[l.data.cat], 4), textCol('pub', 170, (l) => l.pub, 2),
   ], 'name'),
+  safety: new Grid('safety', [
+    { k: 'name', val: (l) => l.name }, textCol('level', 110, (l) => [levelOf(l.data.risk), l.data.risk.lv ? 'warn' : 'quiet'], 0), { k: 'score', w: 70, num: true, val: (l) => l.data.risk.score, get: (l) => String(l.data.risk.score) },
+    textCol('kind', 210, (l) => T.kind[l.data.kind], 1),
+  ], 'score', true),
   history: new Grid('history', [
     { k: 'name', val: (l) => l.name }, textCol('what', 180, (l) => l.data.title, 0), { k: 'at', w: 145, num: true, val: (l) => l.data.at, get: (l) => when.format(new Date(l.data.at)) },
     textCol('undone', 170, (l) => (l.data.undone ? [T.undone, 'quiet'] : T.canUndo), 1),
@@ -584,11 +632,14 @@ const lineOf = {
     const list = [...rows.values()].filter(keeps(filter.details)).filter((r) => matches(r.name, r.title, r.signer, r.path, r.user, r.svc, pidOf(r.id)));
     return grids.details.arrange(list.map((r) => single(r, { name: r.name, icon: r.path })));
   },
-  startup: () => extra('startup', (x) => ({ key: `${x.from}|${x.cmd || ''}|${x.name}`, name: x.file?.title || x.name, sub: x.file?.title && low(x.file.title) !== low(x.name) ? x.name : '' })),
+  startup: () => extra('startup', (x) => ({ key: startupKey(x), name: x.file?.title || x.name, sub: x.file?.title && low(x.file.title) !== low(x.name) ? x.name : '' })),
   tasks: () => extra('tasks', (x) => ({ key: x.id, name: base(x.id), sub: x.id.slice(0, x.id.lastIndexOf('\\')) })),
+  safety: () => extra('safety', (x) => ({ key: x.risk.key + x.kind + x.where, name: x.kind === 'run' ? x.value : x.kind === 'tasks' || x.kind === 'task' ? base(x.name) : x.name,
+    sub: x.risk.signs.map((s) => T.sign[s.k][0]).join('. ') })),
   history: () => extra('history', (x) => ({ key: String(x.id), name: x.name, sub: '' })),
   services: () => extra('services', (x) => ({ key: x.name, name: x.display || x.name, sub: x.name })),
 };
+const startupKey = (x) => `${x.from}|${x.cmd || ''}|${x.name}`;
 function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến trình
   const s = x.file?.sig;
   return { sig: s?.state, signer: s?.signer, ms: s?.ms, missing: s?.code === 2 || s?.code === 3 };
@@ -617,10 +668,22 @@ function commandsFor(l) {
   const x = l?.data, may = !!x && !x.lock && !x.prot && !asking;
   if (tab === 'startup' || tab === 'tasks') act.push([x && !x.on ? 'enable' : 'disable', may && x.from !== 'wmi']);
   if (tab === 'services') act.push([x && x.state === 'stopped' ? 'start' : 'halt', may && x.state !== 'pending' && !(x.state === 'stopped' && x.start === 'disabled')], ['mode', may], ['goProc', !!x?.pid]);
+  if (tab === 'safety') return [[x?.risk.trust ? 'untrust' : 'trust', !!x && !asking], ['goItem', !!x && !!GO[x.kind]], ['reveal', !!pathOf(l)]];
   if (tab === 'history') return [['undo', !!x && !x.undone && !asking]];
   return [...act, ['reveal', !!pathOf(l)]];
 }
+// Mục trong tab An toàn dẫn tới dòng tương ứng ở tab khác, nơi có nút dừng hoặc tắt.
+const GO = { proc: 'details', svc: 'services', startup: 'startup', tasks: 'tasks' };
 const ACT = {
+  trust: () => act('trust', '/api/trust', (l) => ({ key: l.data.risk.key, on: true }), (l) => T.did.trust(l.name)),
+  untrust: () => act('untrust', '/api/trust', (l) => ({ key: l.data.risk.key, on: false }), (l) => T.did.untrust(l.name)),
+  async goItem() {
+    const x = picked().data, to = GO[x.kind];
+    go(to);
+    if (to in lists && !lists[to]) await load(to);
+    const hit = x.kind === 'startup' ? lists.startup?.find((s) => s.id === x.where) : null;
+    jump(to, x.kind === 'startup' ? hit && startupKey(hit) : x.where);
+  },
   stop: () => send('stop'), suspend: () => send('suspend'), resume: () => send('resume'),
   enable: () => change('enable', kindOf(), 'on'), disable: () => change('disable', kindOf(), 'off'),
   start: () => change('start', 'run', 'running'), halt: () => change('halt', 'run', 'stopped'),
@@ -752,6 +815,18 @@ function renderRemote() {
     h('button', { class: 'link', type: 'button', onclick: () => { seenRemote = names; renderRemote(); } }, T.hide));
 }
 
+// Chỉ nhắc về chương trình đang chạy; phần còn lại nằm trong tab An toàn.
+let seenRisk = '';
+function renderRisk() {
+  const names = [...new Set([...rows.values()].filter((r) => r.risk?.lv).map(titleOf))].sort().join(', ');
+  $('risk').hidden = !names || names === seenRisk || tab === 'safety';
+  if ($('risk').hidden || $('risk').names === names) return;
+  $('risk').names = names;
+  $('risk').replaceChildren(h('span', null, T.riskOn(names)),
+    h('button', { class: 'link', type: 'button', onclick: () => go('safety') }, T.show),
+    h('button', { class: 'link', type: 'button', onclick: () => { seenRisk = names; renderRisk(); } }, T.hide));
+}
+
 // ---- Bảng chi tiết ----
 
 let more = null;    // { id, data } hỏi riêng cho tiến trình đang chọn
@@ -772,7 +847,8 @@ function renderDetail() {
   const box = $('detail'), l = picked();
   box.hidden = !l;
   if (!l) { panel = null; return; }
-  const parts = l.data ? aboutItem(l) : aboutProc(l);
+  const parts = l.data ? aboutItem(l) : aboutProc(l), risk = riskOf(l);
+  if (risk) parts.unshift({ title: T.signs, list: risk.signs.map((s) => [`${T.sign[s.k][0]} (${T.points(s.p)}${s.hard ? `, ${T.hard}` : ''})`, T.sign[s.k][1](s.d || '')]), wide: true });
   const shape = `${tab}|${l.key}|${parts.map((p) => `${p.title}:${p.list.map((x) => x[0])}`)}`;
   if (panel?.shape !== shape) {
     const top = panel?.key === l.key ? box.scrollTop : 0;
@@ -783,7 +859,8 @@ function renderDetail() {
     for (const p of parts) {
       const dl = h('dl');
       for (const [k] of p.list) {
-        const dd = h('dd');
+        const dd = h('dd', { class: p.wide ? 'wide' : null });
+        if (p.wide) { panel.cells.set(`${p.title}|${k}`, dd); dl.append(h('dt', { class: 'wide' }, k), dd); continue; }
         panel.cells.set(`${p.title}|${k}`, dd);
         if (k) dl.append(h('dt', null, k));
         else dd.style.gridColumn = '1 / -1';
@@ -813,6 +890,7 @@ function renderDetail() {
 
 function hintOf(l) {
   const x = l.data || l.first;
+  if (tab === 'safety') return T.safetyHint[x.risk.lv || ''];
   if (tab === 'history' || x.from === 'store') return '';
   if (l.data && x.prot) return T.protectedItem;
   if (x.inline) return `${T.inline}. ${T.hint.unknown}`;
@@ -874,6 +952,12 @@ function aboutItem(l) {
   if (tab === 'history') {
     const step = (c) => `${c.id}: ${c.kind === 'startup' ? x.title : `${T.state[c.from] || c.from}, ${T.state[c.to] || c.to}`}`;
     return [{ title: T.tabs.history, list: [[T.col.what, x.title], [T.col.at, when.format(new Date(x.at))], [T.col.undone, x.undone ? T.undone : T.canUndo], [T.changedTo, x.changes.map(step).join('\n')]] }];
+  }
+  if (tab === 'safety') {
+    const facts = [[T.col.kind, T.kind[x.kind]], [T.col.level, levelOf(x.risk)], [T.col.score, String(x.risk.score)]];
+    if (x.kind !== 'proc') facts.push([T.col.from, x.where]);
+    if (x.value) facts.push([T.d.cmd, x.value]);
+    return [{ title: T.tabs.safety, list: facts }, ...(x.path ? [{ title: T.d.file, list: x.file ? fileFacts(x.file, x.path) : [[T.d.path, x.path]] }] : [])];
   }
   if (tab === 'services') {
     list.push([T.d.name, x.name], [T.col.state, T.svc[x.state] || ''], [T.col.start, T.startType[x.start] || T.d.noPath]);
@@ -1061,7 +1145,12 @@ function render() {
   if (view.firstElementChild !== el) view.replaceChildren(el);
   if (tab !== 'perf') {
     const loaded = isProc() ? rows.size > 0 : lists[tab];
-    grid().paint(lineOf[tab](), loaded ? T.empty.none : T.empty.loading);
+    const spotless = tab === 'safety' && loaded && !loaded.length;
+    grid().paint(lineOf[tab](), !loaded ? T.empty.loading : spotless ? (unchecked ? T.checking : T.clean) : T.empty.none);
+    if (tab === 'safety') {
+      setText(blindNote, blind.length ? T.blindNote([...new Set(blind)].map((k) => T.blind[k]).join(', ')) : '');
+      if (!blindNote.isConnected) grid().el.append(blindNote);
+    }
     const l = picked();
     if (l && isProc()) askMore(l.first.id);
   }
@@ -1070,13 +1159,17 @@ function render() {
   renderDetail();
 }
 
+const blindNote = h('p', { class: 'blind' });
 const loading = {};
 async function load(name) {
   if (loading[name]) return;
   loading[name] = true;
   try {
     const res = await call(`/api/${name}`);
-    if (res.ok) lists[name] = await res.json();
+    if (res.ok) {
+      const got = await res.json();
+      if (name === 'safety') { lists.safety = got.items; blind = got.blind; unchecked = got.pending; } else lists[name] = got;
+    }
     else if (tab === name) toast(await why(res));
   } catch { /* mất kết nối đã có thông báo riêng */ }
   loading[name] = false;
@@ -1085,7 +1178,8 @@ async function load(name) {
 let loadedAt = 0;
 function refresh() { // danh sách ít đổi nên đọc thưa, trừ khi còn file đang kiểm tra chữ ký
   if (!(tab in lists) || document.hidden) return;
-  const wait = lists[tab]?.some((x) => x.cat === 'pending') ? 3000 : tab === 'tasks' ? 30000 : 10000;
+  const busy = tab === 'safety' ? unchecked : lists[tab]?.some((x) => x.cat === 'pending');
+  const wait = busy ? 3000 : tab === 'tasks' || tab === 'safety' ? 30000 : 10000;
   if (lists[tab] && Date.now() - loadedAt < wait) return;
   loadedAt = Date.now();
   load(tab);
@@ -1096,6 +1190,7 @@ function go(name) {
   closeMenu();
   more = null; panel = null; loadedAt = 0;
   store.set('tab', name);
+  renderRisk();
   setText($('title'), T.tabs[name]);
   for (const b of $('tabs').children) setAttr(b, 'aria-current', b.dataset.tab === name ? 'page' : null);
   render();
@@ -1119,6 +1214,7 @@ function onState(f) {
   for (const id of f.gone || []) rows.delete(id);
   info = f;
   renderRemote();
+  renderRisk();
   render();
 }
 

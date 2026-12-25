@@ -275,3 +275,52 @@ func TestLiveUndoService(t *testing.T) {
 		t.Errorf("được %v", err)
 	}
 }
+
+func TestGPULoads(t *testing.T) {
+	got := gpuLoads(map[string]float64{
+		"pid_12_luid_0x0_0x1_phys_0_eng_0_engtype_3D": 30, "pid_12_luid_0x0_0x1_phys_0_eng_1_engtype_3D": 20, "pid_12_luid_0x0_0x1_phys_0_eng_5_engtype_Compute": 45,
+		"pid_7_luid_0x0_0x1_phys_0_eng_0_engtype_Compute": 170, "_Total": 9, "pid_x_engtype_3D": 5,
+	})
+	if len(got) != 2 || got[12] != 50 || got[7] != 100 {
+		t.Fatalf("%v", got)
+	}
+}
+
+func TestShellEntries(t *testing.T) {
+	p := newPaths()
+	normal := winDir() + `\explorer.exe`
+	for value, want := range map[string]int{"": 0, "explorer.exe": 0, "Explorer.exe,": 0, `"%SystemRoot%\explorer.exe"`: 0, `explorer.exe, C:\x\a.exe`: 1, `C:\x\explorer.exe`: 1} {
+		if got := extraShell(p, value, normal); len(got) != want {
+			t.Errorf("%q: %q", value, got)
+		}
+	}
+}
+
+func TestLiveAudit(t *testing.T) {
+	m := onCI(t)
+	const name = "S-ware-hidden"
+	const ifeo = `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\s-ware-test.exe`
+	look := func() (service, debugger bool) {
+		a, err := m.Audit()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range a.Findings {
+			service = service || f.Kind == "service" && f.Name == name
+			debugger = debugger || f.Kind == "ifeo" && f.Name == "s-ware-test.exe" && strings.HasSuffix(f.Path, `\notepad.exe`)
+		}
+		return
+	}
+	tool(t, "sc.exe", "create", name, "binPath=", sysDir+`\notepad.exe`)
+	defer exec.Command(filepath.Join(sysDir, "sc.exe"), "delete", name).Run()
+	tool(t, "reg.exe", "add", ifeo, "/v", "Debugger", "/d", sysDir+`\notepad.exe`, "/f")
+	defer tool(t, "reg.exe", "delete", ifeo, "/f")
+	if service, debugger := look(); service || !debugger {
+		t.Fatalf("dịch vụ chưa giấu bị báo: %v, IFEO được thấy: %v", service, debugger)
+	}
+	// Cách giấu dịch vụ mà mã độc hay dùng: cấm mọi tài khoản hỏi trạng thái.
+	tool(t, "sc.exe", "sdset", name, "D:(D;;DCLCWPDTSD;;;IU)(D;;DCLCWPDTSD;;;SU)(D;;DCLCWPDTSD;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPDTLOCRRC;;;SY)")
+	if service, _ := look(); !service {
+		t.Error("không thấy dịch vụ bị giấu")
+	}
+}
