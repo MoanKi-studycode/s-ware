@@ -34,6 +34,7 @@ go run ./scripts/dong-goi                              # đóng gói: dist/S-war
 Các test này chạm vào máy thật. **Hỏi người dùng trước khi chạy `go test ./internal/win` hoặc `go test ./...` trên Windows.** CI chạy đủ, vì máy của GitHub dùng xong là xóa.
 
 - `TestLive...` đọc danh sách tiến trình thật và dừng một tiến trình do chính test tạo ra.
+- `TestLiveDeep` sửa bộ nhớ của một tiến trình do chính test tạo ra. Chỉ chạy trên máy ảo của GitHub.
 - `TestLiveAudit` tạo rồi giấu một dịch vụ thật, cũng chỉ chạy trên máy ảo của GitHub.
 - `TestLiveUndo...` đổi mục khởi động, tác vụ và dịch vụ thật rồi hoàn tác. Tự bỏ qua nếu không chạy trên máy ảo của GitHub.
 
@@ -45,7 +46,7 @@ Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
 Test chỉ phân tích dữ liệu, chạy được thoải mái:
 
 ```
-go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts|GPU|Shell"
+go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts|GPU|Shell|Driver"
 ```
 
 ## Cấu trúc
@@ -74,7 +75,8 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/window_windows.go` | Cửa sổ đang mở, biểu tượng của file |
 | `internal/win/perf_windows.go` | Số liệu CPU, RAM, ổ đĩa, mạng cho tab Hiệu năng |
 | `internal/win/detail_windows.go` | Dòng lệnh, tài khoản, kết nối TCP, mở vị trí file |
-| `internal/win/deep_windows.go` | Soi bộ nhớ, tìm tiến trình ẩn, kiểm tra hàm bị móc |
+| `internal/win/deep_windows.go` | DLL đặt cạnh ứng dụng, so phần đang chạy với file trên đĩa |
+| `internal/win/blocklist_windows.go` | Đọc danh sách driver bị Microsoft chặn |
 | `internal/win/posture_windows.go` | Dữ liệu cho tab An toàn (`Audit`) |
 | `internal/win/gpu_windows.go` | GPU theo từng tiến trình |
 | `internal/win/startup_windows.go` | Mục khởi động, dịch vụ, tìm file thật trong dòng lệnh (`target`) |
@@ -133,7 +135,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 tới v0.4.0.** Đã có: tám tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: soi bộ nhớ, driver, nút "Lưu báo cáo chẩn đoán", tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 tới v0.4.0**, v0.5.0 đang làm. Đã có: tám tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

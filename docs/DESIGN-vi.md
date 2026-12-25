@@ -103,7 +103,8 @@ Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của 
 | Phá lớp bảo vệ | Vùng loại trừ của Defender, file hosts | Lập trình viên loại trừ thư mục mã nguồn |
 | Đào coin né tránh | CPU, GPU tụt đúng lúc mở Task Manager, lặp lại nhiều lần | Trò chơi tự giảm tải khi mất tiêu điểm |
 | DLL giả cạnh ứng dụng thật | Chương trình có ký nạp DLL không ký ở thư mục người dùng | Ứng dụng nhỏ không ký DLL của mình |
-| Driver có lỗ hổng | Đối chiếu mã băm với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
+| Driver có lỗ hổng | Đối chiếu mã băm, tên gốc, phiên bản và chứng chỉ với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
+| Thay ruột tiến trình | Phần đầu của chương trình trong bộ nhớ khác với file trên đĩa | Ứng dụng vừa tự cập nhật, phần mềm chống sao chép xóa phần đầu |
 | Bán băng thông (proxyware) | Lưu lượng ra đều đặn từ ứng dụng không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
 
 Vài chi tiết rút ra khi thử trên máy thật:
@@ -112,6 +113,19 @@ Vài chi tiết rút ra khi thử trên máy thật:
 - Khóa registry do phần mềm đã gỡ để lại không phải dịch vụ ẩn. Windows trả lời "không có dịch vụ này" thay vì "không cho xem".
 - Vùng loại trừ của Defender và một phần danh sách tác vụ chỉ quản trị viên đọc được. Tab An toàn nói rõ là chưa kiểm tra được, không coi là sạch.
 - Trò chơi giảm tải khi mất tiêu điểm, nên chương trình đang có cửa sổ không bị xét là né Task Manager.
+
+### Driver có lỗ hổng
+
+Danh sách chặn của Microsoft có sẵn trong `System32\CodeIntegrity\driversipolicy.p7b` và được Windows Update cập nhật, nên S-ware không phải tải gì. Luật nào dùng điều kiện mà S-ware chưa kiểm tra được thì bỏ qua, thà thiếu còn hơn báo nhầm. Không đọc được file thì tab An toàn nói rõ là chưa kiểm tra.
+
+### Đọc bộ nhớ của tiến trình khác
+
+- Hỏi mức bảo vệ trước, bằng quyền thấp nhất. Tiến trình được Windows bảo vệ, `lsass.exe` và phần lõi của Windows thì không bao giờ mở để đọc.
+- Chỉ đọc địa chỉ và phần đầu (4 KB) của chương trình chính, không đọc dữ liệu của ứng dụng.
+- Danh sách DLL lấy từ bản đồ bộ nhớ của nhân, không lấy từ danh sách nằm trong tiến trình, vì mã độc sửa được danh sách đó.
+- File đổi sau khi chương trình đã chạy thì không kết luận gì, vì đó thường là bản cập nhật.
+
+### Kiểm thử
 
 Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ báo nhầm khi".
 

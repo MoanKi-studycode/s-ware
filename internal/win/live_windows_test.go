@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -15,6 +16,9 @@ import (
 
 func TestMain(m *testing.M) {
 	if os.Getenv("SWARE_TEST_CHILD") != "" {
+		if dll := os.Getenv("SWARE_TEST_DLL"); dll != "" {
+			syscall.LoadLibrary(dll)
+		}
 		time.Sleep(time.Minute)
 		return
 	}

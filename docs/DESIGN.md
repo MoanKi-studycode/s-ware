@@ -103,7 +103,8 @@ Many services share `svchost.exe`, which is always a Microsoft file. S-ware must
 | Weakening protection | Defender exclusions, hosts file | A developer excluding a source code folder |
 | Evasive coin mining | CPU or GPU drops exactly when Task Manager opens, repeatedly | A game reducing its load when it loses focus |
 | Fake DLL next to a real app | A signed program loads an unsigned DLL from a user folder | A small app that does not sign its own DLLs |
-| Vulnerable driver | Compare hashes with Microsoft's block list | Older fan control and overclocking tools |
+| Vulnerable driver | Compare hash, original name, version and certificate with Microsoft's block list | Older fan control and overclocking tools |
+| Replaced process code | The start of the program in memory differs from the file on disk | An app that just updated itself, copy protection that erases the header |
 | Bandwidth reselling (proxyware) | Steady outgoing traffic from an app with no window | Sync and file sharing apps |
 
 A few details learned on a real machine:
@@ -112,6 +113,19 @@ A few details learned on a real machine:
 - A registry key left behind by an uninstalled program is not a hidden service. Windows answers "no such service" instead of "access denied".
 - Only administrators can read Defender exclusions and part of the task list. The Safety tab says these were not checked instead of treating them as clean.
 - Games slow down when they lose focus, so a program that has a window is not considered to be avoiding Task Manager.
+
+### Vulnerable drivers
+
+Microsoft's block list is already on the machine in `System32\CodeIntegrity\driversipolicy.p7b` and is kept current by Windows Update, so S-ware downloads nothing. Rules with conditions S-ware cannot check are skipped: missing one is better than a false alarm. If the file cannot be read, the Safety tab says so.
+
+### Reading the memory of other processes
+
+- The protection level is asked first, with the lowest access right. Processes protected by Windows, `lsass.exe` and the Windows core are never opened for reading.
+- Only the address and the first 4 KB of the main program are read, never the application's data.
+- The list of DLLs comes from the kernel's memory map, not from the list inside the process, because malware can edit that list.
+- If the file changed after the program started, no conclusion is drawn, because that is usually an update.
+
+### Testing
 
 Every rule needs tests for both the "How it is recognized" and the "Likely false alarms" columns.
 

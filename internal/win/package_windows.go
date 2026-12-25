@@ -52,7 +52,7 @@ func checkPackage(dir, inside string, h syscall.Handle) model.Signature {
 	const inFile = 1
 	f := trustFile{path: wide(`\\?\GLOBALROOT` + dir + `\AppxSignature.p7x`), file: seal}
 	f.size = uint32(unsafe.Sizeof(f))
-	sig, root := verifyRoot(inFile, unsafe.Pointer(&f))
+	sig, root, _ := verifyRoot(inFile, unsafe.Pointer(&f))
 	if sig.State != model.SigValid {
 		return sig
 	}

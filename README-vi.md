@@ -5,7 +5,7 @@
 S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
 
 > [!IMPORTANT]
-> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Soi bộ nhớ và kiểm tra driver **chưa có**; tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
 
 ## Hiện đã có
 
@@ -77,16 +77,17 @@ Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh 
 | Chương trình không ký dùng nhiều CPU hoặc GPU hơn 5 phút mà không có cửa sổ | 25 | |
 | CPU hoặc GPU tụt ngay khi mở Task Manager, hai lần liên tiếp | 30 | |
 | Đăng ký COM của người dùng trỏ tới file không ký | 30 | |
+| Ứng dụng có chữ ký nạp DLL không ký nằm cạnh nó, trong thư mục người dùng | 30 | |
 | Mục tự chạy tải mã từ mạng hoặc che nội dung lệnh | 45 | |
 | Tắt Defender, loại trừ vùng quá rộng, hoặc chặn trang bảo mật trong file hosts | 50 | |
 | Chương trình lạ gắn vào IFEO, Winlogon, AppInit_DLLs hoặc đè lên COM của Windows | 50 | |
 | Tên file có ký tự đảo chiều chữ, hoặc hai đuôi như `.pdf.exe` | 50 | |
+| Driver nằm trong danh sách chặn của Microsoft | 50 | Có |
 | Hộp Run đã chạy lệnh tải mã từ mạng | 60 | |
 | Dịch vụ hoặc tác vụ có trong registry nhưng Windows không liệt kê | 60 | Có |
 | Chữ ký hỏng: file đã bị sửa sau khi ký, hoặc chứng chỉ bị thu hồi | 70 | Có |
+| Phần đang chạy không khớp với file trên đĩa | 70 | Có |
 | Mang tên file hệ thống nhưng không phải của Microsoft | 80 | Có |
-
-Bản v0.5.0 sẽ thêm hai dấu hiệu: ứng dụng có ký nạp DLL không ký, và driver nằm trong danh sách chặn của Microsoft.
 
 ## Chạy từ mã nguồn
 

@@ -5,7 +5,7 @@
 S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
 > [!IMPORTANT]
-> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Memory inspection and driver checks **do not exist yet**; progress is tracked in the [roadmap](docs/ROADMAP.md).
+> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What works today
 
@@ -77,16 +77,17 @@ The table below holds the values used in the code. They will be tuned as more re
 | Unsigned program using a lot of CPU or GPU for over 5 minutes with no window | 25 | |
 | CPU or GPU use drops the moment Task Manager opens, twice in a row | 30 | |
 | Per-user COM registration points to an unsigned file | 30 | |
+| A signed app loads an unsigned DLL next to it, in a user folder | 30 | |
 | Item that starts by itself downloads code or hides its command | 45 | |
 | Defender turned off, an overly broad exclusion, or security sites blocked in the hosts file | 50 | |
 | Unknown program attached to IFEO, Winlogon, AppInit_DLLs, or overriding Windows COM | 50 | |
 | File name contains text-reversing characters, or two extensions such as `.pdf.exe` | 50 | |
+| Driver on Microsoft's block list | 50 | Yes |
 | The Run box ran a command that downloads code | 60 | |
 | Service or task exists in the registry but Windows does not list it | 60 | Yes |
 | Broken signature: the file changed after signing, or the certificate was revoked | 70 | Yes |
+| The running code does not match the file on disk | 70 | Yes |
 | Uses a system file's name but is not from Microsoft | 80 | Yes |
-
-Version 0.5.0 will add two signs: a signed app loading an unsigned DLL, and a driver on Microsoft's block list.
 
 ## Running from source
 

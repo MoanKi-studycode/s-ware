@@ -131,6 +131,10 @@ type info struct {
 	elevated       bool
 	file           *model.FileInfo
 	seen           uint64
+	look           time.Time // lần soi bộ nhớ kế tiếp
+	side           []model.Module
+	sideNT         []string
+	swapped        bool
 }
 
 // Machine là máy Windows đang chạy. Sample chỉ gọi từ một luồng; các hàm khác gọi từ đâu cũng được.
@@ -167,6 +171,7 @@ func NewMachine() *Machine {
 	go m.watchGuards()
 	go m.disks.watch()
 	go m.gpu.watch()
+	go m.watchDeep()
 	return m
 }
 
@@ -195,13 +200,18 @@ func (m *Machine) Sample() (*model.Sample, error) {
 		if i.file == nil {
 			i.file = m.files.get(i.nt)
 		}
+		for n := range i.side {
+			if i.side[n].File == nil {
+				i.side[n].File = m.files.get(i.sideNT[n])
+			}
+		}
 		w := m.wins[p.pid]
 		m.out.Procs = append(m.out.Procs, model.Proc{
 			ID: id, ParentPID: p.parent, Name: i.name, Path: i.path, System: i.system, Guard: i.guard, Locked: i.locked,
 			CPUTime: ticks(p.user + p.kernel), GPU: m.gpu.of(p.pid), Mem: p.mem, Working: p.working, Commit: p.commit,
 			Read: p.read, Written: p.written, Threads: p.threads, Handles: p.handles, Suspended: p.suspended,
 			User: m.userName(i.sid), Arch: i.arch, Elevated: i.elevated, Window: w.title, Hung: w.hung,
-			Services: m.services[p.pid], File: i.file,
+			Services: m.services[p.pid], File: i.file, Side: i.side, Swapped: i.swapped,
 		})
 	})
 	if err != nil {
