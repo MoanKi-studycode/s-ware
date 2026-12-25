@@ -112,6 +112,10 @@ func (m *Machine) user() {
 func (m *Machine) strange() {
 	m.add(7100, 3100, "svchost.exe", home+`AppData\Local\Temp\svchost.exe`, 34, 3, 412*mb, 9).gpu = 2
 	m.add(7200, 3100, "hoadon\u202efdp.exe", home+`Downloads\hoadon`+"\u202e"+`fdp.exe`, 0.1, 0.1, 18*mb, 4)
+	zalo := m.add(7300, 3100, "ZaloCall.exe", home+`AppData\Local\Programs\Zalo\ZaloCall.exe`, 0.2, 0.1, 40*mb, 6)
+	dll := home + `AppData\Local\Programs\Zalo\version.dll`
+	zalo.Side = []model.Module{{Path: dll, File: &model.FileInfo{Size: 90 << 10, Sig: model.Signature{State: model.SigNone}}}}
+	m.add(7400, 3100, "OneDrive.exe", home+`AppData\Local\Microsoft\OneDrive\OneDrive.exe`, 0.3, 0.2, 52*mb, 9).Swapped = true
 	late := m.add(8800, 7100, "updater.exe", home+`AppData\Roaming\WinUpdate\updater.exe`, 6, 2, 64*mb, 6)
 	late.after = 12 * time.Second
 	late.ID.Start = filetime(m.born.Add(late.after))

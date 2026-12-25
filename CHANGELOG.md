@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Scores every unusual sign, with the reason and the evidence. You can trust an item, except for hard evidence.
 - Safety tab: hidden services and tasks, commands you were tricked into pasting in the Run box, programs attached to IFEO, Winlogon, AppInit_DLLs and COM, and weakened protection. It says what could not be checked.
 - Recognizes miners that use the CPU or GPU for a long time, including those that stop when Task Manager opens.
+- Recognizes unsigned DLLs placed next to a signed app, processes whose code was replaced, and drivers on Microsoft's block list.
 - GPU column for each process.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Vietnamese interface with light and dark themes, served by a local server that listens only on `127.0.0.1`.

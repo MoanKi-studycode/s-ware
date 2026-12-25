@@ -309,3 +309,57 @@ func TestMinerThatHidesFromTaskManager(t *testing.T) {
 		t.Fatalf("được %q", m.risk(50))
 	}
 }
+
+func TestPlantedLibrary(t *testing.T) {
+	with := func(exe, dll *model.FileInfo) string {
+		p := named(50, `C:\Users\a\AppData\Local\app\app.exe`, exe)
+		p.Side = []model.Module{{Path: `C:\Users\a\AppData\Local\app\ok.dll`, File: sig(model.SigValid, false)}, {Path: `C:\Users\a\AppData\Local\app\version.dll`, File: dll}}
+		m := newMachine()
+		m.step(4, run{p, 1})
+		return m.risk(50)
+	}
+	if got := with(sig(model.SigValid, false), sig(model.SigNone, false)); got != "sideload" {
+		t.Errorf("được %q", got)
+	}
+	// Ứng dụng nhỏ không ký thì DLL của nó không ký là bình thường. Chưa kiểm tra xong thì chưa nói gì.
+	for name, got := range map[string]string{
+		"cùng không ký":      with(sig(model.SigNone, false), sig(model.SigNone, false)),
+		"DLL có ký":          with(sig(model.SigValid, false), sig(model.SigValid, false)),
+		"DLL chưa kiểm tra":  with(sig(model.SigValid, false), nil),
+		"không kiểm tra nổi": with(sig(model.SigValid, false), sig(model.SigUnknown, false)),
+	} {
+		if strings.Contains(got, "sideload") {
+			t.Errorf("%s: báo nhầm %q", name, got)
+		}
+	}
+}
+
+func TestSwappedProcess(t *testing.T) {
+	p := named(50, `C:\Windows\System32\notepad.exe`, sig(model.SigValid, true))
+	p.System = true
+	m := newMachine()
+	if m.step(4, run{p, 1}); m.risk(50) != "" {
+		t.Fatalf("được %q", m.risk(50))
+	}
+	p.Swapped = true
+	if m.step(4, run{p, 1}); m.risk(50) != "swapped" {
+		t.Fatalf("được %q", m.risk(50))
+	}
+}
+
+func TestDrivers(t *testing.T) {
+	weak := sig(model.SigValid, false)
+	weak.Blocked = true
+	for want, file := range map[string]*model.FileInfo{"driver": weak, "broken": sig(model.SigBroken, false)} {
+		f := model.Finding{Kind: "driver", Name: "a.sys", Path: `C:\x\a.sys`, File: file}
+		if FindingRisk(&f, func(string) bool { return true }); keysOf(f.Risk) != want || f.Risk.Level == "" {
+			t.Errorf("muốn %q kể cả khi đã tin cậy, được %+v", want, f.Risk)
+		}
+	}
+	for _, file := range []*model.FileInfo{nil, sig(model.SigValid, false), sig(model.SigValid, true), sig(model.SigNone, false), sig(model.SigUnknown, false)} {
+		f := model.Finding{Kind: "driver", Name: "a.sys", Path: `C:\x\a.sys`, File: file}
+		if FindingRisk(&f, nil); f.Risk != nil {
+			t.Errorf("báo nhầm %+v", f.Risk)
+		}
+	}
+}

@@ -46,7 +46,7 @@ const T = {
   kind: {
     proc: 'Đang chạy', svc: 'Dịch vụ', startup: 'Mục khởi động', tasks: 'Tác vụ', ifeo: 'Chương trình bị chạy thay', winlogon: 'Lúc đăng nhập', appinit: 'Nạp vào mọi ứng dụng',
     com: 'Đăng ký COM của bạn', path: 'Vùng loại trừ của Defender', extension: 'Vùng loại trừ của Defender', process: 'Vùng loại trừ của Defender', policy: 'Cài đặt của Defender',
-    hosts: 'File hosts', run: 'Lệnh bạn từng chạy', service: 'Dịch vụ bị giấu', task: 'Tác vụ bị giấu',
+    hosts: 'File hosts', run: 'Lệnh bạn từng chạy', service: 'Dịch vụ bị giấu', task: 'Tác vụ bị giấu', driver: 'Driver',
   },
   // Mỗi dấu hiệu: tên, rồi giải thích cho người không rành máy tính.
   sign: {
@@ -56,18 +56,21 @@ const T = {
     busy: ['Dùng nhiều CPU hoặc GPU kéo dài', (d) => `Chạy nặng hơn ${d} phút mà không có cửa sổ nào. Trình đào coin thường như vậy.`],
     dodge: ['Ngừng chạy nặng mỗi khi mở Task Manager', (d) => `Đã thấy ${d} lần liên tiếp. Trình đào coin hay làm vậy để không bị phát hiện.`],
     com: ['Thư viện không có chữ ký được đăng ký cho riêng bạn', (d) => `Ứng dụng khác có thể nạp file này: ${d}`],
+    sideload: ['Nạp một thư viện không có chữ ký', (d) => `Ứng dụng này có chữ ký nhưng đã nạp file không rõ nguồn gốc nằm cùng thư mục: ${d}. Nhiều ứng dụng nhỏ quên ký thư viện của mình, nhưng kẻ xấu cũng hay đặt thư viện giả cạnh ứng dụng thật.`],
     fetch: ['Tự chạy lệnh tải mã từ mạng hoặc che nội dung lệnh', (d) => `Lệnh: ${d}`],
     weakened: ['Lớp bảo vệ của máy bị nới lỏng', (d) => `Thấy: ${d}. Nếu bạn không tự đặt, có thể mã độc đã làm để khỏi bị phát hiện.`],
     hijack: ['Chương trình lạ được gắn vào chỗ của Windows', (d) => `Windows sẽ tự chạy: ${d}`],
     trick: ['Tên file đánh lừa mắt', (d) => `Tên thật là ${d}. File này là chương trình, không phải tài liệu hay hình ảnh.`],
+    driver: ['Driver có lỗ hổng, nằm trong danh sách chặn của Microsoft', (d) => `${d}\nMã độc hay lợi dụng driver này để chiếm quyền cao nhất và tắt phần mềm diệt virus. Nó có thể đi kèm phần mềm chỉnh quạt, đèn hoặc ép xung đời cũ. Hãy cập nhật phần mềm đó, hoặc gỡ nếu không dùng.`],
     pasted: ['Lệnh tải mã từ mạng đã được dán vào hộp Run', (d) => `Lệnh: ${d}\nTrang web giả hay bảo bạn bấm Windows + R rồi dán một dòng để "xác minh không phải robot" hoặc "sửa lỗi". Dòng đó tải mã độc về máy. Nếu bạn vừa làm theo: ngắt mạng, quét máy bằng Microsoft Defender, rồi đổi mật khẩu quan trọng từ một máy khác.`],
     concealed: ['Bị giấu khỏi các công cụ của Windows', (d) => `Có trong registry nhưng Windows không liệt kê: ${d}`],
     broken: ['Chữ ký hỏng', () => 'File bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi.'],
+    swapped: ['Phần đang chạy không khớp với file trên đĩa', (d) => `Chương trình được mở từ ${d}, nhưng mã trong bộ nhớ là của thứ khác. Mã độc làm vậy để núp dưới tên một chương trình tử tế.`],
     fake: ['Mang tên của Windows nhưng không phải của Microsoft', (d) => `File này đặt trùng tên một phần của Windows để trông vô hại: ${d}`],
   },
   blind: {
     exclusions: 'vùng loại trừ của Defender (Windows chỉ cho quản trị viên xem)', tasks: 'một số tác vụ bị giấu (cần quyền quản trị)', services: 'danh sách dịch vụ', ifeo: 'danh sách chương trình bị chạy thay',
-    hosts: 'file hosts', startup: 'mục khởi động', tasklist: 'tác vụ theo lịch',
+    hosts: 'file hosts', startup: 'mục khởi động', drivers: 'danh sách driver bị Microsoft chặn (không đọc được trên máy này)', tasklist: 'tác vụ theo lịch',
   },
   blindNote: (list) => `Chưa kiểm tra được: ${list}.`,
   clean: 'Chưa thấy dấu hiệu lạ nào. S-ware không thay thế phần mềm diệt virus, hãy để phần mềm đó tiếp tục chạy.',

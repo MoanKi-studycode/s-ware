@@ -31,13 +31,16 @@ var Rules = []Rule{
 	{"busy", 25, false},
 	{"dodge", 30, false},
 	{"com", 30, false},
+	{"sideload", 30, false},
 	{"fetch", 45, false},
 	{"weakened", 50, false},
 	{"hijack", 50, false},
 	{"trick", 50, false},
+	{"driver", 50, true},
 	{"pasted", 60, false},
 	{"concealed", 60, true},
 	{"broken", 70, true},
+	{"swapped", 70, true},
 	{"fake", 80, true},
 }
 
@@ -282,12 +285,18 @@ func FindingRisk(f *model.Finding, trusted func(string) bool) {
 		}
 	case "task":
 		signs = append(signs, sign("concealed", f.Where))
+	case "driver":
+		if f.File != nil && f.File.Blocked {
+			signs = append(signs, sign("driver", f.Path))
+		} else if f.File != nil && f.File.Sig.State == model.SigBroken {
+			signs = append(signs, sign("broken", f.Path))
+		}
 	case "run":
 		if fetching(f.Value) {
 			signs = append(signs, sign("pasted", f.Value))
 		}
 	}
-	if len(signs) > 0 && f.File != nil && f.Path != "" {
+	if len(signs) > 0 && f.File != nil && f.Path != "" && f.Kind != "driver" {
 		for _, s := range fileSigns(f.Path, f.File) {
 			if s.Hard || s.Key == "trick" {
 				signs = append(signs, s)

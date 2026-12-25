@@ -66,6 +66,14 @@ type Proc struct {
 	Hung      bool      // cửa sổ không phản hồi
 	Services  string    // tên các dịch vụ chạy bên trong, cách nhau bằng dấu phẩy
 	File      *FileInfo // nil khi còn đang kiểm tra; không sửa sau khi đã gắn vào
+	Side      []Module  // DLL đã nạp từ chính thư mục của chương trình, khi thư mục đó người dùng ghi được
+	Swapped   bool      // phần đang chạy không khớp với file trên đĩa
+}
+
+// Module là một DLL mà tiến trình đã nạp.
+type Module struct {
+	Path string
+	File *FileInfo
 }
 
 // Trạng thái chữ ký số.
@@ -98,6 +106,7 @@ type FileInfo struct {
 	Modified int64     `json:"modified"`      // mili giây Unix
 	Package  string    `json:"pkg,omitempty"` // tên gói ứng dụng chứa file này
 	Sig      Signature `json:"sig"`
+	Blocked  bool      `json:"blocked,omitempty"` // driver nằm trong danh sách chặn của Microsoft
 }
 
 // Disk và Net giữ bộ đếm cộng dồn, engine tính ra tốc độ.
@@ -252,7 +261,7 @@ type Risk struct {
 
 // Finding là một chỗ mà mã độc hay bám vào, đọc được trên máy này. Bản thân nó chưa có nghĩa là xấu.
 type Finding struct {
-	Kind    string    `json:"kind"` // ifeo, winlogon, appinit, com, path, extension, process, policy, hosts, run, service, task
+	Kind    string    `json:"kind"` // ifeo, winlogon, appinit, com, path, extension, process, policy, hosts, run, service, task, driver
 	Name    string    `json:"name"`
 	Where   string    `json:"where"`
 	Value   string    `json:"value,omitempty"`

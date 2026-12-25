@@ -120,11 +120,35 @@ func (e *Engine) risk(p *model.Proc, t *track) *model.Risk {
 	if h := e.habits[t.path]; h != nil && h.drops >= dodges && !t.exempt && t.path != "" {
 		signs = append(signs, sign("dodge", fmt.Sprintf("%d", h.drops)))
 	}
-	r := Judge("file|"+fileKey(p.Path, p.File), signs, e.Trusted)
+	key := "file|" + fileKey(p.Path, p.File)
+	if p.Swapped {
+		signs = append(signs, sign("swapped", rawPath(p)))
+	}
+	if m := planted(p); m != nil {
+		signs = append(signs, sign("sideload", m.Path))
+		key += "|" + fileKey(m.Path, m.File) // tin ứng dụng không có nghĩa là tin mọi DLL được đặt cạnh nó sau này
+	}
+	r := Judge(key, signs, e.Trusted)
 	if old := t.risk; old != nil && r != nil && old.Key == r.Key && old.Trusted == r.Trusted && slices.Equal(old.Signs, r.Signs) {
 		return old
 	}
 	return r
+}
+
+// planted tìm DLL không có chữ ký được tin mà một chương trình có chữ ký đã nạp từ chính thư mục của nó.
+func planted(p *model.Proc) *model.Module {
+	if p.File == nil || p.File.Sig.State != model.SigValid {
+		return nil
+	}
+	for i := range p.Side {
+		if f := p.Side[i].File; f != nil {
+			switch f.Sig.State {
+			case model.SigNone, model.SigUntrusted, model.SigBroken:
+				return &p.Side[i]
+			}
+		}
+	}
+	return nil
 }
 
 func rawPath(p *model.Proc) string {

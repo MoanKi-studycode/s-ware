@@ -1,6 +1,7 @@
 package win
 
 import (
+	"encoding/binary"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,6 +35,7 @@ func (m *Machine) Audit() (*model.Audit, error) {
 		return nil, err
 	}
 	a.tasks()
+	a.drivers()
 	return &a.out, nil
 }
 
@@ -289,6 +291,82 @@ func deniedService(manager uintptr, name string) bool {
 		return false
 	}
 	return e == syscall.ERROR_ACCESS_DENIED
+}
+
+// drivers gom file của mọi driver đã cài hoặc đang nạp trong nhân. Phải xét cả hai: kẻ xấu hay nạp một driver
+// có lỗ hổng rồi xóa ngay phần khai báo.
+func (a *audit) drivers() {
+	if microsoftBlocklist() == nil {
+		a.blind("drivers")
+	}
+	seen := map[string]bool{}
+	add := func(path, where string) {
+		if key := strings.ToLower(path); path != "" && !seen[key] && isDriver(path) {
+			seen[key] = true
+			f := model.Finding{Kind: "driver", Name: filepath.Base(path), Where: where, Path: path}
+			if f.File, f.System, _ = a.m.origin(a.p, path); f.File != nil && f.File.Sig.State == model.SigUnknown {
+				return // file không còn, thường là của phần mềm đã gỡ
+			}
+			a.out.Findings = append(a.out.Findings, f)
+		}
+	}
+	root, ok := openKey(syscall.HKEY_LOCAL_MACHINE, strings.TrimSuffix(servicesKey, `\`))
+	if ok {
+		for _, name := range root.keys() {
+			k, ok := openKey(syscall.Handle(root), name)
+			if !ok {
+				continue
+			}
+			const runsInKernel = 0x0b
+			if kind := k.number("Type"); kind != 0 && kind&^runsInKernel == 0 {
+				cmd := k.text("ImagePath")
+				if cmd == "" {
+					cmd = `System32\drivers\` + name + `.sys`
+				}
+				add(a.p.program(cmd), `HKLM\`+servicesKey+name)
+			}
+			k.close()
+		}
+		root.close()
+	}
+	for _, path := range loadedModules() {
+		add(a.p.program(`"`+path+`"`), "kernel")
+	}
+}
+
+// loadedModules trả về đường dẫn các file đang nằm trong nhân.
+func loadedModules() []string {
+	const classModules = 11
+	buf := make([]byte, 256<<10)
+	for range 4 {
+		var n uint32
+		st, _, _ := procNtQuery.Call(classModules, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), uintptr(unsafe.Pointer(&n)))
+		switch uint32(st) {
+		case 0:
+			return parseModules(buf[:min(int(n), len(buf))])
+		case statusLengthMismatch:
+			buf = make([]byte, max(int(n), len(buf))+16<<10)
+		default:
+			return nil
+		}
+	}
+	return nil
+}
+
+// parseModules đọc RTL_PROCESS_MODULES bản 64 bit.
+func parseModules(b []byte) []string {
+	const head, entry, offPath = 8, 296, 40
+	if len(b) < head {
+		return nil
+	}
+	var out []string
+	count := int(binary.LittleEndian.Uint32(b))
+	for at := head; count > 0 && at+entry <= len(b); at, count = at+entry, count-1 {
+		if path := ansi(b[at+offPath : at+entry]); path != "" {
+			out = append(out, path)
+		}
+	}
+	return out
 }
 
 // tasks tìm tác vụ bị xóa phần mô tả quyền (SD). Thiếu nó, tác vụ vẫn chạy nhưng không công cụ nào của

@@ -31,6 +31,7 @@ func TestStructSizes(t *testing.T) {
 		"SHELLEXECUTEINFOW":             {unsafe.Sizeof(shellExecuteInfo{}), 112},
 		"SERVICE_STATUS":                {unsafe.Sizeof(serviceStatus{}), 28},
 		"VARIANT":                       {unsafe.Sizeof(variant{}), 24},
+		"MEMORY_BASIC_INFORMATION":      {unsafe.Sizeof(region{}), 48},
 		"BITMAPINFO":                    {unsafe.Sizeof(bitmapInfo{}), 44},
 	} {
 		if c.got != c.want {

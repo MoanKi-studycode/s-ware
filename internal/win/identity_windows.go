@@ -1,6 +1,7 @@
 package win
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"fmt"
 	"runtime"
@@ -141,33 +142,29 @@ func ownMicrosoft(signer string) bool {
 
 // checkSignature kiểm tra chữ ký trong file, rồi tới danh mục của Windows. Hầu hết file hệ thống
 // không mang chữ ký bên trong mà được ký qua danh mục.
-func checkSignature(h syscall.Handle, path string) model.Signature {
+func checkSignature(h syscall.Handle, path string) (sig model.Signature, certs []string) {
 	const inFile, inCatalog = 1, 2
 	name := wide(path)
 	f := trustFile{path: name, file: h}
 	f.size = uint32(unsafe.Sizeof(f))
-	sig := verifyTrust(inFile, unsafe.Pointer(&f))
+	sig, _, certs = verifyRoot(inFile, unsafe.Pointer(&f))
 	if sig.State != model.SigNone {
-		return sig
+		return sig, certs
 	}
 	for _, alg := range []string{"SHA256", "SHA1"} {
 		var admin uintptr
 		if ok, _, _ := procCatAcquire.Call(uintptr(unsafe.Pointer(&admin)), 0, uintptr(unsafe.Pointer(wide(alg))), 0, 0); ok == 0 {
 			continue
 		}
-		hash := make([]byte, 64)
-		n := uint32(len(hash))
-		syscall.Seek(h, 0, 0)
-		ok, _, _ := procCatHash.Call(admin, uintptr(h), uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&hash[0])), 0)
-		if ok != 0 && n > 0 {
-			if cat, _, _ := procCatEnum.Call(admin, uintptr(unsafe.Pointer(&hash[0])), uintptr(n), 0, 0); cat != 0 {
+		if hash := catalogHash(admin, h); len(hash) > 0 {
+			if cat, _, _ := procCatEnum.Call(admin, uintptr(unsafe.Pointer(&hash[0])), uintptr(len(hash)), 0, 0); cat != 0 {
 				ci := catalogInfo{}
 				ci.size = uint32(unsafe.Sizeof(ci))
 				if ok, _, _ := procCatInfo.Call(cat, uintptr(unsafe.Pointer(&ci)), 0); ok != 0 {
-					c := trustCatalog{catalog: &ci.file[0], tag: wide(strings.ToUpper(hex.EncodeToString(hash[:n]))),
-						member: name, file: h, hash: &hash[0], hashSize: n, admin: admin}
+					c := trustCatalog{catalog: &ci.file[0], tag: wide(strings.ToUpper(hex.EncodeToString(hash))),
+						member: name, file: h, hash: &hash[0], hashSize: uint32(len(hash)), admin: admin}
 					c.size = uint32(unsafe.Sizeof(c))
-					sig = verifyTrust(inCatalog, unsafe.Pointer(&c))
+					sig, _, certs = verifyRoot(inCatalog, unsafe.Pointer(&c))
 					sig.Catalog = true
 				}
 				procCatReleaseCatalog.Call(admin, cat, 0)
@@ -178,16 +175,12 @@ func checkSignature(h syscall.Handle, path string) model.Signature {
 			break
 		}
 	}
-	return sig
+	return sig, certs
 }
 
-func verifyTrust(choice uint32, info unsafe.Pointer) model.Signature {
-	sig, _ := verifyRoot(choice, info)
-	return sig
-}
-
-// verifyRoot còn cho biết chuỗi chứng chỉ có dẫn về gốc của Microsoft không, dù người ký là hãng khác.
-func verifyRoot(choice uint32, info unsafe.Pointer) (sig model.Signature, root bool) {
+// verifyRoot hỏi Windows về một chữ ký. root cho biết chuỗi chứng chỉ có dẫn về gốc của Microsoft không, dù
+// người ký là hãng khác; certs là mã băm của từng chứng chỉ trong chuỗi.
+func verifyRoot(choice uint32, info unsafe.Pointer) (sig model.Signature, root bool, certs []string) {
 	const (
 		noUI, noRevocation = 2, 0
 		open, closeState   = 1, 2
@@ -206,10 +199,11 @@ func verifyRoot(choice uint32, info unsafe.Pointer) (sig model.Signature, root b
 		sig.Microsoft = root && ownMicrosoft(signer)
 		sig.Hardware = root && strings.Contains(signer, "Hardware Compatibility")
 	}
+	certs = chainOf(d.state)
 	d.action = closeState
 	procVerifyTrust.Call(noWindow, uintptr(unsafe.Pointer(&action)), uintptr(unsafe.Pointer(&d)))
 	runtime.KeepAlive(info)
-	return sig, root
+	return sig, root, certs
 }
 
 func signerOf(state uintptr) (chain uintptr, name string) {
@@ -257,38 +251,54 @@ func microsoftRoot(chain uintptr) bool {
 	return false
 }
 
-// readVersion đọc tên, công ty và phiên bản mà file tự khai.
-func readVersion(path string, f *model.FileInfo) {
-	name := uintptr(unsafe.Pointer(wide(path)))
-	n, _, _ := procVersionSize.Call(name, 0)
+// versionInfo là phần thông tin phiên bản mà file tự khai.
+type versionInfo struct {
+	buf   []byte
+	langs []string
+}
+
+func openVersion(path string) *versionInfo {
+	n, _, _ := procVersionSize.Call(uintptr(unsafe.Pointer(wide(path))), 0)
 	if n == 0 || n > 1<<20 {
-		return
+		return nil
 	}
-	buf := make([]byte, n)
-	if ok, _, _ := procVersionInfo.Call(uintptr(unsafe.Pointer(wide(path))), 0, n, uintptr(unsafe.Pointer(&buf[0]))); ok == 0 {
-		return
+	v := &versionInfo{buf: make([]byte, n), langs: []string{"040904b0", "040904e4", "000004b0"}}
+	if ok, _, _ := procVersionInfo.Call(uintptr(unsafe.Pointer(wide(path))), 0, n, uintptr(unsafe.Pointer(&v.buf[0]))); ok == 0 {
+		return nil
 	}
-	get := func(key string) []byte {
-		var p uintptr
-		var size uint32
-		ok, _, _ := procVersionGet.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(wide(key))), uintptr(unsafe.Pointer(&p)), uintptr(unsafe.Pointer(&size)))
-		at := p - uintptr(unsafe.Pointer(&buf[0]))
-		if ok == 0 || at >= uintptr(len(buf)) {
-			return nil
+	if t := v.get(`\VarFileInfo\Translation`); len(t) >= 4 {
+		v.langs = append([]string{fmt.Sprintf("%02x%02x%02x%02x", t[1], t[0], t[3], t[2])}, v.langs...)
+	}
+	return v
+}
+
+func (v *versionInfo) get(key string) []byte {
+	var p uintptr
+	var size uint32
+	ok, _, _ := procVersionGet.Call(uintptr(unsafe.Pointer(&v.buf[0])), uintptr(unsafe.Pointer(wide(key))), uintptr(unsafe.Pointer(&p)), uintptr(unsafe.Pointer(&size)))
+	at := p - uintptr(unsafe.Pointer(&v.buf[0]))
+	if ok == 0 || at >= uintptr(len(v.buf)) {
+		return nil
+	}
+	return v.buf[at:]
+}
+
+func (v *versionInfo) text(key string) string {
+	for _, lang := range v.langs {
+		if s := strings.TrimSpace(textZ(v.get(`\StringFileInfo\` + lang + `\` + key))); s != "" {
+			return s
 		}
-		return buf[at:]
 	}
-	langs := []string{"040904b0", "040904e4", "000004b0"}
-	if t := get(`\VarFileInfo\Translation`); len(t) >= 4 {
-		langs = append([]string{fmt.Sprintf("%02x%02x%02x%02x", t[1], t[0], t[3], t[2])}, langs...)
+	return ""
+}
+
+// fixed là số phiên bản dạng nhị phân, thứ mà danh sách chặn của Microsoft dùng để so sánh.
+func (v *versionInfo) fixed() uint64 {
+	b := v.get(`\`) // VS_FIXEDFILEINFO
+	if len(b) < 16 {
+		return 0
 	}
-	for _, lang := range langs {
-		text := func(key string) string { return strings.TrimSpace(textZ(get(`\StringFileInfo\` + lang + `\` + key))) }
-		f.Title, f.Company, f.Version = text("FileDescription"), text("CompanyName"), text("FileVersion")
-		if f.Title != "" || f.Company != "" {
-			return
-		}
-	}
+	return uint64(binary.LittleEndian.Uint32(b[8:]))<<32 | uint64(binary.LittleEndian.Uint32(b[12:]))
 }
 
 // textZ đọc chuỗi UTF-16 tới ký tự NUL.
@@ -416,8 +426,14 @@ func inspect(nt string, old *model.FileInfo) *model.FileInfo {
 	if old != nil && old.Size == f.Size && old.Modified == f.Modified && old.Sig.State != model.SigUnknown {
 		return old
 	}
-	readVersion(path, f)
-	f.Sig = checkSignature(h, path)
+	if v := openVersion(path); v != nil {
+		f.Title, f.Company, f.Version = v.text("FileDescription"), v.text("CompanyName"), v.text("FileVersion")
+	}
+	var certs []string
+	f.Sig, certs = checkSignature(h, path)
+	if isDriver(nt) {
+		f.Blocked = blockedDriver(h, path, driverFacts{certs: certs, signer: f.Sig.Signer})
+	}
 	if dir, inside, name := packageDir(nt); dir != "" {
 		f.Package = name
 		// Chữ ký riêng của file có thể không kiểm tra được khi máy thiếu chứng chỉ trung gian; chữ ký của gói
