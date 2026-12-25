@@ -50,15 +50,25 @@ Every item belongs to exactly one group. Check from top to bottom and stop at th
 
 | Group | Condition | Allowed actions |
 |---|---|---|
-| Unknown origin | Unsigned, broken signature, or can't be checked | Stop, disable startup. Not called bad |
+| Unknown origin | Unsigned, broken signature, can't be checked, or an inline command for PowerShell, `cmd`, `mshta`... | Stop, disable startup. Not called bad |
 | Windows core | Real Microsoft signature and on the essential list | View only |
 | Security and drivers | Antivirus registered with Windows, driver services | Disable, after a strong warning |
+| Remote control | Valid signature and on the list: AnyDesk, TeamViewer, ScreenConnect, Quick Assist... | Stop, disable. Always highlighted while running |
 | Windows, optional | Real Microsoft signature, not essential | Stop, disable, with consequences explained |
-| Remote control | Valid signature and on the list: AnyDesk, TeamViewer, ScreenConnect... | Stop, disable. Always highlighted while running |
 | Background, rarely needed | Valid signature; updaters, launchers | Stop, disable. Suggested for disabling |
 | Your apps | Valid signature, everything else | Stop, disable |
 
-Remote control software has its own group because scammers often use these same legitimate tools. Their signatures are always valid, so the right question is "did you install this yourself?".
+Remote control software has its own group because scammers often use these same legitimate tools. Their signatures are always valid, so the right question is "did you install this yourself?". This group is checked before "Windows, optional" because Quick Assist, which ships with Windows, is often abused too.
+
+A task can run several commands. S-ware checks each one and sorts the task by its most notable command. Checking only the first would miss malware that adds a command to a Windows task.
+
+### Programs that run other things
+
+`rundll32.exe`, `powershell.exe`, `cmd.exe` and similar programs always carry a Microsoft signature but run whatever they are given. S-ware finds the file being run and checks the signature of that file. If it can't point to exactly one file, the item belongs to "Unknown origin".
+
+### Store apps
+
+Many Store apps don't sign each `.exe`. The signature is in `AppxSignature.p7x`, which signs the hash of `AppxBlockMap.xml`, and that file lists the hash of every 64 KB block of every file in the package. S-ware checks all three steps, so a file replaced inside the package folder won't match.
 
 ### Actions
 

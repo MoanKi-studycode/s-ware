@@ -28,7 +28,7 @@ func tidyFile(f *model.FileInfo) *model.FileInfo {
 	if c.Sig.State != model.SigValid {
 		c.Title = "" // tên do file tự khai, chỉ hiện khi có chữ ký bảo đảm
 	}
-	tidy(&c.Title, &c.Company, &c.Version, &c.Sig.Signer)
+	tidy(&c.Title, &c.Company, &c.Version, &c.Package, &c.Sig.Signer)
 	return &c
 }
 
@@ -57,7 +57,8 @@ func (s *Server) services(w http.ResponseWriter, _ *http.Request) {
 	paths := make(map[string]string, len(list))
 	for i := range list {
 		v := &list[i]
-		v.Category, v.File = engine.Category(v.Path, v.System, v.File), tidyFile(v.File)
+		engine.Service(v)
+		v.File = tidyFile(v.File)
 		real := v.Path
 		tidy(&v.Name, &v.Display, &v.About, &v.User, &v.Path, &v.Command)
 		paths[v.Path] = real
@@ -75,15 +76,35 @@ func (s *Server) startup(w http.ResponseWriter, _ *http.Request) {
 	paths := make(map[string]string, len(list))
 	for i := range list {
 		v := &list[i]
-		v.Category, v.File = engine.Category(v.Path, v.System, v.File), tidyFile(v.File)
-		if v.From == "store" {
-			v.Category = engine.CatApp // Windows chỉ cài gói đã ký, và gói không có một file chạy duy nhất
-		}
+		engine.Startup(v)
+		v.File = tidyFile(v.File)
 		real := v.Path
 		tidy(&v.Name, &v.Path, &v.Command)
 		paths[v.Path] = real
 	}
 	s.remember("startup", paths)
+	reply(w, list)
+}
+
+func (s *Server) tasks(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.opt.Source.Tasks()
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	paths := make(map[string]string, len(list))
+	for i := range list {
+		v := &list[i]
+		engine.Task(v)
+		v.File = tidyFile(v.File)
+		real := v.Program
+		tidy(&v.Path, &v.Author, &v.About, &v.User, &v.Command, &v.Program)
+		for j := range v.Also {
+			tidy(&v.Also[j])
+		}
+		paths[v.Program] = real
+	}
+	s.remember("tasks", paths)
 	reply(w, list)
 }
 

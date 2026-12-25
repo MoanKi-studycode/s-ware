@@ -182,6 +182,12 @@ func checkSignature(h syscall.Handle, path string) model.Signature {
 }
 
 func verifyTrust(choice uint32, info unsafe.Pointer) model.Signature {
+	sig, _ := verifyRoot(choice, info)
+	return sig
+}
+
+// verifyRoot còn cho biết chuỗi chứng chỉ có dẫn về gốc của Microsoft không, dù người ký là hãng khác.
+func verifyRoot(choice uint32, info unsafe.Pointer) (sig model.Signature, root bool) {
 	const (
 		noUI, noRevocation = 2, 0
 		open, closeState   = 1, 2
@@ -193,15 +199,17 @@ func verifyTrust(choice uint32, info unsafe.Pointer) model.Signature {
 	d := trustData{ui: noUI, revocation: noRevocation, choice: choice, info: info, action: open, flags: cacheOnly}
 	d.size = uint32(unsafe.Sizeof(d))
 	r, _, _ := procVerifyTrust.Call(noWindow, uintptr(unsafe.Pointer(&action)), uintptr(unsafe.Pointer(&d)))
-	sig := model.Signature{Code: uint32(r), State: sigState(uint32(r))}
+	sig = model.Signature{Code: uint32(r), State: sigState(uint32(r))}
 	if chain, signer := signerOf(d.state); signer != "" {
 		sig.Signer = signer
-		sig.Microsoft = sig.State == model.SigValid && ownMicrosoft(signer) && microsoftRoot(chain)
+		root = sig.State == model.SigValid && microsoftRoot(chain)
+		sig.Microsoft = root && ownMicrosoft(signer)
+		sig.Hardware = root && strings.Contains(signer, "Hardware Compatibility")
 	}
 	d.action = closeState
 	procVerifyTrust.Call(noWindow, uintptr(unsafe.Pointer(&action)), uintptr(unsafe.Pointer(&d)))
 	runtime.KeepAlive(info)
-	return sig
+	return sig, root
 }
 
 func signerOf(state uintptr) (chain uintptr, name string) {
@@ -410,5 +418,15 @@ func inspect(nt string, old *model.FileInfo) *model.FileInfo {
 	}
 	readVersion(path, f)
 	f.Sig = checkSignature(h, path)
+	if dir, inside, name := packageDir(nt); dir != "" {
+		f.Package = name
+		// Chữ ký riêng của file có thể không kiểm tra được khi máy thiếu chứng chỉ trung gian; chữ ký của gói
+		// vẫn bảo đảm được nội dung.
+		if f.Sig.State != model.SigValid {
+			if sig := checkPackage(dir, inside, h); sig.State == model.SigValid || f.Sig.State == model.SigNone {
+				f.Sig = sig
+			}
+		}
+	}
 	return f
 }

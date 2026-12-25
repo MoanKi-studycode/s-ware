@@ -95,6 +95,20 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 	}, nil
 }
 
+func (m *Machine) Tasks() ([]model.Task, error) {
+	one := func(path, when, program string, system bool) model.Task {
+		return model.Task{Path: path, State: "ready", Enabled: true, Triggers: []string{when}, User: "SYSTEM",
+			LastRun: m.born.UnixMilli(), Steps: []model.Step{{Command: program, Program: program, System: system, File: fileOf(program, system)}}}
+	}
+	hidden := one(`\WinUpdateHelper`, "logon", home+`AppData\Roaming\WinUpdate\updater.exe`, false)
+	hidden.Hidden, hidden.User = true, "Demo"
+	return []model.Task{
+		one(`\Microsoft\Windows\Defrag\ScheduledDefrag`, "time", sys32+"defrag.exe", true),
+		one(`\GoogleUpdateTaskMachine`, "time", `C:\Program Files\Google\Chrome\updater.exe`, false),
+		hidden,
+	}, nil
+}
+
 func (m *Machine) Icon(string) ([]byte, error) {
 	return nil, errors.New("máy mô phỏng không có biểu tượng")
 }

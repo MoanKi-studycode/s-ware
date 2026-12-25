@@ -126,6 +126,7 @@ type imageName struct {
 type info struct {
 	name, path, nt string
 	system, locked bool
+	guard          bool
 	sid, arch      string
 	elevated       bool
 	file           *model.FileInfo
@@ -150,6 +151,7 @@ type Machine struct {
 	known    map[model.ID]*info
 	names    map[string]string // mã tài khoản -> tên, trống khi đang hỏi
 	services map[uint32]string
+	guards   []string // thư mục của phần mềm diệt virus
 }
 
 func NewMachine() *Machine {
@@ -161,6 +163,7 @@ func NewMachine() *Machine {
 	m.drv.load()
 	go m.accounts()
 	go m.watchServices()
+	go m.watchGuards()
 	go m.disks.watch()
 	return m
 }
@@ -192,7 +195,7 @@ func (m *Machine) Sample() (*model.Sample, error) {
 		}
 		w := m.wins[p.pid]
 		m.out.Procs = append(m.out.Procs, model.Proc{
-			ID: id, ParentPID: p.parent, Name: i.name, Path: i.path, System: i.system, Locked: i.locked,
+			ID: id, ParentPID: p.parent, Name: i.name, Path: i.path, System: i.system, Guard: i.guard, Locked: i.locked,
 			CPUTime: ticks(p.user + p.kernel), Mem: p.mem, Working: p.working, Commit: p.commit,
 			Read: p.read, Written: p.written, Threads: p.threads, Handles: p.handles, Suspended: p.suspended,
 			User: m.userName(i.sid), Arch: i.arch, Elevated: i.elevated, Window: w.title, Hung: w.hung,
@@ -262,7 +265,7 @@ func (m *Machine) describe(p rawProc) *info {
 		i.nt = nt
 		m.files.recheck(nt)
 	}
-	i.system = inSystem(windowsNT, nt)
+	i.system, i.guard = inSystem(windowsNT, nt), inGuard(m.guards, nt)
 	switch {
 	case p.pid == 4, p.parent == 4 && i.path == "": // nhân Windows, Registry, Memory Compression
 		i.locked = true

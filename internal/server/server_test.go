@@ -27,6 +27,7 @@ type fakeSource struct {
 	err      error
 	gone     model.ID
 	services []model.Service
+	tasks    []model.Task
 }
 
 func (f *fakeSource) Detail(id model.ID) (*model.Detail, error) {
@@ -36,6 +37,7 @@ func (f *fakeSource) Services() ([]model.Service, error) { return f.services, ni
 func (f *fakeSource) Startup() ([]model.Startup, error) {
 	return []model.Startup{{Name: "goi", From: "store"}}, nil
 }
+func (f *fakeSource) Tasks() ([]model.Task, error) { return f.tasks, nil }
 func (f *fakeSource) Icon(path string) ([]byte, error) {
 	f.did = append(f.did, "icon "+path)
 	return []byte("png"), nil
