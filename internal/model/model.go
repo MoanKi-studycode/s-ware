@@ -47,6 +47,7 @@ type Proc struct {
 	Name      string
 	Path      string
 	System    bool          // nằm trong thư mục Windows mà người dùng thường không ghi được
+	Guard     bool          // nằm trong thư mục của phần mềm diệt virus đã đăng ký với Windows
 	Locked    bool          // chỉ xem: dừng nó sẽ làm hỏng phiên Windows
 	CPUTime   time.Duration // tổng thời gian CPU đã dùng, cộng mọi nhân
 	Mem       uint64        // RAM riêng, tính bằng byte
@@ -81,6 +82,8 @@ type Signature struct {
 	Signer    string `json:"signer,omitempty"` // tên trong chứng chỉ, chỉ để hiển thị
 	Microsoft bool   `json:"ms,omitempty"`     // chuỗi chứng chỉ dẫn về đúng gốc của Microsoft
 	Catalog   bool   `json:"cat,omitempty"`    // chữ ký nằm trong danh mục của Windows
+	Hardware  bool   `json:"hw,omitempty"`     // Microsoft ký cho phần mềm đi kèm driver của hãng khác
+	Package   bool   `json:"pkg,omitempty"`    // chữ ký của cả gói ứng dụng, nội dung file đã khớp với bản kê
 	Code      uint32 `json:"code"`             // mã Windows trả về
 }
 
@@ -91,7 +94,8 @@ type FileInfo struct {
 	Company  string    `json:"company,omitempty"`
 	Version  string    `json:"version,omitempty"`
 	Size     int64     `json:"size"`
-	Modified int64     `json:"modified"` // mili giây Unix
+	Modified int64     `json:"modified"`      // mili giây Unix
+	Package  string    `json:"pkg,omitempty"` // tên gói ứng dụng chứa file này
 	Sig      Signature `json:"sig"`
 }
 
@@ -170,6 +174,8 @@ type Service struct {
 	Path     string    `json:"path,omitempty"` // DLL bên trong nếu chạy trong svchost.exe
 	Command  string    `json:"cmd,omitempty"`
 	System   bool      `json:"sys,omitempty"`
+	Guard    bool      `json:"-"`
+	Locked   bool      `json:"lock,omitempty"` // phần lõi của Windows, chỉ xem
 	Category string    `json:"cat"`
 	File     *FileInfo `json:"file,omitempty"`
 }
@@ -179,11 +185,46 @@ type Startup struct {
 	Name     string    `json:"name"`
 	Command  string    `json:"cmd,omitempty"`
 	Path     string    `json:"path,omitempty"`
-	From     string    `json:"from"` // user, machine, machine32, folder, folderAll, store
+	From     string    `json:"from"` // user, machine, machine32, folder, folderAll, store, wmi
 	Enabled  bool      `json:"on"`
 	System   bool      `json:"sys,omitempty"`
+	Guard    bool      `json:"-"`
+	Via      string    `json:"via,omitempty"`    // trình chạy hộ như rundll32.exe; Path là file được chạy hộ
+	Inline   bool      `json:"inline,omitempty"` // lệnh viết thẳng cho trình chạy hộ, không có file để kiểm tra
 	Category string    `json:"cat"`
 	File     *FileInfo `json:"file,omitempty"`
+}
+
+// Step là một lệnh mà tác vụ sẽ chạy.
+type Step struct {
+	Command  string    `json:"cmd,omitempty"`
+	Program  string    `json:"path,omitempty"`
+	Via      string    `json:"via,omitempty"`
+	Inline   bool      `json:"inline,omitempty"`
+	System   bool      `json:"sys,omitempty"`
+	Guard    bool      `json:"-"`
+	Category string    `json:"cat"`
+	File     *FileInfo `json:"file,omitempty"`
+}
+
+// Task là một tác vụ theo lịch.
+type Task struct {
+	Step                // lệnh đáng chú ý nhất trong Steps, do engine chọn
+	Steps      []Step   `json:"-"`
+	Also       []string `json:"also,omitempty"` // các lệnh còn lại
+	Path       string   `json:"id"`             // "\Thư mục\Tên", định danh duy nhất
+	State      string   `json:"state"`
+	Enabled    bool     `json:"on"`
+	Hidden     bool     `json:"hidden,omitempty"`
+	Author     string   `json:"author,omitempty"`
+	About      string   `json:"about,omitempty"`
+	Triggers   []string `json:"when,omitempty"`
+	User       string   `json:"user,omitempty"`
+	Elevated   bool     `json:"elev,omitempty"`
+	LastRun    int64    `json:"last,omitempty"` // mili giây Unix, 0 nếu chưa chạy
+	NextRun    int64    `json:"next,omitempty"`
+	LastResult uint32   `json:"result"`
+	Locked     bool     `json:"lock,omitempty"`
 }
 
 // Source là nơi cung cấp số liệu: máy thật hoặc máy mô phỏng.
@@ -196,6 +237,7 @@ type Source interface {
 	Detail(ID) (*Detail, error)
 	Services() ([]Service, error)
 	Startup() ([]Startup, error)
+	Tasks() ([]Task, error)
 	Icon(path string) ([]byte, error) // ảnh PNG
 	Reveal(path string) error         // mở thư mục chứa file
 	Stop(ID) error

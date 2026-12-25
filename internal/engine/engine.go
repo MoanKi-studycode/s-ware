@@ -101,10 +101,7 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 			Read: uint64(t.rd) &^ 0x3ff, Write: uint64(t.wr) &^ 0x3ff,
 			CPUTime: int64(p.CPUTime / time.Second), Threads: p.Threads, Handles: p.Handles,
 			Suspended: p.Suspended, Hung: p.Hung, User: Clean(p.User), Arch: p.Arch, Elevated: p.Elevated,
-			Window: Clean(p.Window), Services: Clean(p.Services), Category: Category(p.Path, p.System, p.File),
-		}
-		if p.Path == "" && p.Locked {
-			row.Category = CatWindows // System, Registry: phần của nhân, không có file để kiểm tra
+			Window: Clean(p.Window), Services: Clean(p.Services), Category: ofProc(p),
 		}
 		if f := p.File; f != nil {
 			row.Sig, row.Signer, row.Microsoft = f.Sig.State, Clean(f.Sig.Signer), f.Sig.Microsoft

@@ -13,24 +13,89 @@ func file(state, signer string, ms bool) *model.FileInfo {
 
 func TestCategory(t *testing.T) {
 	const sys = `C:\Windows\System32\`
+	ms, fake, other := file(model.SigValid, "Microsoft Windows", true), file(model.SigValid, "Microsoft Windows", false), file(model.SigValid, "Hãng khác", false)
+	none, broken := file(model.SigNone, "", false), file(model.SigBroken, "Microsoft Windows", false)
+	for _, c := range []struct {
+		name string
+		in   thing
+		want string
+	}{
+		{"file lõi thật", thing{path: sys + "svchost.exe", system: true, core: true, file: ms}, CatCore},
+		{"file Windows thường", thing{path: sys + "notepad.exe", system: true, file: ms}, CatWindows},
+		{"tự đặt tên Microsoft", thing{path: sys + "svchost.exe", system: true, core: true, file: fake}, CatApp},
+		{"file Microsoft bị chép ra ngoài", thing{path: `C:\Temp\svchost.exe`, core: true, file: ms}, CatApp},
+		{"nằm trong System32 nhưng không ký", thing{path: sys + "x.exe", system: true, core: true, file: none}, CatUnknown},
+		{"chữ ký hỏng", thing{path: sys + "x.exe", system: true, file: broken}, CatUnknown},
+		{"chưa kiểm tra xong", thing{path: sys + "x.exe", system: true}, CatPending},
+		{"lệnh viết thẳng cho powershell", thing{path: sys + `WindowsPowerShell\v1.0\powershell.exe`, system: true, core: true, inline: true, file: ms}, CatUnknown},
+		{"phần mềm diệt virus", thing{path: `C:\Program Files\AV\av.exe`, guard: true, file: other}, CatSecurity},
+		{"file không ký trong thư mục diệt virus", thing{path: `C:\Program Files\AV\x.exe`, guard: true, file: none}, CatUnknown},
+		{"driver", thing{path: sys + `DriverStore\FileRepository\nv\nv.exe`, system: true, file: other}, CatSecurity},
+		{"thư mục giả tên DriverStore", thing{path: `C:\Temp\DriverStore\FileRepository\nv.exe`, file: other}, CatApp},
+		{"điều khiển từ xa", thing{path: `C:\Program Files\TeamViewer\TeamViewer_Service.exe`, file: other}, CatRemote},
+		{"Quick Assist của Windows", thing{path: sys + "QuickAssist.exe", system: true, file: ms}, CatRemote},
+		{"giả tên phần mềm điều khiển", thing{path: `C:\Temp\AnyDesk.exe`, file: none}, CatUnknown},
+		{"trình cập nhật", thing{path: `C:\Program Files\X\XUpdater.exe`, file: other}, CatBackground},
+		{"trình cập nhật không ký", thing{path: `C:\Users\a\updater.exe`, file: none}, CatUnknown},
+		{"ứng dụng thường", thing{path: `C:\Program Files\X\x.exe`, file: other}, CatApp},
+	} {
+		if got := c.in.category(); got != c.want {
+			t.Errorf("%s: muốn %s, được %s", c.name, c.want, got)
+		}
+	}
+}
+
+func TestServiceGroups(t *testing.T) {
+	ms := file(model.SigValid, "Microsoft Windows", true)
 	for _, c := range []struct {
 		name, path string
 		system     bool
 		file       *model.FileInfo
 		want       string
 	}{
-		{"file hệ thống thật", sys + "svchost.exe", true, file(model.SigValid, "Microsoft Windows", true), CatWindows},
-		{"tự đặt tên Microsoft", sys + "svchost.exe", true, file(model.SigValid, "Microsoft Windows", false), CatApp},
-		{"file Microsoft bị chép ra ngoài", `C:\Temp\svchost.exe`, false, file(model.SigValid, "Microsoft Windows", true), CatApp},
-		{"nằm trong System32 nhưng không ký", sys + "x.exe", true, file(model.SigNone, "", false), CatUnknown},
-		{"chữ ký hỏng", sys + "x.exe", true, file(model.SigBroken, "Microsoft Windows", false), CatUnknown},
-		{"chưa kiểm tra xong", sys + "x.exe", true, nil, CatPending},
-		{"điều khiển từ xa", `C:\Program Files\TeamViewer\TeamViewer_Service.exe`, false, file(model.SigValid, "TeamViewer Germany GmbH", false), CatRemote},
-		{"giả tên phần mềm điều khiển", `C:\Temp\AnyDesk.exe`, false, file(model.SigNone, "", false), CatUnknown},
-		{"driver", sys + `DriverStore\FileRepository\nv\nv.exe`, false, file(model.SigValid, "NVIDIA", false), CatDriver},
+		{"RpcSs", `C:\Windows\System32\rpcss.dll`, true, ms, CatCore},
+		{"TextInputManagementService_3a5f2", `C:\Windows\System32\t.dll`, true, ms, CatCore},
+		{"wscsvc", `C:\Windows\System32\wscsvc.dll`, true, ms, CatSecurity},
+		{"Spooler", `C:\Windows\System32\spoolsv.exe`, true, ms, CatWindows},
+		// Mã độc chiếm tên dịch vụ quen thuộc: không được khóa lại thành "chỉ xem".
+		{"RpcSs", `C:\ProgramData\x.dll`, false, file(model.SigValid, "Microsoft Windows", false), CatApp},
+		{"wscsvc", `C:\ProgramData\x.dll`, false, file(model.SigNone, "", false), CatUnknown},
 	} {
-		if got := Category(c.path, c.system, c.file); got != c.want {
-			t.Errorf("%s: muốn %s, được %s", c.name, c.want, got)
+		s := model.Service{Name: c.name, Path: c.path, System: c.system, File: c.file}
+		if Service(&s); s.Category != c.want || s.Locked != (c.want == CatCore) {
+			t.Errorf("%s %s: muốn %s, được %s, khóa %v", c.name, c.path, c.want, s.Category, s.Locked)
+		}
+	}
+}
+
+func TestTaskGroups(t *testing.T) {
+	ms, none := file(model.SigValid, "Microsoft Windows", true), file(model.SigNone, "", false)
+	const sys, scan, defrag = `C:\Windows\System32\`, `\Microsoft\Windows\UpdateOrchestrator\Scan`, `\Microsoft\Windows\Defrag\ScheduledDefrag`
+	windows := func(name string) model.Step {
+		return model.Step{Command: name, Program: sys + name, System: true, File: ms}
+	}
+	hidden := model.Step{Command: "ẩn", Program: `C:\Users\a\x.exe`, File: none}
+	inline := windows("powershell.exe")
+	inline.Inline = true
+	for _, c := range []struct {
+		name, path string
+		steps      []model.Step
+		want       string
+	}{
+		{"cập nhật Windows", scan, []model.Step{windows("usoclient.exe")}, CatCore},
+		{"chống phân mảnh", defrag, []model.Step{windows("defrag.exe")}, CatWindows},
+		{"nhiều lệnh của Windows", defrag, []model.Step{windows("a.exe"), windows("b.exe")}, CatWindows},
+		{"núp trong thư mục của Windows", scan, []model.Step{hidden}, CatUnknown},
+		{"núp sau powershell", scan, []model.Step{inline}, CatUnknown},
+		{"giấu lệnh thứ hai", scan, []model.Step{windows("usoclient.exe"), hidden}, CatUnknown},
+		{"không có lệnh nào", scan, nil, CatUnknown},
+	} {
+		got := model.Task{Path: c.path, Steps: c.steps}
+		if Task(&got); got.Category != c.want || got.Locked != (c.want == CatCore) {
+			t.Errorf("%s: muốn %s, được %s", c.name, c.want, got.Category)
+		}
+		if c.name == "giấu lệnh thứ hai" && (got.Program != hidden.Program || len(got.Also) != 1) {
+			t.Errorf("phải nêu đúng lệnh đáng ngờ: %+v", got)
 		}
 	}
 }

@@ -50,15 +50,25 @@ Mỗi mục thuộc đúng một nhóm. Xét từ trên xuống, dừng ở nhó
 
 | Nhóm | Điều kiện | Cho phép |
 |---|---|---|
-| Chưa rõ nguồn gốc | Không ký, chữ ký hỏng hoặc không kiểm tra được | Dừng, tắt khởi động. Không kết luận là xấu |
+| Chưa rõ nguồn gốc | Không ký, chữ ký hỏng, không kiểm tra được, hoặc là lệnh viết thẳng cho PowerShell, `cmd`, `mshta`... | Dừng, tắt khởi động. Không kết luận là xấu |
 | Lõi Windows | Chữ ký Microsoft thật và nằm trong danh sách thiết yếu | Chỉ xem |
 | Bảo mật và driver | Phần mềm diệt virus đã đăng ký với Windows, dịch vụ driver | Tắt, sau cảnh báo mạnh |
+| Điều khiển từ xa | Chữ ký hợp lệ và thuộc danh sách AnyDesk, TeamViewer, ScreenConnect, Quick Assist... | Dừng, tắt. Luôn hiện nổi bật khi đang chạy |
 | Windows, tắt được | Chữ ký Microsoft thật, không thiết yếu | Dừng, tắt, kèm hậu quả |
-| Điều khiển từ xa | Chữ ký hợp lệ và thuộc danh sách AnyDesk, TeamViewer, ScreenConnect... | Dừng, tắt. Luôn hiện nổi bật khi đang chạy |
 | Chạy ngầm, ít cần | Chữ ký hợp lệ; trình cập nhật, trình khởi chạy | Dừng, tắt. Có gợi ý tắt |
 | Ứng dụng của bạn | Chữ ký hợp lệ, còn lại | Dừng, tắt |
 
-Phần mềm điều khiển từ xa có nhóm riêng vì kẻ lừa đảo hay dùng chính các công cụ hợp pháp này. Chữ ký của chúng luôn hợp lệ, nên câu hỏi đúng là "bạn có tự cài nó không".
+Phần mềm điều khiển từ xa có nhóm riêng vì kẻ lừa đảo hay dùng chính các công cụ hợp pháp này. Chữ ký của chúng luôn hợp lệ, nên câu hỏi đúng là "bạn có tự cài nó không". Nhóm này xét trước nhóm "Windows, tắt được" vì Quick Assist có sẵn trong Windows cũng hay bị lợi dụng.
+
+Một tác vụ có thể chạy nhiều lệnh. S-ware xét từng lệnh và xếp tác vụ theo lệnh đáng chú ý nhất. Nếu chỉ xét lệnh đầu, mã độc chèn thêm lệnh vào tác vụ của Windows sẽ không bị phát hiện.
+
+### Chương trình chạy hộ
+
+`rundll32.exe`, `powershell.exe`, `cmd.exe` và các chương trình tương tự luôn có chữ ký của Microsoft nhưng chạy bất cứ thứ gì được giao. S-ware tìm file được chạy hộ rồi kiểm tra chữ ký của file đó. Nếu không chỉ ra được đúng một file, mục đó thuộc nhóm "Chưa rõ nguồn gốc".
+
+### Ứng dụng Store
+
+Nhiều ứng dụng Store không ký từng file `.exe`. Chữ ký nằm ở `AppxSignature.p7x`, ký cho mã băm của `AppxBlockMap.xml`, và file này ghi mã băm từng khúc 64 KB của mọi file trong gói. S-ware kiểm tra đủ ba bước, nên một file bị thay trong thư mục của gói sẽ không khớp.
 
 ### Thao tác
 

@@ -55,18 +55,23 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `main_other.go` | Ngoài Windows, chỉ có chế độ mô phỏng |
 | `internal/model` | Kiểu dữ liệu chung và interface `Source` |
 | `internal/engine` | Lịch sử và chấm điểm. Không gọi hệ điều hành |
-| `internal/engine/rules.go` | Phân loại. Luật tĩnh (tên, đường dẫn, dòng lệnh, chữ ký) chưa có |
+| `internal/engine/rules.go` | Bảy nhóm phân loại. Luật tĩnh (tên, đường dẫn, dòng lệnh, chữ ký) chưa có |
 | `internal/engine/engine.go` | Luật hành vi theo thời gian (`evaluate`), gộp điểm (`Feed`) |
 | `internal/win/sys_windows.go` | `dll()`, thư mục hệ thống, đổi đường dẫn thiết bị thành tên ổ |
 | `internal/win/proc_windows.go` | Danh sách tiến trình, kết nối, dừng và tạm dừng |
 | `internal/win/tray_windows.go` | Khay hệ thống, hộp xác nhận, mở cửa sổ |
-| `internal/win/identity_windows.go` | Chữ ký, chứng chỉ gốc, thông tin file. Gói Store chưa có |
+| `internal/win/identity_windows.go` | Chữ ký, chứng chỉ gốc, thông tin file |
+| `internal/win/package_windows.go` | Chữ ký và bản kê của gói Store |
+| `internal/win/com_windows.go` | Gọi COM và WMI không cần thư viện ngoài |
+| `internal/win/tasks_windows.go` | Tác vụ theo lịch |
+| `internal/win/wmi_windows.go` | Bộ kích hoạt WMI |
+| `internal/win/guard_windows.go` | Thư mục của phần mềm diệt virus |
 | `internal/win/window_windows.go` | Cửa sổ đang mở, biểu tượng của file |
 | `internal/win/perf_windows.go` | Số liệu CPU, RAM, ổ đĩa, mạng cho tab Hiệu năng |
 | `internal/win/detail_windows.go` | Dòng lệnh, tài khoản, kết nối TCP, mở vị trí file |
 | `internal/win/deep_windows.go` | Soi bộ nhớ, tìm tiến trình ẩn, kiểm tra hàm bị móc |
 | `internal/win/posture_windows.go` | Tab An toàn, driver, nguồn gốc file, biểu tượng |
-| `internal/win/startup_windows.go` | Mục khởi động, dịch vụ. Tác vụ và WMI chưa có |
+| `internal/win/startup_windows.go` | Mục khởi động, dịch vụ, tìm file thật trong dòng lệnh (`target`) |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/demo` | Máy mô phỏng |
@@ -86,6 +91,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 - Lấy thư mục hệ thống từ `sysDir` hoặc registry HKLM. Không dùng biến môi trường, vì người dùng thường sửa được.
 - Kiểm tra file có nằm trong thư mục Windows bằng `inSystem` với đường dẫn thiết bị (`\Device\...`) và `windowsNT`. Không so `C:\Windows`, vì người dùng thường gán lại được ổ `C:` trong phiên của mình.
 - Không kiểm tra được thì ghi `unknown`, không kết luận là xấu.
+- Mục chạy qua `rundll32.exe`, `powershell.exe`... phải xét file được chạy hộ (`paths.target`), vì trình chạy hộ luôn có chữ ký Microsoft.
 
 **Chấm điểm**
 - Mỗi dấu hiệu cần tiêu đề và chi tiết cụ thể để người dùng tự kiểm chứng.
@@ -119,7 +125,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đang viết v0.1.0.** Đã có: năm tab kiểu Task Manager trên dữ liệu thật, chữ ký số, xem dịch vụ và mục khởi động, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ và mục khởi động, tác vụ, gói Store, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 và v0.2.0.** Đã có: sáu tab kiểu Task Manager trên dữ liệu thật, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, khay hệ thống, máy mô phỏng. Chưa có: chấm điểm, bật tắt dịch vụ, tác vụ và mục khởi động, soi bộ nhớ, tab An toàn, tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

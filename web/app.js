@@ -10,7 +10,7 @@ document.documentElement.dataset.theme =
 
 // Mọi câu chữ nằm ở đây, để thêm tiếng Anh mà không phải sửa chỗ khác.
 const T = {
-  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', details: 'Chi tiết', services: 'Dịch vụ' },
+  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ' },
   fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', toLight: 'Nền sáng',
   search: 'Tìm tên, nhà phát hành, PID',
   stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
@@ -20,7 +20,7 @@ const T = {
   col: {
     name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', mem: 'RAM', io: 'Đọc/ghi',
     user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
-    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File',
+    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối',
   },
   tip: {
     cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
@@ -32,10 +32,29 @@ const T = {
   filters: {
     procs: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
     details: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
-    services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', app: 'Ứng dụng', driver: 'Driver', remote: 'Điều khiển từ xa', unknown: 'Chưa xác minh' },
-    startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt' },
+    services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', remote: 'Điều khiển từ xa', windows: 'Windows, tắt được', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
+    startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
+    tasks: { all: 'Tất cả', other: 'Không phải của Windows', on: 'Đang bật', off: 'Đang tắt', hidden: 'Bị ẩn', unknown: 'Chưa rõ nguồn gốc', background: 'Chạy ngầm, ít cần' },
   },
-  cat: { pending: 'Đang kiểm tra', unknown: 'Chưa xác minh', windows: 'Windows', driver: 'Driver', remote: 'Điều khiển từ xa', app: 'Ứng dụng' },
+  cat: { pending: 'Đang kiểm tra', unknown: 'Chưa rõ nguồn gốc', core: 'Lõi Windows', security: 'Bảo mật và driver', windows: 'Windows, tắt được', remote: 'Điều khiển từ xa', background: 'Chạy ngầm, ít cần', app: 'Ứng dụng của bạn' },
+  // Trả lời câu hỏi "tắt có sao không" cho từng nhóm.
+  hint: {
+    pending: 'S-ware đang kiểm tra chữ ký của file này.',
+    unknown: 'Không xác nhận được ai làm ra nó. Chưa chắc là xấu: nhiều phần mềm nhỏ không ký file. Nếu bạn không nhớ đã cài nó, hãy tìm hiểu trước khi để nó chạy tiếp.',
+    core: 'Windows cần phần này để chạy. S-ware chỉ cho xem.',
+    security: 'Phần này bảo vệ máy hoặc điều khiển phần cứng. Tắt đi có thể làm máy mất bảo vệ hoặc thiết bị ngừng hoạt động.',
+    windows: 'Của Windows. Tắt đi thì máy vẫn chạy, nhưng mất tính năng tương ứng.',
+    remote: 'Người khác có thể xem và điều khiển máy qua phần mềm này. Nếu bạn không tự cài, hoặc ai đó gọi điện nhờ bạn cài, hãy dừng rồi gỡ nó.',
+    background: 'Thường là trình cập nhật hoặc trình khởi chạy. Tắt được, ứng dụng chính vẫn dùng bình thường nhưng có thể không tự cập nhật.',
+    app: 'Ứng dụng có chữ ký hợp lệ. Tắt được, chỉ ảnh hưởng tới chính ứng dụng đó.',
+  },
+  via: (host) => `Chạy qua ${host}`,
+  inline: 'Lệnh viết thẳng, không có file nào để kiểm tra',
+  remoteOn: (names) => `Đang chạy phần mềm điều khiển từ xa: ${names}. Nếu bạn không tự cài, người khác có thể đang xem máy này.`,
+  remoteTag: 'Từ xa', hide: 'Ẩn', never: 'Chưa chạy lần nào',
+  taskState: { ready: 'Sẵn sàng', running: 'Đang chạy', queued: 'Đang chờ', disabled: 'Đang tắt' },
+  when: { logon: 'Đăng nhập', boot: 'Bật máy', time: 'Theo giờ', idle: 'Máy rảnh', event: 'Có sự kiện', session: 'Khóa hoặc mở máy', other: 'Khác' },
+  whenNone: 'Chương trình khác gọi',
   sig: { none: 'Chưa ký', broken: 'Chữ ký hỏng', untrusted: 'Chữ ký không được tin', unknown: 'Không kiểm tra được' },
   sigLong: {
     none: 'Không có. Chưa ai bảo đảm nguồn gốc file này',
@@ -44,18 +63,20 @@ const T = {
     unknown: 'Không kiểm tra được',
   },
   sigMicrosoft: 'Hợp lệ, đã đối chiếu với chứng chỉ gốc của Microsoft',
+  sigPackage: 'Hợp lệ. File khớp với bản kê đã ký của gói ứng dụng',
   sigValid: 'Hợp lệ', sigFake: 'Hợp lệ, nhưng chứng chỉ mang tên Microsoft này không dẫn về gốc của Microsoft',
-  missing: 'File không còn', checking: 'Đang kiểm tra', kernel: 'Nhân Windows',
+  missing: 'File không còn', noFile: 'Không tìm được file', checking: 'Đang kiểm tra', kernel: 'Nhân Windows',
   suspended: 'Đang tạm dừng', hung: 'Không phản hồi', running: 'Đang chạy',
   svcHost: (s) => `Dịch vụ: ${s}`,
   svc: { running: 'Đang chạy', stopped: 'Đã dừng', paused: 'Tạm dừng', pending: 'Đang chuyển' },
   startType: { auto: 'Tự động', delayed: 'Tự động (trễ)', trigger: 'Khi cần', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
   on: 'Bật', off: 'Tắt', yes: 'Có', no: 'Không',
-  from: { user: 'Registry của bạn', machine: 'Registry của máy', machine32: 'Registry của máy (32 bit)', folder: 'Thư mục Startup của bạn', folderAll: 'Thư mục Startup chung', store: 'Gói ứng dụng Windows' },
+  from: { user: 'Registry của bạn', machine: 'Registry của máy', machine32: 'Registry của máy (32 bit)', folder: 'Thư mục Startup của bạn', folderAll: 'Thư mục Startup chung', store: 'Gói ứng dụng Windows', wmi: 'Bộ kích hoạt WMI' },
   prio: { idle: 'Rất thấp', below: 'Dưới bình thường', normal: 'Bình thường', above: 'Trên bình thường', high: 'Cao', realtime: 'Thời gian thực' },
   tcp: { listen: 'đang chờ kết nối tới', established: 'đang kết nối', syn: 'đang mở', closing: 'đang đóng', closed: 'đã đóng' },
   d: {
-    use: 'Đang dùng', file: 'File', proc: 'Tiến trình', net: 'Kết nối mạng', path: 'Đường dẫn', cmd: 'Dòng lệnh', signer: 'Người ký',
+    use: 'Đang dùng', file: 'File', proc: 'Tiến trình', net: 'Kết nối mạng', path: 'Đường dẫn', cmd: 'Dòng lệnh', signer: 'Người ký', via: 'Cách chạy', pkg: 'Gói ứng dụng', where: 'Thư mục tác vụ', next: 'Lần chạy tới', result: 'Kết quả lần cuối', author: 'Người tạo tự khai', hidden: 'Bị ẩn', good: 'Thành công', also: 'Chạy thêm',
+   
     sig: 'Chữ ký số', version: 'Phiên bản', company: 'Công ty tự khai', size: 'Kích thước', modified: 'Sửa lần cuối', parent: 'Được mở bởi',
     parentGone: 'Chương trình đã đóng', started: 'Bắt đầu lúc', count: 'Số tiến trình', window: 'Cửa sổ', ws: 'RAM cả dùng chung',
     commit: 'Bộ nhớ đã xin', read: 'Đọc', write: 'Ghi', prio: 'Mức ưu tiên', services: 'Dịch vụ bên trong', name: 'Tên dịch vụ', close: 'Đóng',
@@ -138,6 +159,19 @@ const VN = {
   'ngciso.exe': 'Giữ khóa Windows Hello trong vùng cách ly',
 };
 
+// Tắt dịch vụ thì mất gì. Chỉ hiện khi dịch vụ đúng là của Windows, vì tên dịch vụ ai cũng đặt được.
+const LOSE = {
+  spooler: 'Không in được và không tạo được PDF bằng máy in ảo.', audiosrv: 'Máy không phát ra tiếng.', bthserv: 'Tai nghe, chuột và bàn phím Bluetooth ngừng hoạt động.',
+  wlansvc: 'Không dùng được Wi-Fi.', wuauserv: 'Windows ngừng nhận bản vá bảo mật.', bits: 'Bản cập nhật Windows và Store không tải được.',
+  wsearch: 'Tìm file trong menu Start và trong thư mục sẽ chậm hơn.', sysmain: 'Ứng dụng hay dùng có thể mở chậm hơn một chút.', themes: 'Mất giao diện và màu sắc của Windows.',
+  tabletinputservice: 'Không dùng được bàn phím ảo và bút viết.', stisvc: 'Không quét được tài liệu từ máy quét.', w32time: 'Đồng hồ có thể chạy lệch dần.',
+  lanmanserver: 'Máy khác không mở được thư mục và máy in bạn chia sẻ.', diagtrack: 'Windows ngừng gửi dữ liệu chẩn đoán về Microsoft.', termservice: 'Không kết nối được tới máy này bằng Remote Desktop.',
+  remoteregistry: 'Máy khác không sửa được registry của máy này. Đa số người dùng không cần nó.', wersvc: 'Windows ngừng gửi báo cáo khi chương trình bị lỗi.', mapsbroker: 'Bản đồ ngoại tuyến không tự cập nhật.',
+  wbiosrvc: 'Không đăng nhập được bằng vân tay hoặc khuôn mặt.', lfsvc: 'Ứng dụng không biết vị trí của máy.', xblauthmanager: 'Không đăng nhập được Xbox trong trò chơi.', xblgamesave: 'Trò chơi Xbox không đồng bộ được tiến độ.',
+  fax: 'Không gửi và nhận được fax.', iphlpsvc: 'Một số kết nối IPv6 và điểm phát sóng di động ngừng hoạt động.', icssvc: 'Không phát được Wi-Fi từ máy này.', vss: 'Không tạo được bản sao lưu và điểm khôi phục.',
+  usosvc: 'Windows không tự tìm bản cập nhật.', dps: 'Trình khắc phục sự cố của Windows không chạy được.', installservice: 'Microsoft Store không cài và cập nhật được ứng dụng.', wslservice: 'Không chạy được Linux trên Windows.',
+};
+
 const $ = (id) => document.getElementById(id);
 
 // h dựng phần tử. Tên và đường dẫn do chương trình lạ tự đặt, nên chữ luôn đi vào bằng
@@ -161,6 +195,7 @@ const GLYPH = {
   procs: 'M3 3h5v5H3zM11 3h4v5h-4zM3 11h5v4H3zM11 11h4v4h-4z',
   perf: 'M2 10h3l2-6 4 11 2-5h3',
   startup: 'M9 2v7M5 4.5a6 6 0 1 0 8 0',
+  tasks: 'M9 2.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM9 5v4l3 2',
   details: 'M3 4h1M7 4h8M3 9h1M7 9h8M3 14h1M7 14h8',
   services: 'M9 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.5 1.5M12.5 12.5 14 14M14 4l-1.5 1.5M5.5 12.5 4 14',
   theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
@@ -196,15 +231,16 @@ const base = (path) => path.slice(path.lastIndexOf('\\') + 1);
 const rows = new Map();  // mã tiến trình -> dòng số liệu
 let info = { ready: false, cpu: 0, machine: null, now: null };
 let hist = [];           // điểm hiệu năng, cũ trước
-const lists = { services: null, startup: null };
+const lists = { services: null, startup: null, tasks: null };
 let tab = 'procs', query = '', asking = false;
-const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all' };
+const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all' };
 
+const ofWindows = (cat) => cat === 'windows' || cat === 'core';
 const pidOf = (id) => id.slice(0, id.indexOf('-'));
 const titleOf = (r) => r.title || r.name;
 const aboutOf = (r) => (r.sys && VN[low(r.name)]) || '';
 function publisher(x, path) {
-  if (!path) return [x.lock ? T.kernel : '', 'quiet'];
+  if (!path) return [x.lock ? T.kernel : x.sig ? T.noFile : '', 'quiet'];
   if (!x.sig) return [T.checking, 'quiet'];
   if (x.sig !== 'valid') return [x.missing ? T.missing : T.sig[x.sig], 'warn'];
   return [x.signer || '', ''];
@@ -239,7 +275,7 @@ function programs(list) {
     g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0);
   }
   for (const g of out.values()) {
-    g.kind = g.items.some((r) => r.win) ? 'app' : g.first.cat === 'windows' ? 'windows' : 'bg';
+    g.kind = g.items.some((r) => r.win) ? 'app' : ofWindows(g.first.cat) ? 'windows' : 'bg';
     g.name = g.first.svc && low(g.first.name) === 'svchost.exe' ? T.svcHost(g.first.svc) : titleOf(g.first);
   }
   return [...out.values()];
@@ -249,10 +285,10 @@ const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, mem
 const KEEP = {
   all: () => true,
   active: (r) => r.cpu >= 0.5,
-  other: (r) => r.cat !== 'windows',
+  other: (r) => !ofWindows(r.cat),
   unsigned: (r) => !!r.sig && r.sig !== 'valid',
   running: (r) => r.state === 'running',
-  on: (r) => r.on, off: (r) => !r.on,
+  on: (r) => r.on, off: (r) => !r.on, hidden: (r) => r.hidden,
 };
 const keeps = (which) => KEEP[which] || ((r) => r.cat === which);
 function matches(...texts) { return !query || texts.some((t) => low(t).includes(query)); }
@@ -372,8 +408,9 @@ class Grid {
     const e = { cells: this.cols.map((c) => h('td', { class: cls(c), hidden: c.hide })) };
     e.twist = h('button', { class: 'twist', type: 'button', tabindex: -1, 'aria-label': T.expand, onclick: (ev) => { ev.stopPropagation(); this.toggle(line.key); } });
     e.icon = makeIcon(); e.t = h('span', { class: 't' }); e.n = h('span', { class: 'n' }); e.s = h('span', { class: 's' });
+    e.tag = h('span', { class: 'tag' });
     e.st = h('span', { class: 'st' }); // thay cho cột Trạng thái khi cột đó bị ẩn
-    e.cells[0].append(h('div', { class: 'what' }, e.twist, e.icon, e.t, e.n, e.st, e.s));
+    e.cells[0].append(h('div', { class: 'what' }, e.twist, e.icon, e.t, e.n, e.tag, e.st, e.s));
     e.tr = h('tr', { tabindex: -1,
       onclick: () => this.select(line.key), ondblclick: () => this.toggle(line.key),
       oncontextmenu: (ev) => { ev.preventDefault(); this.select(line.key); openMenu(ev, e.tr); } }, ...e.cells);
@@ -430,6 +467,8 @@ class Grid {
     setText(e.t, line.name);
     setText(e.n, many ? `(${line.items.length})` : '');
     setText(e.s, line.sub || '');
+    e.tag.hidden = (line.data || line.first).cat !== 'remote';
+    if (!e.tag.hidden) { setText(e.tag, T.remoteTag); setAttr(e.tag, 'title', T.cat.remote); }
     setText(e.st, line.data ? '' : stateOf(line.items));
     setAttr(e.cells[0], 'title', line.sub ? `${line.name}\n${line.sub}` : line.name);
     this.cols.forEach((c, i) => {
@@ -455,6 +494,7 @@ const pidCol = { k: 'pid', w: 66, num: true, opt: 2, val: (l) => (l.items.length
 const stateCol = { k: 'state', w: 108, opt: 1, val: (l) => stateOf(l.items), get: (l) => [stateOf(l.items), l.items.some((r) => r.hung) ? 'warn' : ''] };
 const textCol = (k, w, get, opt = 2) => ({ k, w, opt, get, val: (l) => { const v = get(l); return Array.isArray(v) ? v[0] : v; } });
 
+const whenOf = (x) => (x.when || []).map((k) => T.when[k]).join(', ') || T.whenNone;
 const grids = {
   procs: new Grid('procs', [
     { k: 'name', val: (l) => l.name },
@@ -474,13 +514,18 @@ const grids = {
   ], 'name'),
   startup: new Grid('startup', [
     { k: 'name', val: (l) => l.name }, textCol('state', 90, (l) => (l.data.on ? T.on : [T.off, 'quiet']), 0),
-    textCol('pub', 170, (l) => l.pub, 4), textCol('cat', 130, (l) => T.cat[l.data.cat], 3), textCol('from', 190, (l) => T.from[l.data.from]),
+    textCol('pub', 170, (l) => l.pub, 4), textCol('cat', 150, (l) => T.cat[l.data.cat], 3), textCol('from', 190, (l) => T.from[l.data.from]),
     textCol('path', 220, (l) => l.data.path || '', 1),
+  ], 'name'),
+  tasks: new Grid('tasks', [
+    { k: 'name', val: (l) => l.name }, textCol('state', 90, (l) => [T.taskState[l.data.state] || '', l.data.on ? '' : 'quiet'], 0),
+    textCol('when', 150, (l) => whenOf(l.data), 3), { k: 'last', w: 150, opt: 1, val: (l) => l.data.last || 0, get: (l) => (l.data.last ? when.format(new Date(l.data.last)) : [T.never, 'quiet']) },
+    textCol('cat', 150, (l) => T.cat[l.data.cat], 4), textCol('pub', 170, (l) => l.pub, 2),
   ], 'name'),
   services: new Grid('services', [
     { k: 'name', val: (l) => l.name }, { k: 'pid', w: 66, num: true, opt: 2, val: (l) => l.data.pid || 0, get: (l) => (l.data.pid ? String(l.data.pid) : '') },
     textCol('state', 104, (l) => [T.svc[l.data.state] || '', l.data.state === 'running' ? '' : 'quiet'], 0),
-    textCol('start', 116, (l) => T.startType[l.data.start] || ''), textCol('cat', 130, (l) => T.cat[l.data.cat]),
+    textCol('start', 116, (l) => T.startType[l.data.start] || ''), textCol('cat', 150, (l) => T.cat[l.data.cat]),
     textCol('pub', 190, (l) => l.pub, 1), textCol('user', 170, (l) => l.data.user || '', 1),
   ], 'name'),
 };
@@ -517,6 +562,7 @@ const lineOf = {
     return grids.details.arrange(list.map((r) => single(r, { name: r.name, icon: r.path })));
   },
   startup: () => extra('startup', (x) => ({ key: `${x.from}|${x.cmd || ''}|${x.name}`, name: x.file?.title || x.name, sub: x.file?.title && low(x.file.title) !== low(x.name) ? x.name : '' })),
+  tasks: () => extra('tasks', (x) => ({ key: x.id, name: base(x.id), sub: x.id.slice(0, x.id.lastIndexOf('\\')) })),
   services: () => extra('services', (x) => ({ key: x.name, name: x.display || x.name, sub: x.name })),
 };
 function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến trình
@@ -526,9 +572,9 @@ function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến
 function extra(name, about) {
   const list = (lists[name] || []).filter(keeps(filter[name])).map((x) => {
     const f = flat(x);
-    return { ...about(x), data: x, items: [x], icon: x.path, pub: x.from === 'store' ? ['', ''] : publisher(f, x.path) };
+    return { ...about(x), data: x, items: [x], icon: x.path, pub: x.from === 'store' ? ['', ''] : x.inline ? [T.via(x.via), 'warn'] : publisher(f, x.path) };
   });
-  return grids[name].arrange(list.filter((l) => matches(l.name, l.sub, l.pub[0], l.data.path, l.data.about, String(l.data.pid || ''))));
+  return grids[name].arrange(list.filter((l) => matches(l.name, l.sub, l.pub[0], l.data.path, l.data.cmd, l.data.about, String(l.data.pid || ''))));
 }
 
 // ---- Lệnh ----
@@ -649,6 +695,18 @@ function toast(text, stay) {
 }
 function notice(text) { $('notice').textContent = text || ''; $('notice').hidden = !text; }
 
+// Kẻ lừa đảo hay nhờ nạn nhân tự cài phần mềm điều khiển từ xa, nên nhắc ở mọi tab khi nó đang chạy.
+let seenRemote = '';
+function renderRemote() {
+  const names = [...new Set([...rows.values()].filter((r) => r.cat === 'remote').map(titleOf))].sort().join(', ');
+  $('remote').hidden = !names || names === seenRemote;
+  if ($('remote').hidden || $('remote').names === names) return;
+  $('remote').names = names;
+  $('remote').replaceChildren(h('span', null, T.remoteOn(names)),
+    h('button', { class: 'link', type: 'button', onclick: () => { go('procs'); filter.procs = 'remote'; render(); } }, T.show),
+    h('button', { class: 'link', type: 'button', onclick: () => { seenRemote = names; renderRemote(); } }, T.hide));
+}
+
 // ---- Bảng chi tiết ----
 
 let more = null;    // { id, data } hỏi riêng cho tiến trình đang chọn
@@ -674,7 +732,7 @@ function renderDetail() {
   if (panel?.shape !== shape) {
     const top = panel?.key === l.key ? box.scrollTop : 0;
     const focus = panel?.key === l.key && box.contains(document.activeElement);
-    panel = { shape, key: l.key, icon: makeIcon(), name: h('h2'), sub: h('p'), hint: h('p', { class: 'hint' }, T.locked), cells: new Map() };
+    panel = { shape, key: l.key, icon: makeIcon(), name: h('h2'), sub: h('p'), hint: h('p', { class: 'hint' }), cells: new Map() };
     const close = h('button', { class: 'close', type: 'button', 'aria-label': T.d.close, onclick: () => { grid().sel = null; render(); } }, '×');
     box.replaceChildren(h('div', { class: 'head' }, panel.icon, h('div', null, panel.name, panel.sub), close), panel.hint);
     for (const p of parts) {
@@ -694,7 +752,9 @@ function renderDetail() {
   setIcon(panel.icon, pathOf(l));
   setText(panel.name, l.name);
   setText(panel.sub, l.data ? l.data.about || l.sub || '' : aboutOf(l.first) || l.first.name);
-  panel.hint.hidden = !(isProc() && lockedLine(l));
+  const tip = isProc() && lockedLine(l) ? T.locked : hintOf(l);
+  panel.hint.hidden = !tip;
+  setText(panel.hint, tip);
   for (const p of parts) {
     for (const [k, text, make] of p.list) {
       const dd = panel.cells.get(`${p.title}|${k}`);
@@ -706,6 +766,13 @@ function renderDetail() {
   }
 }
 
+function hintOf(l) {
+  const x = l.data || l.first;
+  if (x.from === 'store') return '';
+  if (x.inline) return `${T.inline}. ${T.hint.unknown}`;
+  return (tab === 'services' && ofWindows(x.cat) && x.cat !== 'core' && LOSE[low(x.name).replace(/_[0-9a-f]+$/, '')]) || T.hint[x.cat] || '';
+}
+
 function fileFacts(f, path, cmd) {
   const out = [[T.d.path, path || T.d.noPath, () => h('div', null, path || T.d.noPath,
     path ? h('div', { class: 'links' }, h('button', { class: 'link', type: 'button', onclick: () => run('reveal') }, T.reveal), h('button', { class: 'link', type: 'button', onclick: () => run('copy') }, T.copy)) : null)]];
@@ -714,10 +781,12 @@ function fileFacts(f, path, cmd) {
     const s = f.sig;
     let text = T.sigLong[s.state] || T.sigValid;
     if (s.code === 2 || s.code === 3) text = T.missing;
+    else if (s.pkg && s.state === 'valid') text = T.sigPackage;
     else if (s.ms) text = T.sigMicrosoft;
     else if (s.state === 'valid' && /^microsoft (corporation|windows)$/i.test(s.signer || '')) text = T.sigFake;
     out.push([T.d.sig, text]);
     if (s.signer) out.push([T.d.signer, s.signer]);
+    if (f.pkg) out.push([T.d.pkg, f.pkg]);
     if (f.version) out.push([T.d.version, f.version]);
     if (f.company) out.push([T.d.company, f.company]);
     if (f.size) out.push([T.d.size, bytes(f.size)], [T.d.modified, when.format(new Date(f.modified))]);
@@ -760,7 +829,16 @@ function aboutItem(l) {
     list.push([T.d.name, x.name], [T.col.state, T.svc[x.state] || ''], [T.col.start, T.startType[x.start] || T.d.noPath]);
     if (x.pid) list.push(['PID', String(x.pid)]);
     if (x.user) list.push([T.col.user, x.user]);
+  } else if (tab === 'tasks') {
+    list.push([T.d.where, l.sub || '\\'], [T.col.state, T.taskState[x.state] || ''], [T.col.when, whenOf(x)], [T.col.last, x.last ? when.format(new Date(x.last)) : T.never]);
+    if (x.last) list.push([T.d.result, x.result === 0 ? T.d.good : `0x${x.result.toString(16).toUpperCase()}`]);
+    if (x.next) list.push([T.d.next, when.format(new Date(x.next))]);
+    if (x.user) list.push([T.col.user, x.user]);
+    list.push([T.col.admin, x.elev || x.user === 'SYSTEM' ? T.yes : T.no], [T.d.hidden, x.hidden ? T.yes : T.no]);
+    if (x.also) list.push([T.d.also, x.also.join('\n')]);
+    if (x.author) list.push([T.d.author, x.author]);
   } else list.push([T.col.state, x.on ? T.on : T.off], [T.col.from, T.from[x.from]]);
+  if (x.via) list.push([T.d.via, x.inline ? `${T.via(x.via)}. ${T.inline}` : T.via(x.via)]);
   list.push([T.col.cat, T.cat[x.cat]]);
   return [{ title: T.tabs[tab], list }, { title: T.d.file, list: x.from === 'store' ? [[T.d.name, x.cmd]] : fileFacts(x.file, x.path, x.cmd) }];
 }
@@ -957,7 +1035,7 @@ async function load(name) {
 let loadedAt = 0;
 function refresh() { // danh sách ít đổi nên đọc thưa, trừ khi còn file đang kiểm tra chữ ký
   if (!(tab in lists) || document.hidden) return;
-  const wait = lists[tab]?.some((x) => x.cat === 'pending') ? 1500 : 10000;
+  const wait = lists[tab]?.some((x) => x.cat === 'pending') ? 3000 : tab === 'tasks' ? 30000 : 10000;
   if (lists[tab] && Date.now() - loadedAt < wait) return;
   loadedAt = Date.now();
   load(tab);
@@ -990,6 +1068,7 @@ function onState(f) {
   for (const r of f.rows || []) rows.set(r.id, r);
   for (const id of f.gone || []) rows.delete(id);
   info = f;
+  renderRemote();
   render();
 }
 

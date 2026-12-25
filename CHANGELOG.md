@@ -8,11 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Interface laid out like Task Manager with five tabs: Processes, Performance, Startup apps, Details, Services.
+- Interface laid out like Task Manager with six tabs: Processes, Performance, Startup apps, Scheduled tasks, Details, Services.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.
 - Details panel: command line, signature, account, administrator rights, hosted services, network connections.
-- View services and startup items, sorted into groups. They can't be enabled or disabled yet.
+- View services, scheduled tasks, startup items and WMI event consumers. They can't be enabled or disabled yet.
+- Seven groups for every item, with an explanation of what happens if you turn it off. Running remote control software is always pointed out.
+- Finds the real file being run by `rundll32.exe`, `powershell.exe`, `cmd.exe` and similar programs.
+- Checks files of Store apps against the signed block map of their package.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Vietnamese interface with light and dark themes, served by a local server that listens only on `127.0.0.1`.
 - System tray icon.

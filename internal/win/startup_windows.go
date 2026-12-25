@@ -216,6 +216,135 @@ func (p *paths) program(cmd string) string {
 	return strings.ReplaceAll(s, "/", `\`)
 }
 
+// hosts là các chương trình chạy hộ thứ khác. Chữ ký của chúng luôn hợp lệ, nên nếu dừng ở đây thì
+// mã độc chỉ cần chạy qua powershell.exe là trông như một phần của Windows.
+var hosts = map[string]bool{
+	"rundll32.exe": true, "regsvr32.exe": true, "cmd.exe": true, "powershell.exe": true, "powershell_ise.exe": true, "pwsh.exe": true,
+	"wscript.exe": true, "cscript.exe": true, "mshta.exe": true, "msiexec.exe": true, "conhost.exe": true, "forfiles.exe": true,
+	"installutil.exe": true, "regasm.exe": true, "regsvcs.exe": true, "msbuild.exe": true, "pcalua.exe": true, "wmic.exe": true,
+	"python.exe": true, "pythonw.exe": true, "node.exe": true, "java.exe": true, "javaw.exe": true, "autohotkey.exe": true,
+}
+
+// target tìm file thật sự được chạy trong một dòng lệnh. via là trình chạy hộ, nếu có. inline nghĩa là
+// không chỉ ra được đúng một file: lệnh viết thẳng, tải từ mạng, hoặc nhờ một file hợp lệ chạy thứ khác.
+func (p *paths) target(cmd string) (path, via string, inline bool) {
+	path = p.program(cmd)
+	if path != "" && filepath.Ext(path) == "" {
+		path += ".exe" // Windows tự thêm đuôi này khi chạy
+	}
+	name := strings.ToLower(filepath.Base(path))
+	if !hosts[name] {
+		return path, "", false
+	}
+	args := splitArgs(p.expand(cmd))
+	if len(args) > 0 {
+		args = args[1:]
+	}
+	file := ""
+	switch name {
+	case "rundll32.exe":
+		// Dạng "thư viện.dll,Hàm tham số".
+		if len(args) > 0 && strings.EqualFold(args[0], "/d") {
+			args = args[1:]
+		}
+		if len(args) > 0 {
+			file, _, _ = strings.Cut(args[0], ",")
+		}
+	case "cmd.exe":
+		// Chỉ nhận dạng "/c file.cmd" không kèm gì thêm: nối thêm lệnh vào sau thì file không nói lên hết.
+		for len(args) > 1 && (strings.EqualFold(args[0], "/d") || strings.EqualFold(args[0], "/q") || strings.EqualFold(args[0], "/c")) {
+			args = args[1:]
+		}
+		if len(args) == 1 && !strings.ContainsAny(args[0], "&|<>^") {
+			if ext := strings.ToLower(filepath.Ext(args[0])); ext == ".cmd" || ext == ".bat" {
+				file = args[0]
+			}
+		}
+	case "regsvr32.exe":
+		for _, a := range args {
+			if !strings.HasPrefix(a, "/") && !strings.HasPrefix(a, "-") {
+				file = a
+			} else if strings.HasPrefix(strings.ToLower(a[1:]), "i:") {
+				return path, name, true // tham số /i: có thể trỏ tới một kịch bản trên mạng
+			}
+		}
+	case "powershell.exe", "pwsh.exe":
+		for i := 0; i < len(args); i++ {
+			switch a := strings.ToLower(args[i]); {
+			case a == "-file" || a == "-f":
+				if i+1 < len(args) {
+					file = args[i+1]
+				}
+				i = len(args)
+			case a == "-executionpolicy" || a == "-ep" || a == "-ex" || a == "-windowstyle" || a == "-w" || a == "-version":
+				i++
+			case a == "-noprofile" || a == "-nop" || a == "-noninteractive" || a == "-nologo" || a == "-noni" || a == "-sta" || a == "-mta":
+			default:
+				i = len(args)
+			}
+		}
+	case "wscript.exe", "cscript.exe", "python.exe", "pythonw.exe", "node.exe":
+		for _, a := range args {
+			if !strings.HasPrefix(a, "/") && !strings.HasPrefix(a, "-") {
+				file = a
+				break
+			}
+			if a == "-c" || a == "-e" || a == "-m" {
+				break
+			}
+		}
+	}
+	if file == "" || strings.Contains(file, "://") {
+		return path, name, true
+	}
+	full := p.program(`"` + file + `"`)
+	switch strings.ToLower(filepath.Ext(full)) {
+	case "":
+		if name == "rundll32.exe" || name == "regsvr32.exe" {
+			full += ".dll"
+		}
+	case ".exe", ".com":
+		return path, name, true
+	}
+	// Các thư viện của Windows chuyên chạy hộ thứ khác, và kịch bản của Windows nhận lệnh qua tham số.
+	if relays[strings.ToLower(filepath.Base(full))] {
+		return path, name, true
+	}
+	return full, name, false
+}
+
+var relays = map[string]bool{
+	"shell32.dll": true, "url.dll": true, "advpack.dll": true, "ieadvpack.dll": true, "ieframe.dll": true, "mshtml.dll": true,
+	"pcwutl.dll": true, "setupapi.dll": true, "syssetup.dll": true, "zipfldr.dll": true, "scrobj.dll": true, "shdocvw.dll": true,
+	"desk.cpl": true, "dfshim.dll": true, "comsvcs.dll": true, "syncappvpublishingserver.vbs": true, "pubprn.vbs": true, "winrm.vbs": true,
+}
+
+// splitArgs tách dòng lệnh theo dấu cách, giữ nguyên phần trong dấu ngoặc kép.
+func splitArgs(s string) []string {
+	var out []string
+	var b strings.Builder
+	quoted, any := false, false
+	for _, r := range s {
+		switch {
+		case r == '"':
+			quoted, any = !quoted, true
+		case (r == ' ' || r == '\t') && !quoted:
+			if any {
+				out = append(out, b.String())
+			}
+			b.Reset()
+			any = false
+		default:
+			b.WriteRune(r)
+			any = true
+		}
+	}
+	if any {
+		out = append(out, b.String())
+	}
+	return out
+}
+
 // ---- Dịch vụ ----
 
 var (
@@ -320,8 +449,7 @@ func (m *Machine) Services() ([]model.Service, error) {
 	for _, e := range list {
 		s := model.Service{Name: e.name, Display: e.display, PID: e.pid, State: serviceStates[e.state]}
 		describeService(h, p, &s)
-		nt := p.drv.nt(s.Path)
-		s.File, s.System = m.file(nt), inSystem(windowsNT, nt)
+		s.File, s.System, s.Guard = m.origin(p, s.Path)
 		out = append(out, s)
 	}
 	return out, nil
@@ -331,6 +459,13 @@ func describeService(manager uintptr, p *paths, s *model.Service) {
 	const queryConfig, description, triggers, delayed = 1, 1, 8, 3
 	h, _, _ := procOpenService.Call(manager, uintptr(unsafe.Pointer(wide(s.Name))), queryConfig)
 	if h == 0 {
+		// Vài dịch vụ của Windows không cho người dùng thường hỏi cấu hình, nhưng registry thì đọc được.
+		if k, ok := openKey(syscall.HKEY_LOCAL_MACHINE, servicesKey+s.Name); ok {
+			s.Command, s.User = k.text("ImagePath"), k.text("ObjectName")
+			s.Start = serviceStarts[k.number("Start")]
+			k.close()
+			s.Path = p.serviceFile(s.Name)
+		}
 		return
 	}
 	defer procCloseService.Call(h)
@@ -357,29 +492,39 @@ func describeService(manager uintptr, p *paths, s *model.Service) {
 	case s.Start == "manual" && more(triggers) && le.Uint32(buf) != 0:
 		s.Start = "trigger"
 	}
-	// svchost.exe luôn là của Microsoft. Mã thật của dịch vụ nằm trong DLL này.
 	if strings.EqualFold(filepath.Base(s.Path), "svchost.exe") {
-		name := s.Name
+		s.Path = p.serviceFile(s.Name)
+	}
+}
+
+const servicesKey = `SYSTEM\CurrentControlSet\Services\`
+
+// serviceFile tìm file của dịch vụ trong registry. svchost.exe luôn là của Microsoft, còn mã thật của
+// dịch vụ nằm trong DLL ghi ở ServiceDll.
+func (p *paths) serviceFile(name string) string {
+	image := ""
+	// Dịch vụ theo người dùng có tên dạng "CDPUserSvc_3a5f2"; cấu hình nằm ở mục gốc.
+	all := []string{name}
+	if i := strings.LastIndexByte(name, '_'); i > 0 {
+		all = append(all, name[:i])
+	}
+	for _, n := range all {
 		for _, sub := range []string{`\Parameters`, ``} {
-			if k, ok := openKey(syscall.HKEY_LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\`+name+sub); ok {
-				dllPath := k.text("ServiceDll")
-				k.close()
-				if dllPath != "" {
-					s.Path = p.program(dllPath)
-					return
-				}
+			k, ok := openKey(syscall.HKEY_LOCAL_MACHINE, servicesKey+n+sub)
+			if !ok {
+				continue
 			}
-		}
-		// Dịch vụ theo người dùng có tên dạng "CDPUserSvc_3a5f2"; cấu hình nằm ở mục gốc.
-		if i := strings.LastIndexByte(name, '_'); i > 0 {
-			if k, ok := openKey(syscall.HKEY_LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Services\`+name[:i]+`\Parameters`); ok {
-				if dllPath := k.text("ServiceDll"); dllPath != "" {
-					s.Path = p.program(dllPath)
-				}
-				k.close()
+			file := k.text("ServiceDll")
+			if image == "" && sub == "" {
+				image = k.text("ImagePath")
+			}
+			k.close()
+			if file != "" {
+				return p.program(file)
 			}
 		}
 	}
+	return p.program(image)
 }
 
 // ---- Mục khởi động ----
@@ -399,8 +544,7 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 	p := newPaths()
 	out := []model.Startup{}
 	add := func(s model.Startup) {
-		nt := p.drv.nt(s.Path)
-		s.File, s.System = m.file(nt), inSystem(windowsNT, nt)
+		s.File, s.System, s.Guard = m.origin(p, s.Path)
 		out = append(out, s)
 	}
 	state := func(root syscall.Handle, list, name string) bool {
@@ -430,7 +574,9 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 			if cmd == "" {
 				continue
 			}
-			add(model.Startup{Name: name, Command: cmd, Path: p.program(cmd), From: r.from, Enabled: state(r.root, r.list, name)})
+			s := model.Startup{Name: name, Command: cmd, From: r.from, Enabled: state(r.root, r.list, name)}
+			s.Path, s.Via, s.Inline = p.target(cmd)
+			add(s)
 		}
 		k.close()
 	}
@@ -492,6 +638,9 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 			pk.close()
 		}
 		k.close()
+	}
+	for _, s := range consumers(p) {
+		add(s)
 	}
 	return out, nil
 }

@@ -80,8 +80,10 @@ func ntWindowsDir() string {
 // Thư mục con của Windows mà người dùng thường không ghi được. Không lấy cả C:\Windows,
 // vì bên trong có những chỗ ai cũng ghi được như Temp và Tasks.
 var (
-	exactDirs = []string{``, `\System32`, `\SysWOW64`, `\System32\wbem`, `\System32\oobe`, `\System32\OpenSSH`, `\SysWOW64\wbem`}
-	treeDirs  = []string{`\SystemApps\`, `\ImmersiveControlPanel\`, `\WinSxS\`, `\System32\DriverStore\FileRepository\`}
+	exactDirs = []string{``, `\System32`, `\SysWOW64`, `\System32\wbem`, `\System32\oobe`, `\System32\OpenSSH`, `\SysWOW64\wbem`,
+		`\servicing`, `\System32\spool\drivers\x64\3`, `\Microsoft.NET\Framework64\v3.0\WPF`, `\Microsoft.NET\Framework\v3.0\WPF`,
+		`\Microsoft.NET\Framework64\v4.0.30319`, `\Microsoft.NET\Framework\v4.0.30319`}
+	treeDirs = []string{`\SystemApps\`, `\ImmersiveControlPanel\`, `\WinSxS\`, `\System32\DriverStore\FileRepository\`}
 )
 
 // winDir là thư mục Windows. Windows trả về "system32" hay "System32" tùy máy, nên cắt theo dấu \.
