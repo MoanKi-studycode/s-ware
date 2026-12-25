@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Interface laid out like Task Manager with eight tabs: Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Changes.
+- Interface laid out like Task Manager with nine tabs: Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.
 - Details panel: command line, signature, account, administrator rights, hosted services, network connections.
@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Recognizes unsigned DLLs placed next to a signed app, processes whose code was replaced, and drivers on Microsoft's block list.
 - Network speed of each process, open UDP ports, and a warning about software that resells your connection.
 - GPU column for each process.
+- Hardware tab: health of drives, battery, RAM and graphics cards, with the hardware errors Windows logged in the last 30 days.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Vietnamese interface with light and dark themes, served by a local server that listens only on `127.0.0.1`.
 - System tray icon.

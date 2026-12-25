@@ -280,6 +280,61 @@ type Audit struct {
 	Blind    []string
 }
 
+// Part là một phần cứng, hoặc một loại lỗi phần cứng mà Windows đã ghi lại. Trường bằng 0 hoặc nil là không
+// biết, không phải là tốt.
+type Part struct {
+	Kind   string   `json:"kind"` // disk, battery, ram, gpu, faults
+	ID     string   `json:"id"`
+	Name   string   `json:"name,omitempty"`
+	State  string   `json:"state"`         // good, warn, bad, unknown; do engine xét
+	Why    []string `json:"why,omitempty"` // lý do, theo khóa trong web/app.js
+	Model  string   `json:"model,omitempty"`
+	Maker  string   `json:"maker,omitempty"`
+	Size   uint64   `json:"size,omitempty"`
+	Temp   float64  `json:"temp,omitempty"`  // độ C
+	Media  string   `json:"media,omitempty"` // ssd, hdd; với RAM là DDR4, DDR5...
+	Driver string   `json:"driver,omitempty"`
+
+	// Ổ đĩa
+	Bus      string `json:"bus,omitempty"`
+	Reported string `json:"-"`              // Windows tự đánh giá: good, warn, bad
+	Critical uint8  `json:"-"`              // cờ cảnh báo do ổ NVMe tự bật
+	Wear     *int   `json:"wear,omitempty"` // phần trăm tuổi thọ đã dùng, có thể vượt 100
+	Spare    *int   `json:"spare,omitempty"`
+	SpareMin int    `json:"-"`
+	Read     uint64 `json:"read,omitempty"`
+	Written  uint64 `json:"written,omitempty"`
+	Hours    uint64 `json:"hours,omitempty"`
+	Unsafe   uint64 `json:"unsafe,omitempty"` // số lần mất điện đột ngột
+	Errors   uint64 `json:"errors,omitempty"`
+
+	// Pin
+	Design uint32 `json:"design,omitempty"` // mWh
+	Full   uint32 `json:"full,omitempty"`
+	Cycles uint32 `json:"cycles,omitempty"`
+	Charge *int   `json:"charge,omitempty"`
+	Power  string `json:"power,omitempty"` // charging, plugged, using
+
+	// RAM
+	Slot  string `json:"slot,omitempty"`
+	Speed uint32 `json:"speed,omitempty"` // triệu lần truyền mỗi giây
+	Rated uint32 `json:"rated,omitempty"`
+
+	// Card đồ họa
+	DriverDate string `json:"date,omitempty"`
+	Fan        uint32 `json:"fan,omitempty"`
+
+	// Lỗi đã ghi trong 30 ngày
+	Count int   `json:"count,omitempty"`
+	Last  int64 `json:"last,omitempty"`
+}
+
+// Health là tình trạng phần cứng của máy. Blind là những thứ không đọc được.
+type Health struct {
+	Parts []Part
+	Blind []string
+}
+
 // Change là một bước chuyển trạng thái. Hoàn tác là đổi chỗ From và To.
 type Change struct {
 	Kind string `json:"kind"` // startup, task, run (dịch vụ chạy hay dừng), mode (kiểu khởi động dịch vụ)
@@ -300,6 +355,7 @@ type Source interface {
 	Startup() ([]Startup, error)
 	Tasks() ([]Task, error)
 	Audit() (*Audit, error)
+	Health() (*Health, error)
 	Icon(path string) ([]byte, error) // ảnh PNG
 	Reveal(path string) error         // mở thư mục chứa file
 	Stop(ID) error

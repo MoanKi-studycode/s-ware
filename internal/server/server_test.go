@@ -68,6 +68,9 @@ func (f *fakeSource) Apply(list []model.Change) (int, error) {
 func (f *fakeSource) Audit() (*model.Audit, error) {
 	return &model.Audit{Findings: append([]model.Finding{}, f.findings...), Blind: []string{"exclusions"}}, nil
 }
+func (f *fakeSource) Health() (*model.Health, error) {
+	return &model.Health{Parts: []model.Part{{Kind: "disk", ID: "disk0", Model: "SSD \u202egiả", Reported: "warn"}}, Blind: []string{"events"}}, nil
+}
 func (f *fakeSource) Tasks() ([]model.Task, error) { return f.tasks, nil }
 func (f *fakeSource) Icon(path string) ([]byte, error) {
 	f.did = append(f.did, "icon "+path)

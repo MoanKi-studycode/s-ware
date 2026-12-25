@@ -109,6 +109,7 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/startup", s.auth(s.startup))
 	mux.HandleFunc("GET /api/tasks", s.auth(s.tasks))
 	mux.HandleFunc("GET /api/safety", s.auth(s.safety))
+	mux.HandleFunc("GET /api/hardware", s.auth(s.hardware))
 	mux.HandleFunc("POST /api/trust", s.auth(s.setTrust))
 	mux.HandleFunc("GET /api/icon", s.auth(s.icon))
 	mux.HandleFunc("POST /api/reveal", s.auth(s.reveal))

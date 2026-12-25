@@ -154,6 +154,7 @@ type Machine struct {
 	disks disks
 	gpu   gpu
 	sids  chan string
+	slow  slowParts
 
 	mu       sync.Mutex // giữ các trường bên dưới
 	known    map[model.ID]*info

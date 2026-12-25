@@ -129,6 +129,20 @@ Microsoft's block list is already on the machine in `System32\CodeIntegrity\driv
 
 Windows already counts the bytes each process moves over the network, to estimate battery use. It is the only way that needs no administrator rights, but it is one total and does not split sent from received. Measured on a real machine for 20 seconds, the processes added up to the network card's total within 1%. Processes of other accounts stay blank, because Windows does not allow reading them.
 
+### Hardware
+
+Read only, using what a standard account may see. Missing data is shown as unknown, never as good.
+
+| Part | Source | Warns when |
+|---|---|---|
+| NVMe drives | Health log kept by the drive | The drive reports failure, runs out of spare area, has data errors, has used 90% of its life, or reaches 75 °C |
+| SATA and USB drives | Windows' own assessment. Detailed data needs administrator rights | Windows reports a problem; hard disks from 60 °C |
+| Battery | Battery driver | Capacity is below 70% of when it was new; below 40% counts as failing |
+| RAM | Table written by the motherboard maker and the Windows error log | Windows logged a memory error in the last 30 days |
+| Graphics card | Display driver | From 95 °C, or 3 or more hangs in 30 days |
+
+Most RAM does not report its own errors, so "good" only means that Windows has not logged any.
+
 ### Testing
 
 Every rule needs tests for both the "How it is recognized" and the "Likely false alarms" columns.

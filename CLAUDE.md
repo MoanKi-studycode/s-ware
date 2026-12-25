@@ -61,6 +61,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/engine/rules.go` | Bảy nhóm phân loại |
 | `internal/engine/signs.go` | Bảng điểm (`Rules`) và luật tĩnh: tên, đường dẫn, dòng lệnh, chữ ký, chỗ bám |
 | `internal/engine/behavior.go` | Luật hành vi theo thời gian: bận kéo dài, né Task Manager |
+| `internal/engine/health.go` | Ngưỡng cảnh báo và đánh giá phần cứng (`HealthOf`) |
 | `internal/engine/engine.go` | Tính số liệu và gộp điểm (`Feed`) |
 | `internal/win/sys_windows.go` | `dll()`, thư mục hệ thống, đổi đường dẫn thiết bị thành tên ổ |
 | `internal/win/proc_windows.go` | Danh sách tiến trình, kết nối, dừng và tạm dừng |
@@ -135,7 +136,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 tới v0.4.0**, v0.5.0 đang làm. Đã có: tám tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", tab phần cứng, `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 tới v0.4.0**, v0.5.0 đang làm. Đã có: chín tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

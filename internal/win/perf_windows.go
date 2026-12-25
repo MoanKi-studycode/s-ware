@@ -167,7 +167,7 @@ func findDisks() []openDisk {
 		if !ok {
 			continue
 		}
-		d := model.Disk{Name: "Ổ " + strconv.Itoa(int(n))}
+		d := model.Disk{Name: strconv.Itoa(int(n))} // giao diện tự thêm chữ "Ổ"
 		if l := letters[n]; len(l) > 0 {
 			d.Name += " (" + strings.Join(l, " ") + ")"
 		}

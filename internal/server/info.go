@@ -111,6 +111,23 @@ func (s *Server) tasks(w http.ResponseWriter, _ *http.Request) {
 	reply(w, list)
 }
 
+func (s *Server) hardware(w http.ResponseWriter, _ *http.Request) {
+	health, err := s.opt.Source.Health()
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	engine.HealthOf(health)
+	for i := range health.Parts {
+		p := &health.Parts[i]
+		tidy(&p.Name, &p.Model, &p.Maker, &p.Slot, &p.Driver, &p.DriverDate) // tên do nhà sản xuất tự ghi
+	}
+	reply(w, struct {
+		Items []model.Part `json:"items"`
+		Blind []string     `json:"blind"`
+	}{append([]model.Part{}, health.Parts...), append([]string{}, health.Blind...)})
+}
+
 func (s *Server) remember(list string, paths map[string]string) {
 	delete(paths, "")
 	s.mu.Lock()
