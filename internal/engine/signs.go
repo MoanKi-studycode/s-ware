@@ -28,10 +28,12 @@ var Rules = []Rule{
 	{"unsigned", 10, false},
 	{"temp", 15, false},
 	{"replaced", 20, false},
+	{"relay", 20, false},
 	{"busy", 25, false},
 	{"dodge", 30, false},
 	{"com", 30, false},
 	{"sideload", 30, false},
+	{"proxy", 40, false},
 	{"fetch", 45, false},
 	{"weakened", 50, false},
 	{"hijack", 50, false},
@@ -104,6 +106,10 @@ var systemNames = names("svchost.exe csrss.exe smss.exe wininit.exe winlogon.exe
 	"taskhostw.exe runtimebroker.exe spoolsv.exe ctfmon.exe fontdrvhost.exe dllhost.exe rundll32.exe regsvr32.exe explorer.exe services.exe " +
 	"searchindexer.exe audiodg.exe wudfhost.exe werfault.exe taskmgr.exe userinit.exe wmiprvse.exe msmpeng.exe securityhealthservice.exe")
 
+// sharers là phần mềm trả tiền để dùng đường mạng của bạn. Chúng có chữ ký hợp lệ, nhưng kẻ xấu hay lén cài
+// vào máy người khác để lấy tiền. Người dùng tự cài thì bấm tin cậy.
+var sharers = []string{"honeygain", "pawns-cli", "iproyal", "earnapp", "packetstream", "peer2profit", "traffmonetizer", "repocket", "proxyrack", "infatica", "digitalpulse"}
+
 // Đuôi tài liệu nằm ngay trước đuôi chạy được, như "hoadon.pdf.exe".
 var doubled = regexp.MustCompile(`(?i)\.(pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|txt|mp[34]|zip|rar)\s*\.(exe|scr|com|pif|bat|cmd|js|vbs)$`)
 
@@ -115,6 +121,12 @@ func fileSigns(path string, f *model.FileInfo) []model.Sign {
 	name, low := path[strings.LastIndexByte(path, '\\')+1:], strings.ToLower(path)
 	if strings.ContainsAny(name, turned) || doubled.MatchString(name) {
 		out = append(out, sign("trick", name))
+	}
+	for _, s := range sharers {
+		if strings.HasPrefix(strings.ToLower(name), s) {
+			out = append(out, sign("proxy", name))
+			break
+		}
 	}
 	if f == nil {
 		return out

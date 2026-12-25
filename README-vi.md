@@ -74,10 +74,12 @@ Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh 
 | Không có chữ ký, hoặc chữ ký không được Windows tin | 10 | |
 | Chạy từ thư mục tạm hoặc thư mục tải về | 15 | |
 | Được chạy thay cho chương trình khác, nhưng có chữ ký hoặc không kiểm tra được | 20 | |
+| Chương trình không ký truyền dữ liệu đều đặn hơn 10 phút mà không có cửa sổ | 20 | |
 | Chương trình không ký dùng nhiều CPU hoặc GPU hơn 5 phút mà không có cửa sổ | 25 | |
 | CPU hoặc GPU tụt ngay khi mở Task Manager, hai lần liên tiếp | 30 | |
 | Đăng ký COM của người dùng trỏ tới file không ký | 30 | |
 | Ứng dụng có chữ ký nạp DLL không ký nằm cạnh nó, trong thư mục người dùng | 30 | |
+| Phần mềm bán đường mạng của bạn (proxyware), nhận ra theo tên file | 40 | |
 | Mục tự chạy tải mã từ mạng hoặc che nội dung lệnh | 45 | |
 | Tắt Defender, loại trừ vùng quá rộng, hoặc chặn trang bảo mật trong file hosts | 50 | |
 | Chương trình lạ gắn vào IFEO, Winlogon, AppInit_DLLs hoặc đè lên COM của Windows | 50 | |

@@ -21,6 +21,7 @@ var (
 	procIfTable  = iphlpapi.NewProc("GetIfTable2")
 	procFreeMib  = iphlpapi.NewProc("FreeMibTable")
 	procTCPTable = iphlpapi.NewProc("GetExtendedTcpTable")
+	procUDPTable = iphlpapi.NewProc("GetExtendedUdpTable")
 )
 
 // perfInfo là PERFORMANCE_INFORMATION; các trường bộ nhớ tính bằng trang.

@@ -105,7 +105,7 @@ Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của 
 | DLL giả cạnh ứng dụng thật | Chương trình có ký nạp DLL không ký ở thư mục người dùng | Ứng dụng nhỏ không ký DLL của mình |
 | Driver có lỗ hổng | Đối chiếu mã băm, tên gốc, phiên bản và chứng chỉ với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
 | Thay ruột tiến trình | Phần đầu của chương trình trong bộ nhớ khác với file trên đĩa | Ứng dụng vừa tự cập nhật, phần mềm chống sao chép xóa phần đầu |
-| Bán băng thông (proxyware) | Lưu lượng ra đều đặn từ ứng dụng không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
+| Bán băng thông (proxyware) | Tên file của phần mềm đã biết, hoặc lưu lượng đều đặn từ chương trình không ký và không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
 
 Vài chi tiết rút ra khi thử trên máy thật:
 
@@ -124,6 +124,10 @@ Danh sách chặn của Microsoft có sẵn trong `System32\CodeIntegrity\driver
 - Chỉ đọc địa chỉ và phần đầu (4 KB) của chương trình chính, không đọc dữ liệu của ứng dụng.
 - Danh sách DLL lấy từ bản đồ bộ nhớ của nhân, không lấy từ danh sách nằm trong tiến trình, vì mã độc sửa được danh sách đó.
 - File đổi sau khi chương trình đã chạy thì không kết luận gì, vì đó thường là bản cập nhật.
+
+### Lưu lượng của từng ứng dụng
+
+Windows đếm sẵn số byte mỗi tiến trình truyền qua mạng để tính pin. Đây là cách duy nhất không cần quyền quản trị, nhưng chỉ có một tổng, không tách gửi với nhận. Đo trên máy thật trong 20 giây, tổng của các tiến trình khớp với card mạng, lệch dưới 1%. Tiến trình của tài khoản khác thì để trống, vì Windows không cho xem.
 
 ### Kiểm thử
 

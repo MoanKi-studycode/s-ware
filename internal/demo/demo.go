@@ -24,6 +24,7 @@ type app struct {
 	wave  float64 // độ dao động quanh load
 	after time.Duration
 	gpu   float64 // phần trăm card đồ họa trên mỗi phần trăm CPU
+	net   float64 // byte mỗi giây
 }
 
 // Machine là một máy giả. An toàn khi gọi từ nhiều luồng.
@@ -96,11 +97,11 @@ func (m *Machine) windows() {
 
 func (m *Machine) user() {
 	chrome := `C:\Program Files\Google\Chrome\Application\chrome.exe`
-	m.add(5200, 3100, "chrome.exe", chrome, 1.8, 1.2, 212*mb, 42)
+	m.add(5200, 3100, "chrome.exe", chrome, 1.8, 1.2, 212*mb, 42).net = 900e3
 	for i, mem := range []uint64{388, 241, 176, 133, 92, 71} {
 		m.add(uint32(5240+i*20), 5200, "chrome.exe", chrome, 0.6, 0.6, mem*mb, 16)
 	}
-	m.add(5600, 3100, "Zalo.exe", home+`AppData\Local\Programs\Zalo\Zalo.exe`, 0.5, 0.4, 184*mb, 38)
+	m.add(5600, 3100, "Zalo.exe", home+`AppData\Local\Programs\Zalo\Zalo.exe`, 0.5, 0.4, 184*mb, 38).net = 12e3
 	m.add(5640, 5600, "Zalo.exe", home+`AppData\Local\Programs\Zalo\Zalo.exe`, 0.2, 0.2, 96*mb, 20)
 	m.add(5900, 3100, "Code.exe", home+`AppData\Local\Programs\Microsoft VS Code\Code.exe`, 1.4, 1, 326*mb, 34)
 	m.add(6100, 3100, "UniKeyNT.exe", `C:\Program Files\UniKey\UniKeyNT.exe`, 0, 0, 3*mb, 2)
@@ -116,6 +117,7 @@ func (m *Machine) strange() {
 	dll := home + `AppData\Local\Programs\Zalo\version.dll`
 	zalo.Side = []model.Module{{Path: dll, File: &model.FileInfo{Size: 90 << 10, Sig: model.Signature{State: model.SigNone}}}}
 	m.add(7400, 3100, "OneDrive.exe", home+`AppData\Local\Microsoft\OneDrive\OneDrive.exe`, 0.3, 0.2, 52*mb, 9).Swapped = true
+	m.add(7500, 3100, "EarnApp.exe", `C:\Program Files (x86)\EarnApp\EarnApp.exe`, 0.6, 0.4, 88*mb, 21).net = 300e3
 	late := m.add(8800, 7100, "updater.exe", home+`AppData\Roaming\WinUpdate\updater.exe`, 6, 2, 64*mb, 6)
 	late.after = 12 * time.Second
 	late.ID.Start = filetime(m.born.Add(late.after))
@@ -126,6 +128,7 @@ func (m *Machine) Sample() (*model.Sample, error) {
 	defer m.mu.Unlock()
 	now := m.now()
 	whole := now.Sub(m.last) * Cores
+	seconds := now.Sub(m.last).Seconds()
 	m.last = now
 	m.total += whole
 
@@ -147,6 +150,7 @@ func (m *Machine) Sample() (*model.Sample, error) {
 			a.CPUTime += spent
 			busy += spent
 			a.GPU = pct * a.gpu
+			a.Net += uint64(a.net * seconds * 2 * m.rng.Float64())
 		}
 		used += a.Mem
 		m.out.Procs = append(m.out.Procs, a.Proc)

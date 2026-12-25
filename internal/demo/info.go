@@ -52,6 +52,8 @@ func fileOf(path string, system bool) *model.FileInfo {
 		return signed("Google Chrome", "Google LLC", false)
 	case strings.Contains(low, "zalo"):
 		return signed("Zalo", "VNG Corporation", false)
+	case strings.Contains(low, "earnapp"):
+		return signed("EarnApp", "Công ty mô phỏng", false)
 	case strings.Contains(low, "onedrive"):
 		return signed("Microsoft OneDrive", "Microsoft Corporation", true)
 	case strings.Contains(low, "vs code"):
@@ -67,13 +69,20 @@ func (m *Machine) Detail(id model.ID) (*model.Detail, error) {
 	defer m.mu.Unlock()
 	for _, a := range m.apps {
 		if a.ID == id {
-			return &model.Detail{CommandLine: `"` + a.Path + `"`, Priority: "normal", File: a.File, Conns: []model.Conn{}}, nil
+			return &model.Detail{CommandLine: `"` + a.Path + `"`, Priority: "normal", File: a.File, Conns: a.conns()}, nil
 		}
 	}
 	return nil, model.ErrGone
 }
 
 // state trả về trạng thái sau những lần người dùng bấm, hoặc was nếu chưa đổi. Gọi khi đang giữ m.mu.
+func (a *app) conns() []model.Conn {
+	if a.net == 0 {
+		return []model.Conn{}
+	}
+	return []model.Conn{{Local: "192.168.1.8:50123", Remote: "203.0.113.20:443", State: "established"}, {Local: "0.0.0.0:5353", State: "udp"}}
+}
+
 func (m *Machine) state(kind, id, was string) string {
 	key := kind + " " + id
 	if _, ok := m.states[key]; !ok {

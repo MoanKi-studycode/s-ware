@@ -105,7 +105,7 @@ Many services share `svchost.exe`, which is always a Microsoft file. S-ware must
 | Fake DLL next to a real app | A signed program loads an unsigned DLL from a user folder | A small app that does not sign its own DLLs |
 | Vulnerable driver | Compare hash, original name, version and certificate with Microsoft's block list | Older fan control and overclocking tools |
 | Replaced process code | The start of the program in memory differs from the file on disk | An app that just updated itself, copy protection that erases the header |
-| Bandwidth reselling (proxyware) | Steady outgoing traffic from an app with no window | Sync and file sharing apps |
+| Bandwidth reselling (proxyware) | File name of known software, or steady traffic from an unsigned program with no window | Sync and file sharing apps |
 
 A few details learned on a real machine:
 
@@ -124,6 +124,10 @@ Microsoft's block list is already on the machine in `System32\CodeIntegrity\driv
 - Only the address and the first 4 KB of the main program are read, never the application's data.
 - The list of DLLs comes from the kernel's memory map, not from the list inside the process, because malware can edit that list.
 - If the file changed after the program started, no conclusion is drawn, because that is usually an update.
+
+### Traffic per app
+
+Windows already counts the bytes each process moves over the network, to estimate battery use. It is the only way that needs no administrator rights, but it is one total and does not split sent from received. Measured on a real machine for 20 seconds, the processes added up to the network card's total within 1%. Processes of other accounts stay blank, because Windows does not allow reading them.
 
 ### Testing
 

@@ -135,12 +135,15 @@ type info struct {
 	side           []model.Module
 	sideNT         []string
 	swapped        bool
+	net            uint64
+	noNet          bool // tài khoản này không hỏi được, khỏi thử lại mỗi nhịp
 }
 
 // Machine là máy Windows đang chạy. Sample chỉ gọi từ một luồng; các hàm khác gọi từ đâu cũng được.
 type Machine struct {
 	buf   []byte
 	name  []uint16
+	usage [512]byte
 	cores []byte
 	turn  uint64
 	drv   drives
@@ -205,11 +208,12 @@ func (m *Machine) Sample() (*model.Sample, error) {
 				i.side[n].File = m.files.get(i.sideNT[n])
 			}
 		}
+		m.traffic(p.pid, i)
 		w := m.wins[p.pid]
 		m.out.Procs = append(m.out.Procs, model.Proc{
 			ID: id, ParentPID: p.parent, Name: i.name, Path: i.path, System: i.system, Guard: i.guard, Locked: i.locked,
 			CPUTime: ticks(p.user + p.kernel), GPU: m.gpu.of(p.pid), Mem: p.mem, Working: p.working, Commit: p.commit,
-			Read: p.read, Written: p.written, Threads: p.threads, Handles: p.handles, Suspended: p.suspended,
+			Read: p.read, Written: p.written, Net: i.net, Threads: p.threads, Handles: p.handles, Suspended: p.suspended,
 			User: m.userName(i.sid), Arch: i.arch, Elevated: i.elevated, Window: w.title, Hung: w.hung,
 			Services: m.services[p.pid], File: i.file, Side: i.side, Swapped: i.swapped,
 		})
@@ -239,6 +243,28 @@ func (m *Machine) Sample() (*model.Sample, error) {
 	m.out.MemTotal, m.out.MemUsed = ms.totalPhys, ms.totalPhys-ms.availPhys
 	m.totals()
 	return &m.out, nil
+}
+
+// traffic hỏi tổng số byte một tiến trình đã gửi và nhận. Windows giữ sẵn con số này để tính pin, và là cách
+// duy nhất không cần quyền quản trị. Nó không tách riêng chiều gửi với chiều nhận.
+func (m *Machine) traffic(pid uint32, i *info) {
+	const classEnergy, offNetwork, offMobile = 76, 88, 96
+	if i.noNet {
+		return
+	}
+	h, _, _ := procOpenProcess.Call(accessQuery, 0, uintptr(pid))
+	if h == 0 {
+		i.noNet = true
+		return
+	}
+	defer syscall.CloseHandle(syscall.Handle(h))
+	var n uint32
+	st, _, _ := procNtQueryProcess.Call(h, classEnergy, uintptr(unsafe.Pointer(&m.usage[0])), uintptr(len(m.usage)), uintptr(unsafe.Pointer(&n)))
+	if uint32(st) != 0 || n < offMobile+8 {
+		i.noNet = true
+		return
+	}
+	i.net = binary.LittleEndian.Uint64(m.usage[offNetwork:]) + binary.LittleEndian.Uint64(m.usage[offMobile:])
 }
 
 // query lấy cả danh sách bằng một lời gọi, không phải mở từng tiến trình.
