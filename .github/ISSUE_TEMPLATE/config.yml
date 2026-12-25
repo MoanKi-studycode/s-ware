@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Báo lỗ hổng bảo mật / Report a vulnerability
+  - name: Report a vulnerability
     url: https://github.com/MoanKi-studycode/s-ware/security/advisories/new
-    about: Gửi riêng tư, đừng mở issue công khai. / Report privately, please don't open a public issue.
+    about: Report privately, please don't open a public issue.
+  - name: Báo lỗ hổng bảo mật
+    url: https://github.com/MoanKi-studycode/s-ware/security/advisories/new
+    about: Gửi riêng tư, đừng mở issue công khai.

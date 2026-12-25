@@ -1,0 +1,1091 @@
+'use strict';
+
+// Chạy trước khi trang vẽ, để người dùng nền tối không bị chớp trắng.
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* trình duyệt chặn thì thôi */ } },
+};
+document.documentElement.dataset.theme =
+  store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+// Mọi câu chữ nằm ở đây, để thêm tiếng Anh mà không phải sửa chỗ khác.
+const T = {
+  tabs: { procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', details: 'Chi tiết', services: 'Dịch vụ' },
+  fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', toLight: 'Nền sáng',
+  search: 'Tìm tên, nhà phát hành, PID',
+  stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
+  goProc: 'Đi tới tiến trình', goDetails: 'Đi tới Chi tiết', expand: 'Mở rộng', show: 'Xem',
+  sections: { app: 'Ứng dụng', bg: 'Tiến trình nền', windows: 'Tiến trình Windows' },
+  sectionCount: (name, n) => `${name} (${n})`,
+  col: {
+    name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', mem: 'RAM', io: 'Đọc/ghi',
+    user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
+    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File',
+  },
+  tip: {
+    cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
+    mem: 'RAM riêng của chương trình, không tính phần dùng chung với chương trình khác',
+    io: 'Tốc độ đọc và ghi của chương trình, gồm cả đĩa lẫn mạng',
+    hnd: 'Số file, khóa và đối tượng Windows mà chương trình đang giữ',
+    pub: 'Tên trong chữ ký số của file',
+  },
+  filters: {
+    procs: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
+    details: { all: 'Tất cả', active: 'Đang dùng CPU', other: 'Không phải của Windows', unsigned: 'Chưa ký hoặc không rõ', remote: 'Điều khiển từ xa' },
+    services: { all: 'Tất cả', running: 'Đang chạy', other: 'Không phải của Windows', app: 'Ứng dụng', driver: 'Driver', remote: 'Điều khiển từ xa', unknown: 'Chưa xác minh' },
+    startup: { all: 'Tất cả', on: 'Đang bật', off: 'Đang tắt' },
+  },
+  cat: { pending: 'Đang kiểm tra', unknown: 'Chưa xác minh', windows: 'Windows', driver: 'Driver', remote: 'Điều khiển từ xa', app: 'Ứng dụng' },
+  sig: { none: 'Chưa ký', broken: 'Chữ ký hỏng', untrusted: 'Chữ ký không được tin', unknown: 'Không kiểm tra được' },
+  sigLong: {
+    none: 'Không có. Chưa ai bảo đảm nguồn gốc file này',
+    broken: 'Hỏng. File bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi',
+    untrusted: 'Có, nhưng Windows không tin chứng chỉ này',
+    unknown: 'Không kiểm tra được',
+  },
+  sigMicrosoft: 'Hợp lệ, đã đối chiếu với chứng chỉ gốc của Microsoft',
+  sigValid: 'Hợp lệ', sigFake: 'Hợp lệ, nhưng chứng chỉ mang tên Microsoft này không dẫn về gốc của Microsoft',
+  missing: 'File không còn', checking: 'Đang kiểm tra', kernel: 'Nhân Windows',
+  suspended: 'Đang tạm dừng', hung: 'Không phản hồi', running: 'Đang chạy',
+  svcHost: (s) => `Dịch vụ: ${s}`,
+  svc: { running: 'Đang chạy', stopped: 'Đã dừng', paused: 'Tạm dừng', pending: 'Đang chuyển' },
+  startType: { auto: 'Tự động', delayed: 'Tự động (trễ)', trigger: 'Khi cần', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
+  on: 'Bật', off: 'Tắt', yes: 'Có', no: 'Không',
+  from: { user: 'Registry của bạn', machine: 'Registry của máy', machine32: 'Registry của máy (32 bit)', folder: 'Thư mục Startup của bạn', folderAll: 'Thư mục Startup chung', store: 'Gói ứng dụng Windows' },
+  prio: { idle: 'Rất thấp', below: 'Dưới bình thường', normal: 'Bình thường', above: 'Trên bình thường', high: 'Cao', realtime: 'Thời gian thực' },
+  tcp: { listen: 'đang chờ kết nối tới', established: 'đang kết nối', syn: 'đang mở', closing: 'đang đóng', closed: 'đã đóng' },
+  d: {
+    use: 'Đang dùng', file: 'File', proc: 'Tiến trình', net: 'Kết nối mạng', path: 'Đường dẫn', cmd: 'Dòng lệnh', signer: 'Người ký',
+    sig: 'Chữ ký số', version: 'Phiên bản', company: 'Công ty tự khai', size: 'Kích thước', modified: 'Sửa lần cuối', parent: 'Được mở bởi',
+    parentGone: 'Chương trình đã đóng', started: 'Bắt đầu lúc', count: 'Số tiến trình', window: 'Cửa sổ', ws: 'RAM cả dùng chung',
+    commit: 'Bộ nhớ đã xin', read: 'Đọc', write: 'Ghi', prio: 'Mức ưu tiên', services: 'Dịch vụ bên trong', name: 'Tên dịch vụ', close: 'Đóng',
+    noPath: 'Windows không cho biết', noNet: 'Không có kết nối TCP nào.', more: (n) => `và ${n} kết nối khác`,
+  },
+  locked: 'Đây là phần lõi của Windows, dừng nó có thể làm máy tắt đột ngột. S-ware chỉ cho xem.',
+  waiting: 'Hãy trả lời hộp xác nhận của S-ware.',
+  empty: { none: 'Không có mục nào khớp. Thử xóa ô tìm kiếm hoặc chọn Tất cả.', loading: 'Đang đọc từ Windows' },
+  perf: {
+    cpu: 'CPU', mem: 'RAM', cpuUse: 'Phần trăm sử dụng', memUse: 'RAM đang dùng', busy: 'Thời gian hoạt động', speed: 'Tốc độ truyền', netSpeed: 'Lưu lượng',
+    whole: 'Xem cả CPU', each: 'Xem từng luồng', core: (i) => `Luồng ${i}`, ago: (s) => `${s} giây trước`, now: 'Bây giờ', minute: '60 giây',
+    use: 'Sử dụng', procs: 'Tiến trình', threads: 'Luồng', handles: 'Handle', uptime: 'Máy đã bật', base: 'Tốc độ gốc', cores: 'Số nhân', logical: 'Số luồng CPU',
+    used: 'Đang dùng', free: 'Còn trống', commit: 'Đã cam kết', cached: 'Bộ nhớ đệm', paged: 'Vùng phân trang', nonPaged: 'Vùng cố định',
+    read: 'Đọc', write: 'Ghi', recv: 'Nhận', sent: 'Gửi', size: 'Dung lượng', link: 'Tốc độ kết nối', kind: 'Loại kết nối', wire: 'Dây mạng', wifi: 'Wi-Fi',
+  },
+  copied: 'Đã sao chép đường dẫn',
+  did: { stop: (n) => `Đã dừng ${n}`, suspend: (n) => `Đã tạm dừng ${n}`, resume: (n) => `${n} đã chạy tiếp` },
+  errors: {
+    gone: 'Mục này không còn nữa.',
+    locked: 'Đây là phần lõi của Windows nên S-ware không dừng.',
+    denied: 'Windows không cho phép. Chương trình này chạy bằng quyền cao hơn S-ware.',
+    busy: 'Đang có một hộp xác nhận khác. Hãy trả lời hộp đó trước.',
+    cancelled: 'Đã hủy, chưa có gì thay đổi.',
+    failed: 'Không làm được. Hãy thử lại sau vài giây.',
+  },
+  noSession: 'Cửa sổ này đã hết phiên. Hãy mở lại S-ware từ biểu tượng cạnh đồng hồ.',
+  lost: 'Mất kết nối với S-ware, đang thử lại. Số liệu bên dưới có thể đã cũ.',
+  ended: 'S-ware đã thoát. Hãy mở lại ứng dụng để xem tiếp.',
+};
+
+// Tên tiếng Việt của tiến trình Windows. Chỉ dùng khi file nằm trong thư mục được Windows bảo vệ,
+// nếu không thì file giả tên svchost.exe cũng được giới thiệu như hàng thật.
+const VN = {
+  'svchost.exe': 'Nơi chạy các dịch vụ của Windows',
+  'explorer.exe': 'Màn hình nền, thanh tác vụ và cửa sổ thư mục',
+  'dwm.exe': 'Vẽ các cửa sổ lên màn hình',
+  'csrss.exe': 'Phần lõi của phiên Windows',
+  'smss.exe': 'Khởi tạo phiên làm việc',
+  'wininit.exe': 'Khởi động các phần lõi của Windows',
+  'winlogon.exe': 'Đăng nhập và khóa máy',
+  'services.exe': 'Quản lý các dịch vụ',
+  'lsass.exe': 'Kiểm tra mật khẩu và quyền đăng nhập',
+  'lsaiso.exe': 'Giữ mật khẩu trong vùng cách ly',
+  'fontdrvhost.exe': 'Xử lý phông chữ',
+  'spoolsv.exe': 'Quản lý in ấn',
+  'taskmgr.exe': 'Task Manager',
+  'taskhostw.exe': 'Chạy các tác vụ nền của Windows',
+  'runtimebroker.exe': 'Kiểm soát quyền của ứng dụng Store',
+  'applicationframehost.exe': 'Khung cửa sổ của ứng dụng Store',
+  'sihost.exe': 'Thanh tác vụ và thông báo',
+  'ctfmon.exe': 'Bộ gõ và bàn phím',
+  'conhost.exe': 'Cửa sổ dòng lệnh',
+  'cmd.exe': 'Dòng lệnh Command Prompt',
+  'powershell.exe': 'Dòng lệnh PowerShell',
+  'searchhost.exe': 'Ô tìm kiếm của Windows',
+  'searchindexer.exe': 'Lập chỉ mục để tìm file nhanh',
+  'startmenuexperiencehost.exe': 'Menu Start',
+  'shellexperiencehost.exe': 'Giao diện thanh tác vụ và thông báo',
+  'textinputhost.exe': 'Bàn phím ảo và bảng biểu tượng cảm xúc',
+  'lockapp.exe': 'Màn hình khóa',
+  'systemsettings.exe': 'Cài đặt của Windows',
+  'audiodg.exe': 'Xử lý âm thanh',
+  'dllhost.exe': 'Chạy thành phần COM cho chương trình khác',
+  'rundll32.exe': 'Chạy chức năng nằm trong một file DLL',
+  'wmiprvse.exe': 'Cung cấp thông tin máy cho chương trình khác',
+  'smartscreen.exe': 'Kiểm tra file và trang web trước khi mở',
+  'tiworker.exe': 'Cài đặt bản cập nhật Windows',
+  'trustedinstaller.exe': 'Cài đặt và gỡ thành phần Windows',
+  'wudfhost.exe': 'Chạy driver ở mức người dùng',
+  'dashost.exe': 'Kết nối thiết bị không dây và mạng',
+  'shellhost.exe': 'Bảng cài đặt nhanh và thông báo',
+  'backgroundtaskhost.exe': 'Chạy tác vụ nền của ứng dụng Store',
+  'searchprotocolhost.exe': 'Đọc file để lập chỉ mục tìm kiếm',
+  'searchfilterhost.exe': 'Đọc nội dung file để lập chỉ mục tìm kiếm',
+  'securityhealthsystray.exe': 'Biểu tượng Bảo mật Windows',
+  'securityhealthservice.exe': 'Dịch vụ của Bảo mật Windows',
+  'useroobebroker.exe': 'Hỗ trợ thiết lập tài khoản Windows',
+  'wmiapsrv.exe': 'Cung cấp số liệu hiệu năng cho chương trình khác',
+  'vmcompute.exe': 'Quản lý máy ảo và vùng cách ly',
+  'ngciso.exe': 'Giữ khóa Windows Hello trong vùng cách ly',
+};
+
+const $ = (id) => document.getElementById(id);
+
+// h dựng phần tử. Tên và đường dẫn do chương trình lạ tự đặt, nên chữ luôn đi vào bằng
+// nút văn bản, không bao giờ được hiểu là HTML.
+function h(tag, props, ...kids) { return fill(document.createElement(tag), props, kids); }
+function svg(tag, props, ...kids) { return fill(document.createElementNS('http://www.w3.org/2000/svg', tag), props, kids); }
+function fill(el, props, kids) {
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.filter((x) => x !== null && x !== undefined));
+  return el;
+}
+function setText(el, s) { if (el.textContent !== s) el.textContent = s; }
+function setAttr(el, k, v) { if (v === null) el.removeAttribute(k); else if (el.getAttribute(k) !== v) el.setAttribute(k, v); }
+
+const GLYPH = {
+  fold: 'M3 5h12M3 9h12M3 13h12',
+  procs: 'M3 3h5v5H3zM11 3h4v5h-4zM3 11h5v4H3zM11 11h4v4h-4z',
+  perf: 'M2 10h3l2-6 4 11 2-5h3',
+  startup: 'M9 2v7M5 4.5a6 6 0 1 0 8 0',
+  details: 'M3 4h1M7 4h8M3 9h1M7 9h8M3 14h1M7 14h8',
+  services: 'M9 6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM9 2v2M9 14v2M2 9h2M14 9h2M4 4l1.5 1.5M12.5 12.5 14 14M14 4l-1.5 1.5M5.5 12.5 4 14',
+  theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
+  stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', goProc: 'M3 9h11M10 5l4 4-4 4',
+};
+const glyph = (name) => svg('svg', { class: 'glyph', viewBox: '0 0 18 18', 'aria-hidden': 'true' }, svg('path', { d: GLYPH[name] }));
+
+const n0 = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+const n1 = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const when = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'medium' });
+const pct = (v) => `${v >= 10 || v === 0 ? n0.format(v) : n1.format(v)}%`;
+function bytes(v) {
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let x = v / 1024, i = 0;
+  while (x >= 1000 && i < 3) { x /= 1024; i++; }
+  return `${x >= 100 || i === 0 ? n0.format(x) : n1.format(x)} ${units[i]}`;
+}
+const speed = (v) => `${bytes(v)}/s`;
+function bits(v) {
+  const x = v * 8;
+  if (x >= 1e9) return `${n1.format(x / 1e9)} Gbps`;
+  if (x >= 1e6) return `${x >= 1e7 ? n0.format(x / 1e6) : n1.format(x / 1e6)} Mbps`;
+  return `${n0.format(x / 1e3)} Kbps`;
+}
+const two = (v) => String(v).padStart(2, '0');
+const clock = (s) => `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+const days = (s) => (s >= 86400 ? `${Math.floor(s / 86400)} ngày ${clock(s % 86400)}` : clock(s));
+const low = (s) => (s || '').toLowerCase();
+const base = (path) => path.slice(path.lastIndexOf('\\') + 1);
+
+// ---- Trạng thái ----
+
+const rows = new Map();  // mã tiến trình -> dòng số liệu
+let info = { ready: false, cpu: 0, machine: null, now: null };
+let hist = [];           // điểm hiệu năng, cũ trước
+const lists = { services: null, startup: null };
+let tab = 'procs', query = '', asking = false;
+const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all' };
+
+const pidOf = (id) => id.slice(0, id.indexOf('-'));
+const titleOf = (r) => r.title || r.name;
+const aboutOf = (r) => (r.sys && VN[low(r.name)]) || '';
+function publisher(x, path) {
+  if (!path) return [x.lock ? T.kernel : '', 'quiet'];
+  if (!x.sig) return [T.checking, 'quiet'];
+  if (x.sig !== 'valid') return [x.missing ? T.missing : T.sig[x.sig], 'warn'];
+  return [x.signer || '', ''];
+}
+const stateOf = (list) => (list.some((r) => r.hung) ? T.hung : list.every((r) => r.susp) ? T.suspended : '');
+
+// Phần phụ của chương trình khác thì xếp chung với chương trình đó. Chỉ nhận file do Microsoft
+// ký, để chương trình lạ đặt tên conhost.exe không núp được vào nhóm của người khác.
+const HELPERS = new Set(['msedgewebview2.exe', 'conhost.exe', 'openconsole.exe']);
+const LONERS = new Set(['svchost.exe', 'explorer.exe', 'services.exe']);
+function ownerOf(r) {
+  let at = r;
+  for (let i = 0; i < 16; i++) {
+    const p = at.par && rows.get(at.par);
+    if (!p || LONERS.has(low(p.name))) break;
+    if (!(low(p.path) === low(at.path) && p.name === at.name) && !(at.ms && HELPERS.has(low(at.name)) && !p.lock)) break;
+    at = p;
+  }
+  return at;
+}
+
+function programs(list) {
+  const out = new Map();
+  for (const r of list) {
+    const own = ownerOf(r);
+    // Mỗi svchost.exe chạy dịch vụ khác nhau nên để riêng, gộp lại thì không biết cái nào đang tốn máy.
+    const key = low(own.name) === 'svchost.exe' ? own.id : `${own.name}|${own.path || ''}`.toLowerCase();
+    let g = out.get(key);
+    if (!g) out.set(key, g = { key, items: [], cpu: 0, mem: 0, io: 0, first: own });
+    if (own === r && r.at < g.first.at) g.first = own;
+    g.items.push(r);
+    g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0);
+  }
+  for (const g of out.values()) {
+    g.kind = g.items.some((r) => r.win) ? 'app' : g.first.cat === 'windows' ? 'windows' : 'bg';
+    g.name = g.first.svc && low(g.first.name) === 'svchost.exe' ? T.svcHost(g.first.svc) : titleOf(g.first);
+  }
+  return [...out.values()];
+}
+const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), name: titleOf(r), ...extra });
+
+const KEEP = {
+  all: () => true,
+  active: (r) => r.cpu >= 0.5,
+  other: (r) => r.cat !== 'windows',
+  unsigned: (r) => !!r.sig && r.sig !== 'valid',
+  running: (r) => r.state === 'running',
+  on: (r) => r.on, off: (r) => !r.on,
+};
+const keeps = (which) => KEEP[which] || ((r) => r.cat === which);
+function matches(...texts) { return !query || texts.some((t) => low(t).includes(query)); }
+
+// ---- Biểu tượng ----
+
+// Vẽ bằng canvas thay cho thẻ img: img không gửi được mã trang, còn địa chỉ blob: thì phải nới CSP.
+const icons = new Map();
+let fetching = 0;
+const waiting = [];
+function iconOf(path) {
+  if (!icons.has(path)) {
+    icons.set(path, new Promise((done) => { waiting.push([path, done]); pump(); }));
+  }
+  return icons.get(path);
+}
+async function pump() {
+  if (fetching >= 3 || !waiting.length) return;
+  fetching++;
+  const [path, done] = waiting.shift();
+  let img = null;
+  try {
+    const res = await call(`/api/icon?path=${encodeURIComponent(path)}`);
+    if (res.status === 200) img = await createImageBitmap(await res.blob());
+  } catch { /* không có biểu tượng thì vẽ khung trống */ }
+  done(img);
+  fetching--;
+  pump();
+}
+function makeIcon() { return h('canvas', { class: 'ico none', width: 32, height: 32, 'aria-hidden': 'true' }); }
+function setIcon(el, path) {
+  if (el.path === path) return;
+  el.path = path;
+  el.classList.add('none');
+  el.getContext('2d').clearRect(0, 0, 32, 32);
+  if (!path) return;
+  iconOf(path).then((img) => {
+    if (!img || el.path !== path) return;
+    el.getContext('2d').drawImage(img, 0, 0, 32, 32);
+    el.classList.remove('none');
+  });
+}
+
+// ---- Bảng ----
+
+// opt là thứ tự nhường chỗ khi bảng hẹp: số nhỏ ẩn trước, 0 không bao giờ ẩn.
+const cls = (c) => (c.num ? 'num' : null);
+const NAME_WIDTH = 230;
+
+class Grid {
+  constructor(name, cols, sort, down) {
+    this.name = name; this.cols = cols;
+    const saved = (store.get(`sort.${name}`) || '').split(' ');
+    const known = cols.some((c) => c.k === saved[0]);
+    this.sort = known ? saved[0] : sort;
+    this.down = known ? saved[1] === 'down' : !!down;
+    this.open = new Set(); this.shown = new Map(); this.sel = null; this.hover = false;
+    this.head = h('tr'); this.body = h('tbody');
+    this.none = h('p', { class: 'empty', hidden: true });
+    this.el = h('div', null, h('table', null, h('thead', null, this.head), this.body), this.none);
+    for (const c of cols) {
+      c.total = h('b'); c.total.hidden = !c.sum;
+      const th = h('th', { scope: 'col', class: cls(c) },
+        h('button', { type: 'button', title: T.tip[c.k] || null, onclick: () => this.sortBy(c.k) }, c.total, h('span', null, T.col[c.k])));
+      if (c.w) th.style.width = `${c.w}px`;
+      c.th = th;
+      this.head.append(th);
+    }
+    this.body.addEventListener('pointerenter', () => { this.hover = true; });
+    this.body.addEventListener('pointerleave', () => { this.hover = false; });
+    this.body.addEventListener('keydown', (e) => this.key(e));
+    this.mark();
+  }
+  // fit ẩn bớt cột phụ để cột Tên luôn đọc được.
+  fit(width) {
+    if (width === this.width) return;
+    this.width = width;
+    let room = width - NAME_WIDTH;
+    for (const c of this.cols) { c.hide = false; room -= c.w || 0; }
+    const spare = this.cols.filter((c) => c.opt).sort((a, b) => a.opt - b.opt);
+    while (room < 0 && spare.length) { const c = spare.shift(); c.hide = true; room += c.w; }
+    this.cols.forEach((c, i) => {
+      c.th.hidden = c.hide;
+      for (const e of this.shown.values()) if (e.cells) e.cells[i].hidden = c.hide;
+    });
+    this.el.classList.toggle('nostate', !!this.cols.find((c) => c.k === 'state')?.hide);
+  }
+  mark() { for (const c of this.cols) setAttr(c.th, 'aria-sort', c.k === this.sort ? (this.down ? 'descending' : 'ascending') : null); }
+  sortBy(k) {
+    const c = this.cols.find((x) => x.k === k);
+    if (this.sort === k) this.down = !this.down;
+    else { this.sort = k; this.down = !!c.num && k !== 'pid'; }
+    store.set(`sort.${this.name}`, `${k} ${this.down ? 'down' : 'up'}`);
+    this.mark(); this.hover = false; render();
+  }
+  arrange(list) {
+    const c = this.cols.find((x) => x.k === this.sort);
+    const val = new Map(list.map((l) => [l, c.val(l)]));
+    const by = (a, b) => {
+      const x = val.get(a), y = val.get(b);
+      const d = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'vi');
+      return (this.down ? -d : d) || a.name.localeCompare(b.name, 'vi') || (a.key < b.key ? -1 : 1);
+    };
+    list.sort(by);
+    // Đang rê chuột trên bảng thì giữ nguyên thứ tự, để dòng không chạy mất đúng lúc bấm.
+    if (this.hover) {
+      const at = new Map([...this.shown.keys()].map((k, i) => [k, i]));
+      list.sort((a, b) => (at.get(a.key) ?? 1e9) - (at.get(b.key) ?? 1e9));
+    }
+    return list;
+  }
+  make(line) {
+    if (line.section) {
+      const td = h('td');
+      return { tr: h('tr', { class: 'section' }, td), td };
+    }
+    const e = { cells: this.cols.map((c) => h('td', { class: cls(c), hidden: c.hide })) };
+    e.twist = h('button', { class: 'twist', type: 'button', tabindex: -1, 'aria-label': T.expand, onclick: (ev) => { ev.stopPropagation(); this.toggle(line.key); } });
+    e.icon = makeIcon(); e.t = h('span', { class: 't' }); e.n = h('span', { class: 'n' }); e.s = h('span', { class: 's' });
+    e.st = h('span', { class: 'st' }); // thay cho cột Trạng thái khi cột đó bị ẩn
+    e.cells[0].append(h('div', { class: 'what' }, e.twist, e.icon, e.t, e.n, e.st, e.s));
+    e.tr = h('tr', { tabindex: -1,
+      onclick: () => this.select(line.key), ondblclick: () => this.toggle(line.key),
+      oncontextmenu: (ev) => { ev.preventDefault(); this.select(line.key); openMenu(ev, e.tr); } }, ...e.cells);
+    return e;
+  }
+  toggle(key) {
+    const e = this.shown.get(key);
+    if (!e || e.line.items.length < 2 || e.line.child) return;
+    if (!this.open.delete(key)) this.open.add(key);
+    render();
+  }
+  select(key) { this.sel = key; more = null; render(); }
+  get line() { return this.shown.get(this.sel)?.line || null; }
+  key(ev) {
+    const keys = [...this.shown.values()].filter((e) => !e.line.section).map((e) => e.line.key);
+    const at = keys.indexOf(this.sel);
+    const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: keys.length - 1, PageDown: at + 15, PageUp: at - 15 }[ev.key];
+    if (go !== undefined) {
+      ev.preventDefault();
+      this.select(keys[Math.min(keys.length - 1, Math.max(0, go))]);
+      this.shown.get(this.sel)?.tr.focus();
+    } else if ((ev.key === 'ArrowRight' && !this.open.has(this.sel)) || (ev.key === 'ArrowLeft' && this.open.has(this.sel))) {
+      ev.preventDefault(); this.toggle(this.sel);
+    } else if (ev.key === 'Delete') run('stop');
+  }
+  // paint chỉ sửa những ô đã đổi, để bảng vài trăm dòng cập nhật liên tục mà vẫn nhẹ.
+  paint(lines, empty) {
+    const keep = new Set(lines.map((l) => l.key));
+    for (const [k, e] of this.shown) if (!keep.has(k)) { e.tr.remove(); this.shown.delete(k); }
+    if (this.sel && !keep.has(this.sel)) this.sel = null;
+    let at = this.body.firstElementChild;
+    const next = new Map();
+    const first = this.sel || lines.find((l) => !l.section)?.key;
+    for (const line of lines) {
+      const e = this.shown.get(line.key) || this.make(line);
+      e.line = line;
+      if (line.section) setText(e.td, line.name);
+      else this.update(e, line, first);
+      if (e.tr === at) at = at.nextElementSibling;
+      else this.body.insertBefore(e.tr, at);
+      next.set(line.key, e);
+    }
+    this.shown.clear();
+    for (const [k, e] of next) this.shown.set(k, e); // giữ đúng thứ tự đang hiện
+    for (const c of this.cols) if (c.sum) setText(c.total, c.sum());
+    this.none.hidden = lines.length > 0;
+    setText(this.none, empty);
+  }
+  update(e, line, first) {
+    const many = line.items.length > 1 && !line.child;
+    e.twist.classList.toggle('off', !many);
+    if (many) setAttr(e.twist, 'aria-expanded', String(this.open.has(line.key)));
+    setIcon(e.icon, line.icon || '');
+    setText(e.t, line.name);
+    setText(e.n, many ? `(${line.items.length})` : '');
+    setText(e.s, line.sub || '');
+    setText(e.st, line.data ? '' : stateOf(line.items));
+    setAttr(e.cells[0], 'title', line.sub ? `${line.name}\n${line.sub}` : line.name);
+    this.cols.forEach((c, i) => {
+      if (!i) return;
+      const v = c.get(line), text = Array.isArray(v) ? v[0] : v, td = e.cells[i];
+      setText(td, text);
+      if (Array.isArray(v)) { td.classList.toggle('quiet', v[1] === 'quiet'); td.classList.toggle('warn', v[1] === 'warn'); }
+      if (c.heat) setAttr(td, 'data-heat', String(c.heat(line)));
+      else if (!c.num) setAttr(td, 'title', text || null);
+    });
+    e.tr.classList.toggle('child', !!line.child);
+    e.tr.classList.toggle('on', line.key === this.sel);
+    setAttr(e.tr, 'aria-selected', String(line.key === this.sel));
+    e.tr.tabIndex = line.key === first ? 0 : -1;
+  }
+}
+
+const step = (v, ...at) => at.filter((x) => v >= x).length;
+const sum = (k) => { let t = 0; for (const r of rows.values()) t += k(r); return t; };
+const cpuCol = { k: 'cpu', w: 68, num: true, val: (l) => l.cpu, get: (l) => pct(l.cpu), heat: (l) => step(l.cpu, 0.5, 3, 10, 30) };
+const memCol = { k: 'mem', w: 80, num: true, val: (l) => l.mem, get: (l) => bytes(l.mem), heat: (l) => step((100 * l.mem) / (info.machine?.memTotal || 1), 0.4, 1.5, 5, 15) };
+const pidCol = { k: 'pid', w: 66, num: true, opt: 2, val: (l) => (l.items.length > 1 ? 0 : +pidOf(l.first.id)), get: (l) => (l.items.length > 1 ? '' : pidOf(l.first.id)) };
+const stateCol = { k: 'state', w: 108, opt: 1, val: (l) => stateOf(l.items), get: (l) => [stateOf(l.items), l.items.some((r) => r.hung) ? 'warn' : ''] };
+const textCol = (k, w, get, opt = 2) => ({ k, w, opt, get, val: (l) => { const v = get(l); return Array.isArray(v) ? v[0] : v; } });
+
+const grids = {
+  procs: new Grid('procs', [
+    { k: 'name', val: (l) => l.name },
+    { ...stateCol }, textCol('pub', 158, (l) => publisher(l.first, l.first.path), 4), { ...pidCol },
+    { ...cpuCol, sum: () => pct(info.cpu) },
+    { ...memCol, sum: () => pct((100 * (info.machine?.memUsed || 0)) / (info.machine?.memTotal || 1)) },
+    { k: 'io', w: 92, num: true, opt: 3, val: (l) => l.io, get: (l) => (l.io ? speed(l.io) : '0'), heat: (l) => step(l.io, 5e4, 1e6, 1e7, 1e8), sum: () => speed(sum((r) => (r.rd || 0) + (r.wr || 0))) },
+  ], 'name'),
+  details: new Grid('details', [
+    { k: 'name', val: (l) => l.name }, { ...pidCol, opt: 9 }, { ...stateCol, opt: 6 }, textCol('user', 100, (l) => l.first.user || '', 7),
+    { ...cpuCol }, { ...memCol },
+    { k: 'time', w: 114, num: true, opt: 5, val: (l) => l.first.time, get: (l) => clock(l.first.time) },
+    { k: 'thr', w: 64, num: true, opt: 2, val: (l) => l.first.thr, get: (l) => n0.format(l.first.thr) },
+    { k: 'hnd', w: 74, num: true, opt: 1, val: (l) => l.first.hnd, get: (l) => n0.format(l.first.hnd) },
+    textCol('arch', 84, (l) => l.first.arch || '', 3), textCol('admin', 118, (l) => (l.first.elev ? T.yes : l.first.user ? T.no : ''), 4),
+    textCol('about', 200, (l) => aboutOf(l.first) || l.first.title || '', 8),
+  ], 'name'),
+  startup: new Grid('startup', [
+    { k: 'name', val: (l) => l.name }, textCol('state', 90, (l) => (l.data.on ? T.on : [T.off, 'quiet']), 0),
+    textCol('pub', 170, (l) => l.pub, 4), textCol('cat', 130, (l) => T.cat[l.data.cat], 3), textCol('from', 190, (l) => T.from[l.data.from]),
+    textCol('path', 220, (l) => l.data.path || '', 1),
+  ], 'name'),
+  services: new Grid('services', [
+    { k: 'name', val: (l) => l.name }, { k: 'pid', w: 66, num: true, opt: 2, val: (l) => l.data.pid || 0, get: (l) => (l.data.pid ? String(l.data.pid) : '') },
+    textCol('state', 104, (l) => [T.svc[l.data.state] || '', l.data.state === 'running' ? '' : 'quiet'], 0),
+    textCol('start', 116, (l) => T.startType[l.data.start] || ''), textCol('cat', 130, (l) => T.cat[l.data.cat]),
+    textCol('pub', 190, (l) => l.pub, 1), textCol('user', 170, (l) => l.data.user || '', 1),
+  ], 'name'),
+};
+// Cột trạng thái có khi là chữ thường, có khi kèm kiểu; đưa về một dạng để kiểu cũ không còn sót lại.
+for (const g of Object.values(grids)) {
+  for (const c of g.cols) if (c.get && !c.num) { const get = c.get; c.get = (l) => { const v = get(l); return Array.isArray(v) ? v : [v, '']; }; }
+}
+
+const sub = (l) => {
+  const r = l.first;
+  if (low(r.name) === 'svchost.exe' && r.svc) return '';
+  return l.items.find((x) => x.win)?.win || aboutOf(r) || (r.title && low(r.title) !== low(r.name) ? r.name : '');
+};
+const lineOf = {
+  procs() {
+    const list = [...rows.values()].filter(keeps(filter.procs)).filter((r) => matches(r.name, r.title, r.signer, r.path, r.win, r.svc, pidOf(r.id)));
+    const g = grids.procs, all = programs(list), out = [];
+    for (const kind of ['app', 'bg', 'windows']) {
+      const part = g.arrange(all.filter((x) => x.kind === kind));
+      if (!part.length) continue;
+      out.push({ key: `:${kind}`, section: true, name: T.sectionCount(T.sections[kind], part.length) });
+      for (const p of part) {
+        p.icon = p.first.path; p.sub = sub(p);
+        out.push(p);
+        if (p.items.length < 2 || !g.open.has(p.key)) continue;
+        // Mã dòng con phải khác dòng cha: svchost.exe dùng luôn mã tiến trình làm mã nhóm.
+        out.push(...g.arrange(p.items.map((r) => single(r, { key: `${p.key}>${r.id}`, child: true, icon: r.path, sub: r.win || (r.title ? r.name : '') }))));
+      }
+    }
+    return out;
+  },
+  details() {
+    const list = [...rows.values()].filter(keeps(filter.details)).filter((r) => matches(r.name, r.title, r.signer, r.path, r.user, r.svc, pidOf(r.id)));
+    return grids.details.arrange(list.map((r) => single(r, { name: r.name, icon: r.path })));
+  },
+  startup: () => extra('startup', (x) => ({ key: `${x.from}|${x.cmd || ''}|${x.name}`, name: x.file?.title || x.name, sub: x.file?.title && low(x.file.title) !== low(x.name) ? x.name : '' })),
+  services: () => extra('services', (x) => ({ key: x.name, name: x.display || x.name, sub: x.name })),
+};
+function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến trình
+  const s = x.file?.sig;
+  return { sig: s?.state, signer: s?.signer, ms: s?.ms, missing: s?.code === 2 || s?.code === 3 };
+}
+function extra(name, about) {
+  const list = (lists[name] || []).filter(keeps(filter[name])).map((x) => {
+    const f = flat(x);
+    return { ...about(x), data: x, items: [x], icon: x.path, pub: x.from === 'store' ? ['', ''] : publisher(f, x.path) };
+  });
+  return grids[name].arrange(list.filter((l) => matches(l.name, l.sub, l.pub[0], l.data.path, l.data.about, String(l.data.pid || ''))));
+}
+
+// ---- Lệnh ----
+
+const grid = () => grids[tab];
+const picked = () => grid()?.line || null;
+const pathOf = (l) => (l ? (l.data ? l.data.path : l.first.path) || '' : '');
+const isProc = () => tab === 'procs' || tab === 'details';
+const lockedLine = (l) => l.items.some((r) => r.lock);
+
+function commandsFor(l) {
+  const frozen = l && isProc() && l.items.every((r) => r.susp);
+  const canAct = !!l && isProc() && !lockedLine(l) && !asking;
+  const act = isProc() ? [[frozen ? 'resume' : 'suspend', canAct], ['stop', canAct]] : [];
+  if (tab === 'services') act.push(['goProc', !!l?.data.pid]);
+  return [...act, ['reveal', !!pathOf(l)]];
+}
+const ACT = {
+  stop: () => send('stop'), suspend: () => send('suspend'), resume: () => send('resume'),
+  async reveal() {
+    const res = await post('/api/reveal', { path: pathOf(picked()) });
+    if (!res.ok) toast(await why(res));
+  },
+  async copy() { await navigator.clipboard.writeText(pathOf(picked())); toast(T.copied); },
+  goDetails() { const id = picked().first.id; go('details'); jump('details', id); },
+  goProc() {
+    const pid = String(picked().data.pid);
+    const r = [...rows.values()].find((x) => pidOf(x.id) === pid);
+    if (r) { go('details'); jump('details', r.id); }
+  },
+};
+function run(name) {
+  const l = picked();
+  if (l && (name === 'copy' || name === 'goDetails' || commandsFor(l).some(([k, on]) => k === name && on))) ACT[name]();
+}
+function jump(name, key) {
+  query = ''; $('search').value = ''; filter[name] = 'all';
+  render();
+  grids[name].select(key);
+  const e = grids[name].shown.get(key);
+  e?.tr.scrollIntoView({ block: 'center' });
+  e?.tr.focus({ preventScroll: true });
+}
+
+function renderCommands() {
+  const box = $('commands');
+  if (!grid()) { box.replaceChildren(); box.shape = ''; return; }
+  const list = commandsFor(picked());
+  const shape = `${tab} ${list.map((x) => x[0])}`;
+  if (box.shape !== shape) {
+    const had = box.contains(document.activeElement) && document.activeElement.dataset.act;
+    box.shape = shape;
+    const names = T.filters[tab];
+    const select = h('select', { 'aria-label': T.show, onchange: (e) => { filter[tab] = e.target.value; render(); } },
+      ...Object.keys(names).map((k) => h('option', { value: k }, names[k])));
+    box.replaceChildren(
+      ...list.map(([k]) => h('button', { class: 'cmd', type: 'button', 'data-act': k, onclick: () => run(k) }, glyph(k), h('span', null, T[k]))),
+      h('label', { class: 'pick' }, T.show, select));
+    if (had) box.querySelector(`[data-act="${had === 'suspend' ? 'resume' : had === 'resume' ? 'suspend' : had}"]`)?.focus();
+  }
+  list.forEach(([, on], i) => { box.children[i].disabled = !on; });
+  box.querySelector('select').value = filter[tab];
+}
+
+let menuFrom = null;
+function openMenu(ev, tr) {
+  const l = picked();
+  if (!l) return;
+  const list = [...commandsFor(l), ['copy', !!pathOf(l)]];
+  if (tab === 'procs') list.push(['goDetails', true]);
+  const m = $('menu');
+  m.replaceChildren(...list.map(([k, on]) => h('button', { type: 'button', role: 'menuitem', disabled: !on, onclick: () => { closeMenu(); run(k); } }, T[k])));
+  m.hidden = false;
+  menuFrom = tr;
+  // Mở bằng bàn phím thì không có tọa độ chuột, lấy vị trí của dòng.
+  const r = tr.getBoundingClientRect();
+  const x = ev.clientX || r.left + 60, y = ev.clientY || r.bottom;
+  m.style.left = `${Math.min(x, innerWidth - m.offsetWidth - 8)}px`;
+  m.style.top = `${Math.min(y, innerHeight - m.offsetHeight - 8)}px`;
+  m.querySelector('button:not(:disabled)')?.focus();
+}
+function closeMenu() {
+  if ($('menu').hidden) return;
+  const back = $('menu').contains(document.activeElement);
+  $('menu').hidden = true;
+  if (back) menuFrom?.focus({ preventScroll: true });
+}
+
+function call(url, opt = {}) { return fetch(url, { cache: 'no-store', ...opt, headers: { 'X-S-Ware': page, ...opt.headers } }); }
+function post(url, body) { return call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+async function why(res) { try { return T.errors[(await res.json()).error] || T.errors.failed; } catch { return T.errors.failed; } }
+
+async function send(action) {
+  const l = picked();
+  if (asking || !l) return;
+  asking = true;
+  toast(T.waiting, true);
+  render();
+  let text;
+  try {
+    const ids = [...l.items].sort((a, b) => a.at - b.at).map((r) => r.id);
+    const res = await post('/api/process', { ids, action });
+    text = res.ok ? T.did[action](l.name) : await why(res);
+  } catch {
+    text = T.errors.failed;
+  }
+  asking = false;
+  toast(text);
+  render();
+}
+
+let toastTimer;
+function toast(text, stay) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  if (!stay) toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+}
+function notice(text) { $('notice').textContent = text || ''; $('notice').hidden = !text; }
+
+// ---- Bảng chi tiết ----
+
+let more = null;    // { id, data } hỏi riêng cho tiến trình đang chọn
+let asked = 0;
+async function askMore(id) {
+  if (more?.id === id && Date.now() - asked < 4000) return;
+  asked = Date.now();
+  if (more?.id !== id) more = { id, data: null };
+  try {
+    const res = await call(`/api/detail?id=${encodeURIComponent(id)}`);
+    if (res.ok && more?.id === id) { more.data = await res.json(); renderDetail(); }
+  } catch { /* nhịp sau hỏi lại */ }
+}
+
+// Mỗi mục là [nhãn, chữ, dựng?]. Chữ không đổi thì không vẽ lại, để người dùng bôi đen sao chép được.
+let panel = null;
+function renderDetail() {
+  const box = $('detail'), l = picked();
+  box.hidden = !l;
+  if (!l) { panel = null; return; }
+  const parts = l.data ? aboutItem(l) : aboutProc(l);
+  const shape = `${tab}|${l.key}|${parts.map((p) => `${p.title}:${p.list.map((x) => x[0])}`)}`;
+  if (panel?.shape !== shape) {
+    const top = panel?.key === l.key ? box.scrollTop : 0;
+    const focus = panel?.key === l.key && box.contains(document.activeElement);
+    panel = { shape, key: l.key, icon: makeIcon(), name: h('h2'), sub: h('p'), hint: h('p', { class: 'hint' }, T.locked), cells: new Map() };
+    const close = h('button', { class: 'close', type: 'button', 'aria-label': T.d.close, onclick: () => { grid().sel = null; render(); } }, '×');
+    box.replaceChildren(h('div', { class: 'head' }, panel.icon, h('div', null, panel.name, panel.sub), close), panel.hint);
+    for (const p of parts) {
+      const dl = h('dl');
+      for (const [k] of p.list) {
+        const dd = h('dd');
+        panel.cells.set(`${p.title}|${k}`, dd);
+        if (k) dl.append(h('dt', null, k));
+        else dd.style.gridColumn = '1 / -1';
+        dl.append(dd);
+      }
+      box.append(h('h3', null, p.title), dl);
+    }
+    box.scrollTop = top;
+    if (focus) close.focus();
+  }
+  setIcon(panel.icon, pathOf(l));
+  setText(panel.name, l.name);
+  setText(panel.sub, l.data ? l.data.about || l.sub || '' : aboutOf(l.first) || l.first.name);
+  panel.hint.hidden = !(isProc() && lockedLine(l));
+  for (const p of parts) {
+    for (const [k, text, make] of p.list) {
+      const dd = panel.cells.get(`${p.title}|${k}`);
+      if (dd.was === text) continue;
+      dd.was = text;
+      if (make) dd.replaceChildren(make());
+      else dd.textContent = text;
+    }
+  }
+}
+
+function fileFacts(f, path, cmd) {
+  const out = [[T.d.path, path || T.d.noPath, () => h('div', null, path || T.d.noPath,
+    path ? h('div', { class: 'links' }, h('button', { class: 'link', type: 'button', onclick: () => run('reveal') }, T.reveal), h('button', { class: 'link', type: 'button', onclick: () => run('copy') }, T.copy)) : null)]];
+  if (cmd) out.push([T.d.cmd, cmd]);
+  if (path && f) {
+    const s = f.sig;
+    let text = T.sigLong[s.state] || T.sigValid;
+    if (s.code === 2 || s.code === 3) text = T.missing;
+    else if (s.ms) text = T.sigMicrosoft;
+    else if (s.state === 'valid' && /^microsoft (corporation|windows)$/i.test(s.signer || '')) text = T.sigFake;
+    out.push([T.d.sig, text]);
+    if (s.signer) out.push([T.d.signer, s.signer]);
+    if (f.version) out.push([T.d.version, f.version]);
+    if (f.company) out.push([T.d.company, f.company]);
+    if (f.size) out.push([T.d.size, bytes(f.size)], [T.d.modified, when.format(new Date(f.modified))]);
+  } else if (path) out.push([T.d.sig, T.checking]);
+  return out;
+}
+
+function aboutProc(l) {
+  const r = l.first, d = more?.id === r.id ? more.data : null, many = l.items.length > 1;
+  const add = (k) => l.items.reduce((t, x) => t + (x[k] || 0), 0);
+  const win = l.items.find((x) => x.win)?.win;
+  const use = [['CPU', pct(l.cpu)], [T.col.mem, bytes(l.mem)], [T.d.ws, bytes(add('ws'))], [T.d.commit, bytes(add('com'))],
+    [T.d.read, speed(add('rd'))], [T.d.write, speed(add('wr'))], [T.col.thr, n0.format(add('thr'))], [T.col.hnd, n0.format(add('hnd'))], [T.col.time, clock(add('time'))]];
+  if (many) use.unshift([T.d.count, n0.format(l.items.length)]);
+  const par = r.par && rows.get(r.par);
+  const proc = [['PID', pidOf(r.id)], [T.col.state, stateOf(l.items) || T.running]];
+  if (win) proc.push([T.d.window, win]);
+  if (r.svc) proc.push([T.d.services, r.svc]);
+  proc.push([T.d.parent, par ? `${titleOf(par)} (PID ${pidOf(par.id)})` : T.d.parentGone, par
+    ? () => h('button', { class: 'link', type: 'button', onclick: () => { go('details'); jump('details', par.id); } }, `${titleOf(par)} (PID ${pidOf(par.id)})`)
+    : undefined]);
+  if (r.at) proc.push([T.d.started, when.format(new Date(r.at))]);
+  if (r.user) proc.push([T.col.user, r.user], [T.col.admin, r.elev ? T.yes : T.no]);
+  if (r.arch) proc.push([T.col.arch, r.arch]);
+  if (d?.prio) proc.push([T.d.prio, T.prio[d.prio]]);
+  const parts = [{ title: T.d.use, list: use }, { title: T.d.file, list: fileFacts(d?.file, r.path, d?.cmd) }, { title: T.d.proc, list: proc }];
+  if (d) parts.push({ title: T.d.net, list: [['', JSON.stringify(d.conns), () => connList(d.conns)]] });
+  return parts;
+}
+function connList(list) {
+  if (!list.length) return T.d.noNet;
+  const most = 30, sorted = [...list].sort((a, b) => (a.state === 'listen') - (b.state === 'listen'));
+  const items = sorted.slice(0, most).map((c) => h('li', null, c.remote || c.local, ' ', h('span', null, T.tcp[c.state])));
+  if (list.length > most) items.push(h('li', null, T.d.more(list.length - most)));
+  return h('ul', { class: 'conns' }, ...items);
+}
+function aboutItem(l) {
+  const x = l.data, list = [];
+  if (tab === 'services') {
+    list.push([T.d.name, x.name], [T.col.state, T.svc[x.state] || ''], [T.col.start, T.startType[x.start] || T.d.noPath]);
+    if (x.pid) list.push(['PID', String(x.pid)]);
+    if (x.user) list.push([T.col.user, x.user]);
+  } else list.push([T.col.state, x.on ? T.on : T.off], [T.col.from, T.from[x.from]]);
+  list.push([T.col.cat, T.cat[x.cat]]);
+  return [{ title: T.tabs[tab], list }, { title: T.d.file, list: x.from === 'store' ? [[T.d.name, x.cmd]] : fileFacts(x.file, x.path, x.cmd) }];
+}
+
+// ---- Hiệu năng ----
+
+let device = 'cpu', eachCore = false, sheet = null;
+const SPAN = 60;
+function devices() {
+  const m = info.machine;
+  if (!m) return [];
+  const p = info.now || {};
+  return [
+    { id: 'cpu', tone: 'cpu', name: T.perf.cpu, line: pct(p.cpu || 0), max: 100, val: (x) => [x.cpu] },
+    { id: 'mem', tone: 'mem', name: T.perf.mem, line: `${bytes(m.memUsed)} trên ${bytes(m.memTotal)}`, max: 100, val: (x) => [x.mem] },
+    ...m.disks.map((d, i) => ({ id: `disk${i}`, tone: 'disk', name: d.name, line: `${pct(p.disks?.[i]?.[0] || 0)}, ${d.model}`, max: 100, val: (x) => [x.disks?.[i]?.[0]], disk: d, i })),
+    ...m.nets.map((d, i) => ({ id: `net${i}`, tone: 'net', name: d.name, line: `↓ ${bits(p.nets?.[i]?.[0] || 0)}  ↑ ${bits(p.nets?.[i]?.[1] || 0)}`, max: 0, val: (x) => x.nets?.[i] || [], net: d, i })),
+  ];
+}
+const recent = () => { const end = info.now?.t || 0; return hist.filter((p) => end - p.t <= (SPAN + 6) * 1000); };
+function peak(val, floor) {
+  let top = floor;
+  for (const p of recent()) for (const v of val(p)) if (v > top) top = v;
+  const unit = 10 ** Math.floor(Math.log10(top));
+  return Math.ceil(top / unit) * unit;
+}
+
+class Chart {
+  constructor(tone, label, format, small) {
+    this.format = format; this.small = small;
+    this.area = svg('path', { class: 'area' }); this.a = svg('path'); this.b = svg('path', { class: 'second' });
+    this.cross = svg('line', { class: 'cross', y1: 0, y2: 100, visibility: 'hidden' });
+    const lines = small ? [] : [25, 50, 75].map((y) => svg('line', { class: 'grid', x1: 0, x2: 600, y1: y, y2: y }))
+      .concat([100, 200, 300, 400, 500].map((x) => svg('line', { class: 'grid', y1: 0, y2: 100, x1: x, x2: x })));
+    this.svg = svg('svg', { class: 'plot', viewBox: '0 0 600 100', preserveAspectRatio: 'none', role: 'img', 'aria-label': label }, ...lines, this.area, this.a, this.b, this.cross);
+    this.tip = h('div', { class: 'tip', hidden: true });
+    this.el = h('div', { class: `chart ${tone}` }, this.svg, this.tip);
+    if (small) return;
+    this.el.addEventListener('pointermove', (e) => { this.at = (e.clientX - this.el.getBoundingClientRect().left) / this.el.clientWidth; this.point(); });
+    this.el.addEventListener('pointerleave', () => { this.at = undefined; this.point(); });
+  }
+  draw(val, max, names) {
+    const end = info.now?.t || 0;
+    this.val = val; this.max = max; this.names = names;
+    this.points = recent().map((p) => ({ t: p.t, x: 600 - (end - p.t) / (SPAN * 1000) * 600, v: val(p) })).filter((p) => p.v[0] !== undefined);
+    const path = (n) => {
+      let d = '', prev = null;
+      for (const p of this.points) {
+        if (p.v[n] === undefined) continue;
+        // Máy ngủ thì có khoảng trống, không nối thẳng qua như thể vẫn đo được.
+        d += `${prev !== null && p.t - prev < 15000 ? 'L' : 'M'}${p.x.toFixed(1)} ${(100 - Math.min(100, (100 * p.v[n]) / max)).toFixed(1)}`;
+        prev = p.t;
+      }
+      return d;
+    };
+    const a = path(0);
+    setAttr(this.a, 'd', a); setAttr(this.b, 'd', path(1));
+    const last = a.lastIndexOf('M');
+    setAttr(this.area, 'd', this.points.length ? `${a.slice(last)}L600 100L${a.slice(last + 1).split(' ')[0]} 100Z` : '');
+    if (!this.small) this.point();
+  }
+  point() {
+    const p = this.at === undefined || !this.points?.length ? null : this.points.reduce((a, b) => (Math.abs(b.x - this.at * 600) < Math.abs(a.x - this.at * 600) ? b : a));
+    this.tip.hidden = !p;
+    setAttr(this.cross, 'visibility', p ? 'visible' : 'hidden');
+    if (!p) return;
+    setAttr(this.cross, 'x1', String(p.x)); setAttr(this.cross, 'x2', String(p.x));
+    const s = Math.round((info.now.t - p.t) / 1000);
+    this.tip.replaceChildren(...p.v.map((v, i) => h('div', null, this.names ? `${this.names[i]} ${this.format(v)}` : this.format(v))), h('span', null, s ? T.perf.ago(s) : T.perf.now));
+    const x = (Math.max(0, p.x) / 600) * this.el.clientWidth;
+    this.tip.style.left = `${x > this.el.clientWidth / 2 ? x - this.tip.offsetWidth - 10 : x + 10}px`;
+  }
+}
+
+function perfView() {
+  const v = { cards: new Map(), list: h('div', { class: 'devices' }), main: h('div', { class: 'sheet' }) };
+  v.el = h('div', { class: 'perf' }, v.list, v.main);
+  return v;
+}
+let perf = null;
+function renderPerf() {
+  perf ||= perfView();
+  const all = devices();
+  if (!all.length) return perf.el;
+  if (!all.some((d) => d.id === device)) device = 'cpu';
+  const shape = all.map((d) => d.id + d.name).join();
+  if (perf.shape !== shape) {
+    perf.shape = shape; perf.cards.clear(); sheet = null;
+    perf.list.replaceChildren(...all.map((d) => {
+      const c = { chart: new Chart(d.tone, d.name, String, true), text: h('span') };
+      c.chart.el.className = `mini ${d.tone}`;
+      c.el = h('button', { class: `device ${d.tone}`, type: 'button', onclick: () => { device = d.id; render(); } }, c.chart.el, h('div', null, h('b', null, d.name), c.text));
+      perf.cards.set(d.id, c);
+      return c.el;
+    }));
+  }
+  for (const d of all) {
+    const c = perf.cards.get(d.id);
+    setText(c.text, d.line); setAttr(c.el, 'title', d.line);
+    setAttr(c.el, 'aria-current', d.id === device ? 'true' : null);
+    c.chart.draw(d.val, d.max || peak(d.val, 12500));
+  }
+  renderSheet(all.find((d) => d.id === device));
+  return perf.el;
+}
+
+function renderSheet(d) {
+  const m = info.machine, p = info.now || {}, key = `${d.id} ${d.id === 'cpu' && eachCore} ${m.threads}`;
+  if (sheet?.key !== key) { sheet = { key, stats: new Map(), dl: h('dl', { class: 'stats' }) }; buildSheet(d, m); }
+  for (const draw of sheet.draw) draw();
+  const disk = d.disk && (p.disks?.[d.i] || [0, 0, 0]), net = d.net && (p.nets?.[d.i] || [0, 0]);
+  const stats = d.id === 'cpu' ? [[T.perf.use, pct(p.cpu || 0)], [T.perf.procs, n0.format(m.procs)], [T.perf.threads, n0.format(m.threadCount)], [T.perf.handles, n0.format(m.handles)],
+    [T.perf.uptime, days(m.uptime)], [T.perf.base, `${(m.mhz / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} GHz`], [T.perf.cores, String(m.cores)], [T.perf.logical, String(m.threads)]]
+    : d.id === 'mem' ? [[T.perf.used, bytes(m.memUsed)], [T.perf.free, bytes(m.memTotal - m.memUsed)], [T.perf.commit, `${bytes(m.commit)} / ${bytes(m.commitLimit)}`],
+      [T.perf.cached, bytes(m.cached)], [T.perf.paged, bytes(m.paged)], [T.perf.nonPaged, bytes(m.nonPaged)]]
+    : disk ? [[T.perf.busy, pct(disk[0])], [T.perf.read, speed(disk[1])], [T.perf.write, speed(disk[2])], [T.perf.size, bytes(d.disk.size)]]
+    : [[T.perf.recv, bits(net[0])], [T.perf.sent, bits(net[1])], [T.perf.link, bits(d.net.speed / 8)], [T.perf.kind, d.net.wifi ? T.perf.wifi : T.perf.wire]];
+  for (const [k, text] of stats) {
+    if (!sheet.stats.has(k)) { const dd = h('dd'); sheet.stats.set(k, dd); sheet.dl.append(h('div', null, h('dt', null, k), dd)); }
+    setText(sheet.stats.get(k), text);
+  }
+}
+
+function buildSheet(d, m) {
+  sheet.draw = [];
+  const wide = d.disk?.model || d.net?.model || (d.id === 'cpu' ? m.cpu : bytes(m.memTotal));
+  const nodes = [h('div', { class: 'name' }, h('h2', null, d.name), h('span', null, wide))];
+  const block = (label, chart, draw, names) => {
+    const top = h('span');
+    nodes.push(h('div', { class: `caption ${d.tone}` }, h('span', null, label), names ? h('span', { class: 'legend' }, h('span', { class: 'key' }, names[0]), h('span', { class: 'key second' }, names[1])) : null, top),
+      chart.el, h('div', { class: 'axis' }, h('span', null, T.perf.minute), h('span', null, T.perf.now)));
+    sheet.draw.push(() => draw(chart, top));
+  };
+  const fixed = (val) => (c, top) => { c.draw(val, 100); setText(top, '100%'); };
+  if (d.id === 'cpu') {
+    const swap = h('button', { class: 'link', type: 'button', onclick: () => { eachCore = !eachCore; render(); $('view').querySelector('.sheet > .link')?.focus(); } }, eachCore ? T.perf.whole : T.perf.each);
+    if (eachCore) {
+      const box = h('div', { class: 'cores' });
+      for (let i = 0; i < m.threads; i++) {
+        const c = new Chart('cpu', T.perf.core(i), pct, true), v = h('span');
+        box.append(h('figure', null, c.el, h('figcaption', null, h('span', null, T.perf.core(i)), v)));
+        sheet.draw.push(() => { c.draw((p) => [p.cores?.[i]], 100); setText(v, pct(info.now?.cores?.[i] || 0)); });
+      }
+      nodes.push(h('div', { class: 'caption' }, `${T.perf.cpuUse}, ${T.perf.minute}`), box, swap);
+    } else {
+      block(T.perf.cpuUse, new Chart('cpu', T.perf.cpuUse, pct), fixed(d.val));
+      nodes.push(swap);
+    }
+  } else if (d.id === 'mem') {
+    block(T.perf.memUse, new Chart('mem', T.perf.memUse, (v) => `${bytes((v / 100) * info.machine.memTotal)} (${pct(v)})`), (c, top) => { c.draw(d.val, 100); setText(top, bytes(info.machine.memTotal)); });
+  } else if (d.disk) {
+    block(T.perf.busy, new Chart('disk', T.perf.busy, pct), fixed(d.val));
+    const val = (x) => x.disks?.[d.i]?.slice(1) || [], names = [T.perf.read, T.perf.write], c = new Chart('disk', T.perf.speed, speed);
+    c.el.classList.add('small');
+    block(T.perf.speed, c, (ch, top) => { const max = peak(val, 102400); ch.draw(val, max, names); setText(top, speed(max)); }, names);
+  } else {
+    const names = [T.perf.recv, T.perf.sent];
+    block(T.perf.netSpeed, new Chart('net', T.perf.netSpeed, bits), (c, top) => { const max = peak(d.val, 12500); c.draw(d.val, max, names); setText(top, bits(max)); }, names);
+  }
+  perf.main.replaceChildren(...nodes, sheet.dl);
+}
+
+// ---- Vẽ và nhận dữ liệu ----
+
+function render() {
+  if (document.hidden) return;
+  const view = $('view');
+  const el = tab === 'perf' ? renderPerf() : grid().el;
+  grid()?.fit(view.clientWidth);
+  if (view.firstElementChild !== el) view.replaceChildren(el);
+  if (tab !== 'perf') {
+    const loaded = isProc() ? rows.size > 0 : lists[tab];
+    grid().paint(lineOf[tab](), loaded ? T.empty.none : T.empty.loading);
+    const l = picked();
+    if (l && isProc()) askMore(l.first.id);
+  }
+  $('search').hidden = tab === 'perf';
+  renderCommands();
+  renderDetail();
+}
+
+const loading = {};
+async function load(name) {
+  if (loading[name]) return;
+  loading[name] = true;
+  try {
+    const res = await call(`/api/${name}`);
+    if (res.ok) lists[name] = await res.json();
+    else if (tab === name) toast(await why(res));
+  } catch { /* mất kết nối đã có thông báo riêng */ }
+  loading[name] = false;
+  if (tab === name) render();
+}
+let loadedAt = 0;
+function refresh() { // danh sách ít đổi nên đọc thưa, trừ khi còn file đang kiểm tra chữ ký
+  if (!(tab in lists) || document.hidden) return;
+  const wait = lists[tab]?.some((x) => x.cat === 'pending') ? 1500 : 10000;
+  if (lists[tab] && Date.now() - loadedAt < wait) return;
+  loadedAt = Date.now();
+  load(tab);
+}
+
+function go(name) {
+  tab = name;
+  closeMenu();
+  more = null; panel = null; loadedAt = 0;
+  store.set('tab', name);
+  setText($('title'), T.tabs[name]);
+  for (const b of $('tabs').children) setAttr(b, 'aria-current', b.dataset.tab === name ? 'page' : null);
+  render();
+  $('view').scrollTop = 0;
+  refresh();
+}
+
+function onState(f) {
+  if (f.full) {
+    rows.clear();
+    hist = f.hist || [];
+    $('demo').hidden = !f.demo;
+  } else if (f.now?.t && f.now.t !== hist.at(-1)?.t) {
+    // Vừa cắm hay rút thiết bị thì điểm cũ chỉ vào thiết bị khác.
+    const was = info.machine, is = f.machine;
+    if (was && (was.disks.length !== is.disks.length || was.nets.length !== is.nets.length)) hist = [];
+    hist.push(f.now);
+    if (hist.length > 90) hist.shift();
+  }
+  for (const r of f.rows || []) rows.set(r.id, r);
+  for (const id of f.gone || []) rows.delete(id);
+  info = f;
+  render();
+}
+
+// Mã trang chỉ nằm trong tab này. Xóa khỏi thanh địa chỉ để không lọt vào lịch sử duyệt web.
+let page = '';
+function takePage() {
+  if (location.hash.length > 1) {
+    page = location.hash.slice(1);
+    try { sessionStorage.setItem('page', page); } catch { /* vẫn dùng được tới khi tải lại */ }
+    history.replaceState(null, '', '/');
+  } else {
+    try { page = sessionStorage.getItem('page') || ''; } catch { page = ''; }
+  }
+}
+
+// Dùng fetch thay cho EventSource vì EventSource không gửi kèm header được.
+async function listen() {
+  const res = await call('/api/stream');
+  if (res.status === 401) return 'session';
+  if (!res.ok) throw new Error(res.status);
+  notice('');
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return 'closed';
+    const parts = (rest + value).split('\n\n');
+    rest = parts.pop();
+    for (const p of parts) if (p.startsWith('data: ')) onState(JSON.parse(p.slice(6)));
+  }
+}
+
+async function connect() {
+  for (let tries = 0; tries < 5; tries++) {
+    try {
+      const end = await listen();
+      if (end === 'session') { notice(T.noSession); return; }
+      tries = -1; // đã từng kết nối được thì đếm lại từ đầu
+    } catch { /* S-ware chưa trả lời, thử lại bên dưới */ }
+    notice(T.lost);
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  notice(T.ended);
+}
+
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  const text = t === 'dark' ? T.toLight : T.toDark;
+  $('theme').replaceChildren(glyph('theme'), h('span', null, text));
+  $('theme').title = text;
+}
+function setFold(on) {
+  document.body.classList.toggle('folded', on);
+  setAttr($('fold'), 'aria-expanded', String(!on));
+}
+
+function start() {
+  takePage();
+  setTheme(document.documentElement.dataset.theme);
+  $('theme').addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    store.set('theme', t);
+    setTheme(t);
+  });
+  $('fold').append(glyph('fold'), h('span', null, 'S-ware'));
+  $('fold').title = T.fold;
+  setFold(store.get('fold') === '1');
+  $('fold').addEventListener('click', () => {
+    const on = !document.body.classList.contains('folded');
+    store.set('fold', on ? '1' : '0');
+    setFold(on);
+  });
+  for (const k of Object.keys(T.tabs)) {
+    $('tabs').append(h('button', { class: 'nav-item', type: 'button', 'data-tab': k, title: T.tabs[k], onclick: () => go(k) }, glyph(k), h('span', null, T.tabs[k])));
+  }
+  $('demo').textContent = T.demo;
+  $('search').placeholder = T.search;
+  $('search').setAttribute('aria-label', T.search);
+  $('search').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
+  document.addEventListener('pointerdown', (e) => { if (!$('menu').contains(e.target)) closeMenu(); });
+  $('view').addEventListener('scroll', closeMenu);
+  addEventListener('blur', closeMenu);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+    if (e.key === 'f' && e.ctrlKey && tab !== 'perf') { e.preventDefault(); $('search').focus(); }
+    if ($('menu').hidden || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    e.preventDefault();
+    const list = [...$('menu').querySelectorAll('button:not(:disabled)')], at = list.indexOf(document.activeElement);
+    list[(at + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus();
+  });
+  document.addEventListener('visibilitychange', () => { render(); refresh(); });
+  new ResizeObserver(() => grid()?.fit($('view').clientWidth)).observe($('view'));
+  setInterval(refresh, 1500);
+  const saved = store.get('tab');
+  go(saved in T.tabs ? saved : 'procs');
+  connect();
+}
+
+document.addEventListener('DOMContentLoaded', start);

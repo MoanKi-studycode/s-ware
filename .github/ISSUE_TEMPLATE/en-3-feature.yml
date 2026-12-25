@@ -1,0 +1,18 @@
+name: Feature request
+description: A new feature or detection rule
+labels: ["tinh-nang"]
+body:
+  - type: textarea
+    id: van-de
+    attributes:
+      label: Problem to solve
+    validations:
+      required: true
+  - type: textarea
+    id: giai-phap
+    attributes:
+      label: What you would like
+  - type: textarea
+    id: bao-nham
+    attributes:
+      label: For a detection rule, likely false alarms

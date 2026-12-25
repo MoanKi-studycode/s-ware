@@ -1,60 +1,60 @@
-# Phát hành
+<kbd>**English**</kbd> <kbd>[Tiếng Việt](RELEASING-vi.md)</kbd>
 
-**Tiếng Việt** · [English](RELEASING.en.md)
+# Releasing
 
-Đây là kế hoạch, chưa có bản nào được phát hành. Phần tự động hóa sẽ viết cùng bản v0.1.0, khi đã có mã để thử.
+This is a plan; nothing has been released yet. The automation will be written together with v0.1.0, once there is code to test it with.
 
-## Đánh số
+## Version numbers
 
-Theo [Semantic Versioning](https://semver.org/lang/vi/): `vCHÍNH.PHỤ.VÁ`.
+Following [Semantic Versioning](https://semver.org/): `vMAJOR.MINOR.PATCH`.
 
-| Thay đổi | Ví dụ |
+| Change | Example |
 |---|---|
-| Bản thử trước khi ra chính thức | `v0.1.0-rc.1` |
-| Thêm chức năng | `v0.1.0` lên `v0.2.0` |
-| Chỉ sửa lỗi hoặc giảm báo nhầm | `v0.2.0` lên `v0.2.1` |
-| Đủ ổn định để khuyên dùng hằng ngày | `v1.0.0` |
+| Test version before a final release | `v0.1.0-rc.1` |
+| New features | `v0.1.0` to `v0.2.0` |
+| Only bug fixes or fewer false alarms | `v0.2.0` to `v0.2.1` |
+| Stable enough to recommend for daily use | `v1.0.0` |
 
-Số phiên bản nằm ở `internal/server/server.go` và `assets/app.rc`. Hai nơi phải khớp với tag.
+The version number lives only in `internal/server/server.go` and must match the tag. The packaging command copies it into the version information of the `.exe`.
 
-## Mỗi bản gồm gì
+## What each release contains
 
-| File | Để làm gì |
+| File | Purpose |
 |---|---|
-| `S-ware.exe` | Bản chạy ngay, không cần cài đặt |
-| `SHA256SUMS.txt` | Mã băm để kiểm tra file tải về |
-| Chứng nhận nguồn gốc của GitHub | Chứng minh file được build từ đúng mã trong kho này |
-| Ghi chú phát hành | Tiếng Việt trước, tiếng Anh sau |
+| `S-ware.exe` | Runs directly, no installation |
+| `SHA256SUMS.txt` | Hashes for checking the download |
+| GitHub provenance attestation | Proves the file was built from the code in this repository |
+| Release notes | In English, with a link to the Vietnamese changelog on the first line |
 
-File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lên từ máy cá nhân.
+The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from a personal machine. To try a package on your own machine first, run `go run ./scripts/dong-goi`; the result is in the `dist` folder.
 
-## Các bước
+## Steps
 
-1. Đóng hết issue trong cột mốc, hoặc chuyển sang bản sau.
-2. Tạo nhánh `phat-hanh/vX.Y.Z`, sửa số phiên bản và [CHANGELOG](../CHANGELOG.md), rồi gộp vào `main` qua pull request.
-3. Tạo tag bản thử `vX.Y.Z-rc.1`. GitHub Actions build và tạo bản nháp.
-4. Tải bản thử về, làm hết danh sách kiểm tra bên dưới trên Windows thật.
-5. Có lỗi thì sửa và ra `rc.2`. Không có lỗi thì tạo tag `vX.Y.Z`.
-6. Đọc lại bản nháp, rồi bấm phát hành.
+1. Close every issue in the milestone, or move it to the next version.
+2. Create a `phat-hanh/vX.Y.Z` branch, update the version number and the [changelog](../CHANGELOG.md), and merge into `main` through a pull request.
+3. Create a test tag `vX.Y.Z-rc.1`. GitHub Actions builds it and creates a draft.
+4. Download the test version and complete the checklist below on real Windows.
+5. If there are problems, fix them and create `rc.2`. If not, create the `vX.Y.Z` tag.
+6. Review the draft, then publish it.
 
-## Danh sách kiểm tra
+## Checklist
 
-- [ ] CI xanh trên `main`.
-- [ ] Mã băm của file tải về khớp `SHA256SUMS.txt`.
-- [ ] Mở được trên Windows 10 và Windows 11, bằng tài khoản thường và tài khoản quản trị.
-- [ ] Không có file hệ thống nào bị báo đáng ngờ.
-- [ ] Tắt rồi hoàn tác một mục khởi động và một dịch vụ (từ v0.3.0).
-- [ ] CPU và RAM trong [mục tiêu](DESIGN.md#mục-tiêu-hiệu-năng).
-- [ ] Đã quét bằng Microsoft Defender. Nếu bị báo nhầm thì gửi file cho Microsoft xem xét trước khi phát hành.
+- [ ] CI is green on `main`.
+- [ ] The hash of the downloaded file matches `SHA256SUMS.txt`.
+- [ ] Opens on Windows 10 and Windows 11, with a standard account and an administrator account.
+- [ ] No system file is reported as suspicious.
+- [ ] Disable and then undo one startup item and one service (from v0.3.0).
+- [ ] CPU and RAM are within the [targets](DESIGN.md#performance-targets).
+- [ ] Scanned with Microsoft Defender. If it is flagged by mistake, submit the file to Microsoft for review before publishing.
 
-## Ký số
+## Code signing
 
-Trước khi được ký, Windows SmartScreen có thể cảnh báo khi mở file. Ghi chú phát hành phải nói rõ điều này và hướng dẫn kiểm tra mã băm.
+Until the file is signed, Windows SmartScreen may show a warning when it is opened. The release notes must say so and explain how to check the hash.
 
-Hướng đi dự kiến là nộp đơn cho [SignPath Foundation](https://signpath.org/), nơi ký miễn phí cho dự án mã nguồn mở được duyệt. Việc ký là điều kiện của v1.0.0.
+The planned route is to apply to the [SignPath Foundation](https://signpath.org/), which signs approved open source projects for free. Signing is a requirement for v1.0.0.
 
-## Khi bản đã phát hành có lỗi
+## When a published release has a problem
 
-- Không sửa hay dời tag đã phát hành. Ra bản vá mới, ví dụ `v0.2.1`.
-- Lỗi làm hỏng máy hoặc là lỗ hổng: ghi cảnh báo lên đầu bản cũ và gỡ file `.exe` của bản đó.
-- Ghi rõ nguyên nhân trong [CHANGELOG](../CHANGELOG.md).
+- Never change or move a published tag. Release a new patch version, such as `v0.2.1`.
+- If the problem damages machines or is a vulnerability, add a warning at the top of the old release and remove its `.exe`.
+- Record the cause in the [changelog](../CHANGELOG.md).

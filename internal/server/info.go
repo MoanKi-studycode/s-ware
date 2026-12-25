@@ -1,0 +1,149 @@
+package server
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/MoanKi-studycode/s-ware/internal/engine"
+	"github.com/MoanKi-studycode/s-ware/internal/model"
+)
+
+func reply(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(v)
+}
+
+// tidy bỏ ký tự đánh lừa mắt khỏi chữ do chương trình khác đặt.
+func tidy(texts ...*string) {
+	for _, t := range texts {
+		*t = engine.Clean(*t)
+	}
+}
+
+func tidyFile(f *model.FileInfo) *model.FileInfo {
+	if f == nil {
+		return nil
+	}
+	c := *f // bản gốc đang được các luồng khác đọc
+	if c.Sig.State != model.SigValid {
+		c.Title = "" // tên do file tự khai, chỉ hiện khi có chữ ký bảo đảm
+	}
+	tidy(&c.Title, &c.Company, &c.Version, &c.Sig.Signer)
+	return &c
+}
+
+func (s *Server) detail(w http.ResponseWriter, r *http.Request) {
+	var id model.ID
+	if err := id.UnmarshalText([]byte(r.URL.Query().Get("id"))); err != nil {
+		fail(w, http.StatusBadRequest, "request")
+		return
+	}
+	d, err := s.opt.Source.Detail(id)
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	d.File = tidyFile(d.File)
+	tidy(&d.CommandLine)
+	reply(w, d)
+}
+
+func (s *Server) services(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.opt.Source.Services()
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	paths := make(map[string]string, len(list))
+	for i := range list {
+		v := &list[i]
+		v.Category, v.File = engine.Category(v.Path, v.System, v.File), tidyFile(v.File)
+		real := v.Path
+		tidy(&v.Name, &v.Display, &v.About, &v.User, &v.Path, &v.Command)
+		paths[v.Path] = real
+	}
+	s.remember("services", paths)
+	reply(w, list)
+}
+
+func (s *Server) startup(w http.ResponseWriter, _ *http.Request) {
+	list, err := s.opt.Source.Startup()
+	if err != nil {
+		failWith(w, err)
+		return
+	}
+	paths := make(map[string]string, len(list))
+	for i := range list {
+		v := &list[i]
+		v.Category, v.File = engine.Category(v.Path, v.System, v.File), tidyFile(v.File)
+		if v.From == "store" {
+			v.Category = engine.CatApp // Windows chỉ cài gói đã ký, và gói không có một file chạy duy nhất
+		}
+		real := v.Path
+		tidy(&v.Name, &v.Path, &v.Command)
+		paths[v.Path] = real
+	}
+	s.remember("startup", paths)
+	reply(w, list)
+}
+
+func (s *Server) remember(list string, paths map[string]string) {
+	delete(paths, "")
+	s.mu.Lock()
+	s.paths[list] = paths
+	s.mu.Unlock()
+}
+
+// knownPath chỉ nhận đường dẫn S-ware đã tự tìm thấy. Nhờ vậy giao diện không thể bị lợi dụng
+// để dò hay mở file tùy ý trên máy.
+func (s *Server) knownPath(shown string) (string, bool) {
+	if shown == "" {
+		return "", false
+	}
+	if s.hub.hasPath(shown) {
+		return shown, true
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, paths := range s.paths {
+		if real, ok := paths[shown]; ok {
+			return real, true
+		}
+	}
+	return "", false
+}
+
+func (s *Server) icon(w http.ResponseWriter, r *http.Request) {
+	path, ok := s.knownPath(r.URL.Query().Get("path"))
+	if !ok {
+		failWith(w, model.ErrGone)
+		return
+	}
+	png, err := s.opt.Source.Icon(path)
+	if err != nil {
+		w.WriteHeader(http.StatusNoContent) // nhiều file không có biểu tượng, không phải lỗi
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Write(png)
+}
+
+// reveal mở thư mục chứa file. Không hỏi lại vì không có gì bị thay đổi.
+func (s *Server) reveal(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Path string `json:"path"`
+	}
+	if !decode(w, r, &req) {
+		return
+	}
+	path, ok := s.knownPath(req.Path)
+	if !ok {
+		failWith(w, model.ErrGone)
+		return
+	}
+	if err := s.opt.Source.Reveal(path); err != nil {
+		failWith(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

@@ -1,0 +1,224 @@
+/* Bố cục theo Task Manager của Windows 11, để ai quen Task Manager là dùng được ngay. */
+:root {
+  color-scheme: light;
+  --bg: #f3f3f3;
+  --surface: #ffffff;
+  --raised: #ffffff;
+  --ink: #1b1b1b;
+  --muted: #5d5d5d;
+  --line: #e5e5e5;
+  --hover: #f0f0f0;
+  --accent: #005fb8;
+  --on-accent: #ffffff;
+  --select: #dcebf9;
+  --heat: #6aabf1;
+  --warn: #8a4b00;
+  --warn-bg: #fff4ce;
+  --danger: #b3261e;
+  --cpu: #257de0;
+  --mem: #6a4ce2;
+  --disk: #008a17;
+  --net: #c2561a;
+  --shadow: 0 8px 24px rgb(0 0 0 / .18);
+}
+[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #202020;
+  --surface: #272727;
+  --raised: #2f2f2f;
+  --ink: #f5f5f5;
+  --muted: #b4b4b4;
+  --line: #3a3a3a;
+  --hover: #323232;
+  --accent: #60cdff;
+  --on-accent: #06212e;
+  --select: #26435a;
+  --heat: #2370cd;
+  --warn: #ffcf7a;
+  --warn-bg: #433519;
+  --danger: #ff9e94;
+  --cpu: #338ced;
+  --mem: #9887ef;
+  --disk: #0aac23;
+  --net: #e76624;
+  --shadow: 0 8px 24px rgb(0 0 0 / .5);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13.5px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ---- Thanh bên ---- */
+.nav { flex: none; width: 208px; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; }
+.tabs { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.nav-item { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; height: 38px; padding: 0 12px; border: 0; border-radius: 5px; background: none; text-align: left; white-space: nowrap; }
+.nav-item:hover { background: var(--hover); }
+[data-theme=light] .nav-item:hover { background: #e9e9e9; }
+.nav-item[aria-current] { background: var(--surface); font-weight: 600; }
+.nav-item[aria-current]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent); }
+.nav-item svg { flex: none; }
+svg.glyph { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.folded .nav { width: 54px; }
+.folded .nav-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- Thanh lệnh ---- */
+.page { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 52px; padding: 10px 16px 10px 10px; }
+h1 { margin: 0; font: 600 20px/1.3 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; white-space: nowrap; }
+.tag { padding: 2px 8px; border-radius: 4px; background: var(--warn-bg); color: var(--warn); }
+#search { width: 280px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-bottom-color: var(--muted); border-radius: 5px; background: var(--surface); }
+#search::placeholder { color: var(--muted); }
+.commands { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: auto; }
+.cmd { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 11px; border: 0; border-radius: 5px; background: none; }
+.cmd svg { width: 16px; height: 16px; }
+.cmd:hover:not(:disabled) { background: var(--surface); }
+.cmd:disabled { cursor: default; color: var(--muted); opacity: .6; }
+.pick { display: flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--muted); }
+.pick select { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--ink); }
+.notice { margin: 0 16px 10px 10px; padding: 9px 14px; border-radius: 5px; background: var(--warn-bg); color: var(--warn); }
+
+.body { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); border-left: 1px solid var(--line); border-top-left-radius: 8px; background: var(--surface); overflow: hidden; }
+.view { position: relative; flex: 1; min-width: 0; overflow: auto; }
+
+/* ---- Bảng ---- */
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--surface); border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); font-weight: 400; vertical-align: bottom; text-align: left; }
+th button { display: block; width: 100%; padding: 6px 10px; border: 0; background: none; text-align: inherit; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+th button:hover { background: var(--hover); }
+th b { display: block; font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+th[aria-sort] button { color: var(--ink); }
+th[aria-sort] button span::after { content: " ▾"; }
+th[aria-sort=ascending] button span::after { content: " ▴"; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+td { height: 30px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tbody tr { cursor: default; }
+tbody tr:hover td { background-color: var(--hover); }
+tbody tr:focus { outline: none; }
+tbody tr:focus-visible td { box-shadow: inset 0 1px var(--accent), inset 0 -1px var(--accent); }
+td.quiet { color: var(--muted); }
+td.warn { color: var(--warn); }
+td[data-heat="0"] { background: color-mix(in srgb, var(--heat) 7%, var(--surface)); }
+td[data-heat="1"] { background: color-mix(in srgb, var(--heat) 16%, var(--surface)); }
+td[data-heat="2"] { background: color-mix(in srgb, var(--heat) 28%, var(--surface)); }
+td[data-heat="3"] { background: color-mix(in srgb, var(--heat) 42%, var(--surface)); }
+td[data-heat="4"] { background: color-mix(in srgb, var(--heat) 58%, var(--surface)); }
+tbody tr.on td { background: var(--select); }
+tr.section td { overflow: visible; height: 38px; padding-top: 8px; font-size: 14px; font-weight: 600; color: var(--accent); background: var(--surface) !important; }
+.what { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.what .t { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.what .n { flex: none; color: var(--muted); }
+.what .s { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.nostate .what .st:not(:empty) { display: block; }
+.what .st { display: none; flex: none; padding: 0 6px; border-radius: 3px; background: var(--warn-bg); color: var(--warn); }
+.child .what { padding-left: 26px; }
+.twist { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 3px; background: none; color: var(--muted); }
+.twist::before { content: ""; display: block; width: 6px; height: 6px; margin: 5px 0 0 4px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.twist[aria-expanded=true]::before { transform: rotate(135deg); margin-top: 4px; }
+.twist:hover { background: var(--line); }
+.twist.off { visibility: hidden; }
+.ico { flex: none; width: 16px; height: 16px; }
+.ico.none { border: 1.5px solid var(--muted); border-top-width: 4px; border-radius: 3px; height: 14px; opacity: .7; }
+.empty { padding: 40px 16px; color: var(--muted); }
+
+/* ---- Bảng chi tiết ---- */
+.detail { flex: none; width: 330px; overflow: auto; padding: 14px 18px 24px; border-left: 1px solid var(--line); }
+.detail .head { display: flex; align-items: flex-start; gap: 12px; }
+.detail .head .ico { width: 32px; height: 32px; }
+.detail .head .ico.none { height: 28px; }
+.detail .head div { flex: 1; min-width: 0; }
+.detail h2 { margin: 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
+.detail .head p { margin: 1px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.close { flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: none; font-size: 18px; line-height: 1; }
+.close:hover { background: var(--hover); }
+.detail .hint { margin: 12px 0 0; padding: 8px 10px; border-radius: 5px; background: var(--hover); }
+.detail h3 { margin: 18px 0 4px; font-size: 13.5px; }
+.detail dl { display: grid; grid-template-columns: 112px 1fr; gap: 5px 12px; margin: 0; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.detail dd.warn { color: var(--warn); }
+.link { padding: 0; border: 0; background: none; color: var(--accent); text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.links .link { white-space: nowrap; }
+.conns { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
+.conns li { padding: 3px 0; overflow-wrap: anywhere; }
+.conns span { color: var(--muted); }
+
+/* ---- Hiệu năng ---- */
+.perf { display: flex; height: 100%; }
+.devices { flex: none; width: 262px; padding: 8px; overflow: auto; border-right: 1px solid var(--line); }
+.device { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 0; border-radius: 5px; background: none; text-align: left; }
+.device:hover { background: var(--hover); }
+.device[aria-current] { background: var(--select); }
+.device .mini { flex: none; width: 74px; height: 46px; border: 1px solid var(--tone); background: var(--surface); }
+.device div { min-width: 0; }
+.device b { display: block; font-size: 14.5px; font-weight: 600; }
+.device span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.device[aria-current] span { color: var(--ink); }
+.cpu { --tone: var(--cpu); } .mem { --tone: var(--mem); } .disk { --tone: var(--disk); } .net { --tone: var(--net); }
+.sheet { flex: 1; min-width: 0; padding: 14px 24px 28px; overflow: auto; }
+.sheet .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; }
+.sheet h2 { margin: 0; font: 600 26px/1.3 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+.sheet .name span { font-size: 15px; overflow-wrap: anywhere; }
+.caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin: 12px 0 4px; color: var(--muted); }
+.caption .legend { display: flex; gap: 16px; }
+.key { display: flex; align-items: center; gap: 6px; }
+.key::before { content: ""; width: 18px; border-top: 2px solid var(--tone); }
+.key.second::before { border-top-style: dashed; }
+.chart { position: relative; height: 260px; border: 1px solid var(--tone); }
+.chart.small { height: 130px; }
+svg.plot { display: block; width: 100%; height: 100%; overflow: hidden; }
+.plot path, .plot line { fill: none; stroke: var(--tone); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mini .plot path { stroke-width: 1.25; }
+.plot .area { stroke: none; fill: var(--tone); fill-opacity: .13; }
+.plot .second { stroke-dasharray: 5 4; }
+.plot .grid { stroke: var(--line); stroke-width: 1; }
+.plot .cross { stroke: var(--ink); stroke-width: 1; }
+.axis { display: flex; justify-content: space-between; margin-top: 3px; color: var(--muted); }
+.tip { position: absolute; top: 8px; z-index: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); box-shadow: var(--shadow); pointer-events: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tip span { display: block; color: var(--muted); }
+.cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cores figure { margin: 0; }
+.cores .chart { height: 84px; }
+.cores figcaption { display: flex; justify-content: space-between; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px 20px; margin: 20px 0 0; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; font-size: 19px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* ---- Menu chuột phải, thông báo ---- */
+.menu { position: fixed; z-index: 5; min-width: 210px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); box-shadow: var(--shadow); }
+.menu button { display: block; width: 100%; padding: 6px 12px; border: 0; border-radius: 4px; background: none; text-align: left; }
+.menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--hover); }
+[data-theme=dark] .menu button:hover:not(:disabled) { background: #3d3d3d; }
+.menu button:disabled { cursor: default; color: var(--muted); opacity: .7; }
+.toast { position: fixed; left: 50%; bottom: 22px; z-index: 4; transform: translateX(-50%); margin: 0; max-width: min(60ch, 90vw); padding: 10px 18px; border-radius: 6px; background: var(--ink); color: var(--bg); }
+
+@media (max-width: 1000px) {
+  .nav { width: 54px; }
+  .nav-item span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #search { width: 200px; }
+  .detail { width: 300px; }
+}
+@media (max-width: 760px) {
+  .body { flex-direction: column; }
+  .detail { order: -1; width: 100%; max-height: 45%; border-left: 0; border-bottom: 1px solid var(--line); }
+  .commands { margin-left: 0; }
+  .cmd span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .perf { flex-direction: column; height: auto; }
+  .devices { display: flex; width: 100%; border-right: 0; border-bottom: 1px solid var(--line); }
+  .device { width: auto; flex: none; }
+  .sheet { padding: 12px 14px 24px; }
+}
+@media (forced-colors: active) {
+  tbody tr.on td { background: Highlight; color: HighlightText; }
+  .chart, .device .mini { border-color: CanvasText; }
+}

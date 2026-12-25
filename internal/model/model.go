@@ -1,0 +1,294 @@
+// Package model chứa kiểu dữ liệu chung giữa phần lấy mẫu, phần chấm điểm và máy chủ.
+package model
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// ID nhận ra đúng một tiến trình. Windows cấp lại PID sau khi tiến trình đóng,
+// nên PID đứng riêng có thể trỏ nhầm sang chương trình khác.
+type ID struct {
+	PID   uint32
+	Start uint64 // thời điểm tạo, đơn vị 100 ns như Windows trả về
+}
+
+func (id ID) String() string {
+	return strconv.FormatUint(uint64(id.PID), 10) + "-" + strconv.FormatUint(id.Start, 10)
+}
+
+// MarshalText ghi ID thành chuỗi, vì Start vượt quá số nguyên lớn nhất JavaScript giữ chính xác được.
+func (id ID) MarshalText() ([]byte, error) { return []byte(id.String()), nil }
+
+func (id *ID) UnmarshalText(b []byte) error {
+	pid, start, ok := strings.Cut(string(b), "-")
+	if !ok {
+		return fmt.Errorf("mã tiến trình sai dạng")
+	}
+	p, err := strconv.ParseUint(pid, 10, 32)
+	if err != nil {
+		return fmt.Errorf("mã tiến trình sai dạng")
+	}
+	s, err := strconv.ParseUint(start, 10, 64)
+	if err != nil {
+		return fmt.Errorf("mã tiến trình sai dạng")
+	}
+	*id = ID{PID: uint32(p), Start: s}
+	return nil
+}
+
+// Proc là số liệu thô của một tiến trình tại một thời điểm.
+type Proc struct {
+	ID        ID
+	ParentPID uint32
+	Name      string
+	Path      string
+	System    bool          // nằm trong thư mục Windows mà người dùng thường không ghi được
+	Locked    bool          // chỉ xem: dừng nó sẽ làm hỏng phiên Windows
+	CPUTime   time.Duration // tổng thời gian CPU đã dùng, cộng mọi nhân
+	Mem       uint64        // RAM riêng, tính bằng byte
+	Working   uint64        // RAM gồm cả phần dùng chung
+	Commit    uint64        // bộ nhớ đã xin, gồm cả phần nằm trong file trang
+	Read      uint64        // tổng byte đã đọc: đĩa, mạng và đường ống
+	Written   uint64
+	Threads   uint32
+	Handles   uint32
+	Suspended bool
+	User      string    // trống khi không có quyền hỏi
+	Arch      string    // "x64", "x86", "arm64"
+	Elevated  bool      // chạy bằng quyền quản trị
+	Window    string    // tiêu đề cửa sổ chính, trống khi chạy nền
+	Hung      bool      // cửa sổ không phản hồi
+	Services  string    // tên các dịch vụ chạy bên trong, cách nhau bằng dấu phẩy
+	File      *FileInfo // nil khi còn đang kiểm tra; không sửa sau khi đã gắn vào
+}
+
+// Trạng thái chữ ký số.
+const (
+	SigValid     = "valid"
+	SigNone      = "none"
+	SigBroken    = "broken"    // file bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi
+	SigUntrusted = "untrusted" // có ký nhưng Windows không tin chứng chỉ
+	SigUnknown   = "unknown"   // không kiểm tra được
+)
+
+// Signature là kết quả kiểm tra chữ ký số của một file.
+type Signature struct {
+	State     string `json:"state"`
+	Signer    string `json:"signer,omitempty"` // tên trong chứng chỉ, chỉ để hiển thị
+	Microsoft bool   `json:"ms,omitempty"`     // chuỗi chứng chỉ dẫn về đúng gốc của Microsoft
+	Catalog   bool   `json:"cat,omitempty"`    // chữ ký nằm trong danh mục của Windows
+	Code      uint32 `json:"code"`             // mã Windows trả về
+}
+
+// FileInfo là thông tin đọc từ file. Title, Company và Version do file tự khai, ai cũng ghi được,
+// nên chỉ dùng làm tên hiển thị khi chữ ký hợp lệ.
+type FileInfo struct {
+	Title    string    `json:"title,omitempty"`
+	Company  string    `json:"company,omitempty"`
+	Version  string    `json:"version,omitempty"`
+	Size     int64     `json:"size"`
+	Modified int64     `json:"modified"` // mili giây Unix
+	Sig      Signature `json:"sig"`
+}
+
+// Disk và Net giữ bộ đếm cộng dồn, engine tính ra tốc độ.
+type Disk struct {
+	Name, Model string
+	Size        uint64
+	Read, Write uint64
+	Idle, Clock int64 // thời gian rảnh và đồng hồ của ổ, cùng đơn vị
+}
+
+type Net struct {
+	Name, Model string
+	WiFi        bool
+	Speed       uint64 // bit mỗi giây
+	Recv, Sent  uint64
+}
+
+type CoreTime struct{ Idle, Total time.Duration }
+
+// Hardware là phần không đổi khi máy đang chạy.
+type Hardware struct {
+	CPU     string `json:"cpu"`
+	MHz     uint32 `json:"mhz"`
+	Cores   int    `json:"cores"`
+	Threads int    `json:"threads"`
+}
+
+// Sample là một lần chụp toàn máy.
+type Sample struct {
+	At       time.Time
+	Procs    []Proc
+	CPUIdle  time.Duration // cộng mọi nhân
+	CPUTotal time.Duration // cộng mọi nhân, gồm cả lúc rảnh
+	MemUsed  uint64
+	MemTotal uint64
+
+	HW          Hardware
+	Cores       []CoreTime
+	Disks       []Disk
+	Nets        []Net
+	Uptime      time.Duration
+	Threads     uint32
+	Handles     uint32
+	Commit      uint64
+	CommitLimit uint64
+	Cached      uint64
+	Paged       uint64
+	NonPaged    uint64
+}
+
+// Conn là một kết nối TCP.
+type Conn struct {
+	Local  string `json:"local"`
+	Remote string `json:"remote,omitempty"` // trống khi đang chờ người khác gọi tới
+	State  string `json:"state"`
+}
+
+// Detail là thông tin chỉ hỏi khi người dùng mở một tiến trình.
+type Detail struct {
+	CommandLine string    `json:"cmd,omitempty"`
+	Priority    string    `json:"prio,omitempty"`
+	File        *FileInfo `json:"file,omitempty"`
+	Conns       []Conn    `json:"conns"`
+}
+
+// Service là một dịch vụ Windows.
+type Service struct {
+	Name     string    `json:"name"`
+	Display  string    `json:"display"`
+	About    string    `json:"about,omitempty"`
+	State    string    `json:"state"` // running, stopped, paused, pending
+	PID      uint32    `json:"pid,omitempty"`
+	Start    string    `json:"start"` // auto, delayed, trigger, manual, disabled
+	User     string    `json:"user,omitempty"`
+	Path     string    `json:"path,omitempty"` // DLL bên trong nếu chạy trong svchost.exe
+	Command  string    `json:"cmd,omitempty"`
+	System   bool      `json:"sys,omitempty"`
+	Category string    `json:"cat"`
+	File     *FileInfo `json:"file,omitempty"`
+}
+
+// Startup là một mục tự chạy khi đăng nhập.
+type Startup struct {
+	Name     string    `json:"name"`
+	Command  string    `json:"cmd,omitempty"`
+	Path     string    `json:"path,omitempty"`
+	From     string    `json:"from"` // user, machine, machine32, folder, folderAll, store
+	Enabled  bool      `json:"on"`
+	System   bool      `json:"sys,omitempty"`
+	Category string    `json:"cat"`
+	File     *FileInfo `json:"file,omitempty"`
+}
+
+// Source là nơi cung cấp số liệu: máy thật hoặc máy mô phỏng.
+type Source interface {
+	// Sample trả về vùng nhớ dùng lại, chỉ có giá trị tới lần gọi kế tiếp.
+	// Hàm này không được chờ đĩa hoặc mạng.
+	Sample() (*Sample, error)
+
+	// Các hàm dưới chạy khi người dùng bấm, được phép chậm và được gọi từ nhiều luồng.
+	Detail(ID) (*Detail, error)
+	Services() ([]Service, error)
+	Startup() ([]Startup, error)
+	Icon(path string) ([]byte, error) // ảnh PNG
+	Reveal(path string) error         // mở thư mục chứa file
+	Stop(ID) error
+	Suspend(ID) error
+	Resume(ID) error
+}
+
+var (
+	ErrGone   = errors.New("tiến trình đã đóng")
+	ErrDenied = errors.New("Windows không cho phép")
+	ErrLocked = errors.New("tiến trình lõi của Windows, chỉ xem")
+)
+
+// Row là một tiến trình đã tính xong, sẵn sàng để hiển thị.
+// Mọi trường đều so sánh được bằng ==, để máy chủ biết dòng nào đã đổi.
+type Row struct {
+	ID        ID      `json:"id"`
+	Parent    string  `json:"par,omitempty"` // trống khi tiến trình cha đã đóng
+	Name      string  `json:"name"`
+	Path      string  `json:"path,omitempty"`
+	System    bool    `json:"sys,omitempty"`
+	Locked    bool    `json:"lock,omitempty"`
+	CPU       float64 `json:"cpu"` // phần trăm trên toàn máy, trung bình vài giây gần nhất
+	Mem       uint64  `json:"mem"`
+	Working   uint64  `json:"ws"`
+	Commit    uint64  `json:"com"`
+	Read      uint64  `json:"rd,omitempty"` // byte mỗi giây
+	Write     uint64  `json:"wr,omitempty"`
+	CPUTime   int64   `json:"time"` // giây
+	Threads   uint32  `json:"thr"`
+	Handles   uint32  `json:"hnd"`
+	Suspended bool    `json:"susp,omitempty"`
+	Hung      bool    `json:"hung,omitempty"`
+	User      string  `json:"user,omitempty"`
+	Arch      string  `json:"arch,omitempty"`
+	Elevated  bool    `json:"elev,omitempty"`
+	Window    string  `json:"win,omitempty"`
+	Services  string  `json:"svc,omitempty"`
+	Title     string  `json:"title,omitempty"` // chỉ có khi chữ ký hợp lệ
+	Signer    string  `json:"signer,omitempty"`
+	Microsoft bool    `json:"ms,omitempty"`
+	Sig       string  `json:"sig,omitempty"` // trống khi còn đang kiểm tra
+	Category  string  `json:"cat"`
+	Started   int64   `json:"at,omitempty"` // mili giây Unix
+}
+
+// Point là một điểm trên biểu đồ hiệu năng.
+type Point struct {
+	At    int64        `json:"t"` // mili giây Unix
+	CPU   float64      `json:"cpu"`
+	Mem   float64      `json:"mem"` // phần trăm
+	Cores []float64    `json:"cores,omitempty"`
+	Disks [][3]float64 `json:"disks,omitempty"` // phần trăm bận, byte đọc và ghi mỗi giây
+	Nets  [][2]float64 `json:"nets,omitempty"`  // byte nhận và gửi mỗi giây
+}
+
+type DiskInfo struct {
+	Name  string `json:"name"`
+	Model string `json:"model"`
+	Size  uint64 `json:"size"`
+}
+
+type NetInfo struct {
+	Name  string `json:"name"`
+	Model string `json:"model"`
+	WiFi  bool   `json:"wifi,omitempty"`
+	Speed uint64 `json:"speed"`
+}
+
+// Machine là thông tin chung của máy.
+type Machine struct {
+	Hardware
+	Uptime      int64      `json:"uptime"` // giây
+	Procs       int        `json:"procs"`
+	ThreadCount uint32     `json:"threadCount"`
+	Handles     uint32     `json:"handles"`
+	MemUsed     uint64     `json:"memUsed"`
+	MemTotal    uint64     `json:"memTotal"`
+	Commit      uint64     `json:"commit"`
+	CommitLimit uint64     `json:"commitLimit"`
+	Cached      uint64     `json:"cached"`
+	Paged       uint64     `json:"paged"`
+	NonPaged    uint64     `json:"nonPaged"`
+	Disks       []DiskInfo `json:"disks"`
+	Nets        []NetInfo  `json:"nets"`
+}
+
+// State là toàn cảnh máy sau khi tính.
+type State struct {
+	Ready   bool // false khi mới có một lần chụp, chưa tính được CPU
+	CPU     float64
+	Machine Machine
+	Now     Point
+	History []Point // cũ trước, gồm cả Now
+	Rows    []Row
+}

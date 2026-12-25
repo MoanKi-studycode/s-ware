@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>S-ware</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js"></script>
+</head>
+<body>
+<nav id="nav" class="nav">
+  <button id="fold" class="nav-item" type="button"></button>
+  <div id="tabs" class="tabs"></div>
+  <button id="theme" class="nav-item" type="button"></button>
+</nav>
+<div class="page">
+  <header class="bar">
+    <h1 id="title"></h1>
+    <span id="demo" class="tag" hidden></span>
+    <input id="search" type="search" autocomplete="off" spellcheck="false">
+    <div id="commands" class="commands"></div>
+  </header>
+  <p id="notice" class="notice" role="alert" hidden></p>
+  <div class="body">
+    <main id="view" class="view"></main>
+    <aside id="detail" class="detail" hidden></aside>
+  </div>
+</div>
+<div id="menu" class="menu" role="menu" hidden></div>
+<p id="toast" class="toast" role="status" hidden></p>
+</body>
+</html>
