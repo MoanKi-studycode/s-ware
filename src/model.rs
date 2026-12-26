@@ -126,6 +126,10 @@ impl FileInfo {
     pub fn official(&self) -> bool {
         self.valid() && self.sig.microsoft
     }
+    /// Tên do file tự khai, chỉ hiện khi có chữ ký bảo đảm.
+    pub fn called(&self) -> &str {
+        if self.valid() { &self.title } else { "" }
+    }
 }
 
 /// Disk và Net giữ bộ đếm cộng dồn, engine tính ra tốc độ.
@@ -482,7 +486,44 @@ pub enum Fail {
     Declined,
     Cancelled,
     Busy,
+    Partial,         // chỉ làm được một phần, phần đó đã nằm trong nhật ký
+    History,         // không ghi được đường về nên không làm
+    Unsaved,         // không ghi được lựa chọn của người dùng
+    NoPick,          // chưa chọn chương trình nào
+    Sweeping,        // đang quét hoặc dọn dở
     Os(u32, String), // mã lỗi của Windows và chỗ xảy ra
+}
+
+impl Fail {
+    /// Khóa của câu giải thích, nằm sau "errors.".
+    pub fn code(&self) -> &'static str {
+        match self {
+            Fail::Gone => "gone",
+            Fail::Denied => "denied",
+            Fail::Locked => "locked",
+            Fail::Core => "core",
+            Fail::Needed => "needed",
+            Fail::Protected => "protected",
+            Fail::ViewOnly => "viewonly",
+            Fail::Same => "same",
+            Fail::Changed => "changed",
+            Fail::Refused => "refused",
+            Fail::Slow => "slow",
+            Fail::Off => "off",
+            Fail::NoDelay => "nodelay",
+            Fail::Held => "held",
+            Fail::InUse => "inuse",
+            Fail::Declined => "declined",
+            Fail::Cancelled => "cancelled",
+            Fail::Busy => "busy",
+            Fail::Partial => "partial",
+            Fail::History => "history",
+            Fail::Unsaved => "unsaved",
+            Fail::NoPick => "nopick",
+            Fail::Sweeping => "sweeping",
+            Fail::Os(..) => "failed",
+        }
+    }
 }
 
 /// Ai đã mở chương trình đứng đầu nhóm.
