@@ -42,6 +42,14 @@ How to stay within the targets:
 - Send only what changed to the interface.
 - Run memory inspection and signature checks in the background, with a limit on concurrent work.
 
+## Installation
+
+S-ware installs in Program Files, so it has to ask for administrator rights once. Installing in the user's own folder would not need that question, but malware running with normal rights could then replace `S-ware.exe` and wait for the user to grant administrator rights to the fake one. The version that runs without installing does not have this protection.
+
+The installer is the same program as `S-ware.exe`; the only difference is that opening it installs it. No extra packaging tool is needed.
+
+Uninstalling keeps `%LOCALAPPDATA%\S-ware`, because the history there records what was changed on the computer. A running `.exe` cannot delete itself, so it is moved to the Windows temporary folder and deleted at the next restart.
+
 ## Managing apps and services
 
 ### Groups

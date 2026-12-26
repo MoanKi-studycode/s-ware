@@ -23,7 +23,7 @@ go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./sc
 go vet . ./internal/engine ./internal/server ./internal/demo ./internal/lang ./scripts/dong-goi
 node --check web/app.js                                # nếu có Node
 node scripts/check-lang.mjs                            # hai bản ngôn ngữ của giao diện có khớp nhau không
-go run ./scripts/dong-goi                              # đóng gói: dist/S-ware.exe và SHA256SUMS.txt
+go run ./scripts/dong-goi                              # đóng gói vào dist: S-ware.exe, S-ware-Setup.exe và SHA256SUMS.txt
 ```
 
 - Thoát S-ware ở khay hệ thống trước khi chạy bản mới (trừ `--demo`). Nếu không, bản mới chỉ gọi cửa sổ của bản cũ rồi thoát.
@@ -37,6 +37,7 @@ Các test này chạm vào máy thật. **Hỏi người dùng trước khi ch�
 - `TestLive...` đọc danh sách tiến trình thật và dừng một tiến trình do chính test tạo ra.
 - `TestLiveDeep` sửa bộ nhớ của một tiến trình do chính test tạo ra. Chỉ chạy trên máy ảo của GitHub.
 - `TestLiveAudit` tạo rồi giấu một dịch vụ thật, cũng chỉ chạy trên máy ảo của GitHub.
+- `TestLiveInstall` cài rồi gỡ S-ware thật trong Program Files. Chỉ chạy trên máy ảo của GitHub.
 - `TestLiveUndo...` đổi mục khởi động, tác vụ và dịch vụ thật rồi hoàn tác. Tự bỏ qua nếu không chạy trên máy ảo của GitHub.
 
 Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
@@ -82,6 +83,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/posture_windows.go` | Dữ liệu cho tab An toàn (`Audit`) |
 | `internal/win/gpu_windows.go` | GPU theo từng tiến trình |
 | `internal/win/startup_windows.go` | Mục khởi động, dịch vụ, tìm file thật trong dòng lệnh (`target`) |
+| `internal/win/install_windows.go` | Cài vào Program Files và gỡ cài đặt |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/server/safety.go` | Tab An toàn và danh sách tin cậy |

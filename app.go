@@ -13,9 +13,12 @@ import (
 	"github.com/MoanKi-studycode/s-ware/web"
 )
 
+// setup là "1" ở file S-ware-Setup.exe, do lệnh đóng gói đặt. Hai file chỉ khác nhau ở chỗ này.
+var setup string
+
 type options struct {
-	demo, clean, printURL bool
-	job                   string
+	demo, clean, printURL, remove bool
+	job                           string
 }
 
 func parse() options {
@@ -24,6 +27,7 @@ func parse() options {
 	flag.BoolVar(&o.clean, "sach", false, "máy mô phỏng không có chương trình lạ")
 	flag.BoolVar(&o.printURL, "in-url", false, "in địa chỉ giao diện ra màn hình thay vì mở cửa sổ")
 	flag.StringVar(&o.job, "thuc-hien", "", "dùng nội bộ: làm một thay đổi bằng quyền quản trị rồi thoát")
+	flag.BoolVar(&o.remove, "go-bo", false, "gỡ bản đã cài")
 	flag.Parse()
 	return o
 }

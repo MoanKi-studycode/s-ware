@@ -1,5 +1,5 @@
-// Lệnh dong-goi tạo bản phát hành trong thư mục dist: S-ware.exe có biểu tượng, thông tin
-// phiên bản và manifest, kèm SHA256SUMS.txt. Chạy ở thư mục gốc của dự án:
+// Lệnh dong-goi tạo bản phát hành trong thư mục dist: S-ware.exe chạy ngay và S-ware-Setup.exe để cài, có
+// biểu tượng, thông tin phiên bản và manifest, kèm SHA256SUMS.txt. Chạy ở thư mục gốc của dự án:
 //
 //	go run ./scripts/dong-goi
 //	go run ./scripts/dong-goi -tag v0.1.0-rc.1
@@ -52,36 +52,44 @@ func pack(version string) error {
 	if _, err := os.Stat("main_windows.go"); err != nil {
 		return fmt.Errorf("hãy chạy ở thư mục gốc của dự án: %w", err)
 	}
-	obj, err := resources(assets.Icon, version)
-	if err != nil {
+	if err := os.MkdirAll("dist", 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(sysoPath, obj, 0o644); err != nil {
+	var sums string
+	for _, file := range []struct{ name, setup string }{{"S-ware.exe", ""}, {"S-ware-Setup.exe", "1"}} {
+		b, err := build(version, file.name, file.setup)
+		if err != nil {
+			return err
+		}
+		// Định dạng của sha256sum, để kiểm tra được bằng "sha256sum -c".
+		sums += fmt.Sprintf("%x  %s\n", sha256.Sum256(b), file.name)
+	}
+	if err := os.WriteFile(filepath.Join("dist", "SHA256SUMS.txt"), []byte(sums), 0o644); err != nil {
 		return err
+	}
+	fmt.Printf("S-ware %s\n%s", version, sums)
+	return nil
+}
+
+// build tạo một file trong dist. Bản cài đặt là cùng một chương trình, chỉ khác là mở lên thì tự cài.
+func build(version, name, setup string) ([]byte, error) {
+	obj, err := resources(assets.Icon, version, name)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(sysoPath, obj, 0o644); err != nil {
+		return nil, err
 	}
 	// Để lại thì lần build sau có thể mang số phiên bản cũ.
 	defer os.Remove(sysoPath)
 
-	if err := os.MkdirAll("dist", 0o755); err != nil {
-		return err
-	}
-	exe := filepath.Join("dist", "S-ware.exe")
+	exe := filepath.Join("dist", name)
 	cmd := exec.Command("go", "build", "-trimpath", "-ldflags",
-		"-s -w -H windowsgui -X github.com/MoanKi-studycode/s-ware/internal/server.Version="+version, "-o", exe, ".")
+		"-s -w -H windowsgui -X main.setup="+setup+" -X github.com/MoanKi-studycode/s-ware/internal/server.Version="+version, "-o", exe, ".")
 	cmd.Env = append(os.Environ(), "GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("go build: %w", err)
+		return nil, fmt.Errorf("go build: %w", err)
 	}
-	b, err := os.ReadFile(exe)
-	if err != nil {
-		return err
-	}
-	// Định dạng của sha256sum, để kiểm tra được bằng "sha256sum -c".
-	sum := fmt.Sprintf("%x  S-ware.exe\n", sha256.Sum256(b))
-	if err := os.WriteFile(filepath.Join("dist", "SHA256SUMS.txt"), []byte(sum), 0o644); err != nil {
-		return err
-	}
-	fmt.Printf("S-ware %s, %d byte\n%s", version, len(b), sum)
-	return nil
+	return os.ReadFile(exe)
 }

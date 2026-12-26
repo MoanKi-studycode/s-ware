@@ -21,6 +21,7 @@ Số phiên bản chỉ nằm ở `internal/server/server.go`, và phải khớp
 
 | File | Để làm gì |
 |---|---|
+| `S-ware-Setup.exe` | Cài S-ware vào Program Files, có lối tắt trong menu Start và gỡ cài đặt được |
 | `S-ware.exe` | Bản chạy ngay, không cần cài đặt |
 | `SHA256SUMS.txt` | Mã băm để kiểm tra file tải về |
 | Chứng nhận nguồn gốc của GitHub | Chứng minh file được build từ đúng mã trong kho này |
@@ -44,6 +45,7 @@ File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lê
 - [ ] Mở được trên Windows 10 và Windows 11, bằng tài khoản thường và tài khoản quản trị.
 - [ ] Không có file hệ thống nào bị báo đáng ngờ.
 - [ ] Tắt rồi hoàn tác một mục khởi động và một dịch vụ (từ v0.3.0).
+- [ ] Cài, cài đè lên, rồi gỡ trong Cài đặt của Windows.
 - [ ] CPU và RAM trong [mục tiêu](DESIGN-vi.md#mục-tiêu-hiệu-năng).
 - [ ] Đã quét bằng Microsoft Defender. Nếu bị báo nhầm thì gửi file cho Microsoft xem xét trước khi phát hành.
 

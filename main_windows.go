@@ -8,6 +8,7 @@ import (
 
 	"github.com/MoanKi-studycode/s-ware/assets"
 	"github.com/MoanKi-studycode/s-ware/internal/lang"
+	"github.com/MoanKi-studycode/s-ware/internal/model"
 	"github.com/MoanKi-studycode/s-ware/internal/server"
 	"github.com/MoanKi-studycode/s-ware/internal/win"
 )
@@ -17,11 +18,16 @@ func main() {
 	tune()
 	o := parse()
 	if o.job != "" {
-		os.Exit(win.RunJob(o.job))
+		os.Exit(win.RunJob(o.job, server.Version))
 	}
 	var err error
+	server.SavedLanguage(win.DataDir())
 	if o.demo {
 		err = runDemo(o, win.OpenWindow)
+	} else if o.remove {
+		remove()
+	} else if setup == "1" && !win.Installed() {
+		install()
 	} else {
 		err = run(o)
 	}
@@ -32,7 +38,6 @@ func main() {
 }
 
 func run(o options) error {
-	server.SavedLanguage(win.DataDir())
 	if !win.First() {
 		if !win.ShowOther() {
 			return errors.New(lang.Now().OtherStuck)
@@ -71,4 +76,34 @@ func run(o options) error {
 	s.Close()
 	<-done
 	return err
+}
+
+func install() {
+	words := lang.Now()
+	question := fmt.Sprintf(words.InstallAsk, server.Version, win.InstallDir())
+	if old := win.InstalledVersion(); old != "" {
+		question = fmt.Sprintf(words.UpdateAsk, old, server.Version)
+	}
+	if win.Ask(words.Setup, question) {
+		report(win.Install())
+	}
+}
+
+func remove() {
+	words := lang.Now()
+	if win.Ask(words.Remove, fmt.Sprintf(words.RemoveAsk, win.DataDir())) && report(win.Uninstall()) {
+		win.Notify(words.RemoveDone)
+	}
+}
+
+func report(err error) bool {
+	switch words := lang.Now(); {
+	case err == nil:
+		return true
+	case errors.Is(err, model.ErrDeclined):
+		win.Notify(words.Declined)
+	default:
+		win.Alert(words.InstallFailed + "\n\n" + err.Error())
+	}
+	return false
 }

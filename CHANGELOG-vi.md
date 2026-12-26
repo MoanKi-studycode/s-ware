@@ -29,6 +29,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 - Dừng, tạm dừng và chạy tiếp chương trình, có hộp xác nhận của Windows. Phần lõi của Windows chỉ xem.
 - Giao diện tiếng Việt (mặc định) và tiếng Anh, nền sáng và nền tối. Lựa chọn của bạn được giữ lại sau khi thoát. Chạy qua máy chủ nội bộ chỉ nghe `127.0.0.1`.
 - Biểu tượng ở khay hệ thống.
+- Bộ cài đưa S-ware vào Program Files, có lối tắt trong menu Start và gỡ cài đặt được. Vẫn có bản chạy ngay, không cần cài.
 - Lệnh đóng gói `go run ./scripts/dong-goi`: tạo `S-ware.exe` có biểu tượng và thông tin phiên bản, kèm `SHA256SUMS.txt`.
 - Máy mô phỏng: `--demo`, thêm `--sach` để bỏ các chương trình lạ.
 - Tài liệu thiết kế, lộ trình và quy trình phát hành, bằng tiếng Việt và tiếng Anh.

@@ -42,6 +42,14 @@ Cách giữ mục tiêu:
 - Chỉ gửi phần thay đổi cho giao diện.
 - Soi bộ nhớ và kiểm tra chữ ký chạy ở luồng nền, có giới hạn số việc cùng lúc.
 
+## Cài đặt
+
+S-ware được cài vào Program Files nên phải xin quyền quản trị một lần. Cài trong thư mục của người dùng thì không phải hỏi, nhưng mã độc chạy bằng quyền thường sẽ thay được `S-ware.exe`, rồi chờ người dùng cấp quyền quản trị cho bản giả. Bản chạy ngay không có lớp bảo vệ này.
+
+Bộ cài là cùng một chương trình với `S-ware.exe`, chỉ khác là mở lên thì tự cài. Nhờ vậy không cần thêm công cụ đóng gói nào.
+
+Gỡ cài đặt giữ lại `%LOCALAPPDATA%\S-ware`, vì nhật ký ở đó ghi những gì đã đổi trên máy. File `.exe` đang chạy không tự xóa được, nên nó được dời vào thư mục tạm của Windows và bị xóa ở lần khởi động sau.
+
 ## Quản lý ứng dụng và dịch vụ
 
 ### Phân loại

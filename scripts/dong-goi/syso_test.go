@@ -14,7 +14,7 @@ import (
 
 // Đọc lại bằng bộ đọc PE của Go và đi hết cây tài nguyên, như Windows sẽ làm.
 func TestResources(t *testing.T) {
-	obj, err := resources(assets.Icon, server.Version)
+	obj, err := resources(assets.Icon, server.Version, "S-ware.exe")
 	if err != nil {
 		t.Fatal(err)
 	}
