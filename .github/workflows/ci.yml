@@ -23,35 +23,33 @@ jobs:
           persist-credentials: false
       - run: bash scripts/check-docs.sh
 
-  # Máy của GitHub dùng xong là xóa, nên chạy được cả test chạm vào Windows thật
-  # (internal/win), điều không nên làm trên máy đang dùng.
-  go:
+  # Quy tắc bảo vệ nhánh main bắt buộc một mục tên "go", đặt từ khi dự án còn viết bằng Go. Muốn đổi tên ở đây thì
+  # chủ kho phải đổi quy tắc đó cùng lúc, nếu không sẽ không gộp được pull request nào.
+  # Rust có sẵn trên máy của GitHub, nên không cần tải thêm action nào.
+  rust:
     name: go
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
+      - name: Phiên bản Rust
+        run: rustup show active-toolchain; cargo --version
       - name: Định dạng mã
-        shell: bash
-        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
-      - name: Vet
-        run: go vet . ./internal/engine ./internal/server ./internal/demo ./internal/lang ./scripts/dong-goi
-      - name: Vet bản mô phỏng trên Linux
-        shell: bash
-        run: GOOS=linux go vet .
-      - name: Cú pháp giao diện
-        shell: bash
-        run: for f in web/*.js; do node --check "$f"; done && node scripts/check-lang.mjs
+        run: cargo fmt --check
+      - name: Soát lỗi
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Test
-        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./internal/win ./scripts/dong-goi
+        run: cargo test --locked
+      # Máy của GitHub dùng xong là xóa, nên chạy được cả test đổi Windows thật (src/win/live.rs),
+      # điều không nên làm trên máy đang dùng.
+      - name: Test trên Windows thật
+        run: cargo test --locked live -- --ignored --test-threads=1
       - name: Đóng gói
-        run: go run ./scripts/dong-goi
-      # Cài rồi gỡ bằng đúng file sẽ phát hành. Test Go không thử được việc chương trình tự gỡ chính nó.
+        shell: bash
+        run: bash scripts/package.sh
+      # Cài rồi gỡ bằng đúng file sẽ phát hành. Test ở trên không thử được việc chương trình tự gỡ chính nó.
       - name: Cài và gỡ bản đóng gói
         shell: pwsh
         run: |

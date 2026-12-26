@@ -4,44 +4,44 @@
 
 Tài liệu này ghi các quyết định và lý do. Quy tắc viết mã nằm trong [CLAUDE.md](../CLAUDE.md), cách chấm điểm nằm trong [README](../README-vi.md#cách-chấm-điểm).
 
-## Vì sao chọn Go
+## Vì sao chọn Rust và Win32
 
-| | Go | Rust |
+Các bản tới v0.5.0 viết bằng Go, giao diện là trang web trong WebView2. Từ v0.6.0, cả chương trình được viết lại bằng Rust và tự vẽ giao diện.
+
+| | Go và WebView2 | Rust và Win32 |
 |---|---|---|
-| RAM | Có bộ dọn rác nên tốn hơn | Ít hơn |
-| CPU | Đủ dùng: S-ware chỉ lấy mẫu mỗi 2 đến 5 giây | Đủ dùng |
-| Phụ thuộc | Thư viện chuẩn có sẵn máy chủ HTTP và gọi được Win32 | Cần thư viện ngoài cho cả hai |
-| Lỗi bộ nhớ | An toàn, trừ các đoạn gọi Win32 bằng `unsafe` | An toàn, trừ các đoạn gọi Win32 bằng `unsafe` |
+| RAM khi mở cửa sổ | Khoảng 97 MB, phần lớn là WebView2 | Khoảng 26 MB |
+| Mạng | WebView2 tự gửi dữ liệu chẩn đoán cho Microsoft, không tắt được | Không có kết nối nào |
+| Chỗ có thể bị tấn công | Máy chủ nội bộ và trang web | Không mở cổng mạng, không chạy mã JavaScript |
+| File `.exe` | Khoảng 9 MB, cần có WebView2 trên máy | Chưa tới 2 MB, không cần gì thêm |
+| Phụ thuộc | Chỉ thư viện chuẩn | Chỉ thư viện chuẩn |
+| Trình đọc màn hình | Có sẵn nhờ trang web | Chưa có, phải tự làm |
 
-Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ kiểm tra. Phần RAM chênh lệch được giữ trong giới hạn bằng mục tiêu bên dưới.
+Lý do chính là RAM: khi mở cửa sổ, bản cũ dùng nhiều hơn cả Task Manager, và đã hết cách giảm chừng nào còn WebView2. Đổi lại, S-ware phải tự lo mọi thứ mà trình duyệt vốn làm hộ: chữ, bảng, cuộn, bàn phím.
 
-**Khi nào xem lại:** nếu bản v0.1.0 đã tối ưu mà vẫn vượt mục tiêu RAM hoặc CPU thì cân nhắc chuyển phần lấy mẫu sang Rust.
+Các hàm Win32 được khai báo bằng tay thay vì dùng thư viện `windows`, vì một công cụ bảo mật càng ít phụ thuộc càng dễ kiểm tra. JSON, XML và Base64 cũng tự viết, chỉ vừa đủ dùng.
 
 ## Mục tiêu hiệu năng
 
 | Chỉ số | Chạy nền | Đang mở giao diện |
 |---|---|---|
-| Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 2% |
-| Đo được | 0,02% | 0,15%, gồm cả WebView2 |
-| Mục tiêu RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
-| Đo được | 17,1 MB | 21,5 MB |
+| Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 1% |
+| Đo được | 0,006% | 0,07% |
+| Mục tiêu RAM riêng | dưới 20 MB | dưới 40 MB |
+| Đo được | 13 MB | 26 MB, vừa xem hết các tab thì khoảng 31 MB |
 | Chu kỳ lấy mẫu | 5 giây | 2 giây |
 
-Đo ngày 26/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 270 tiến trình) với mã của v0.5.0, từ 14 đến 25 giây mỗi trường hợp, sau khi lượt kiểm tra chữ ký lúc mới mở đã xong. Lượt này tốn khoảng 5 giây CPU trên một luồng, trong chưa đầy một phút, vì phải xét cả dịch vụ, tác vụ và mục khởi động. Phải đo lại ở mỗi bản.
+Đo ngày 26/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình) với mã của v0.6.0, từ 15 đến 20 giây mỗi trường hợp, sau khi lượt kiểm tra chữ ký lúc mới mở đã xong. Lượt này tốn khoảng 4 giây CPU trên một luồng, trong chưa đầy một phút, vì phải xét cả dịch vụ, tác vụ và mục khởi động. Phải đo lại ở mỗi bản.
 
-Thư viện chuẩn của Go giữ sẵn một vùng đệm 32 MB cho chế độ FIPS. S-ware không dùng tới, nhưng phần mềm diệt virus đọc qua nó khi quét một file `.exe` mới, và từ đó vùng này chiếm RAM cho tới lúc S-ware thoát. Vì vậy S-ware trả nó lại cho Windows mỗi phút một lần.
-
-RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Cột "Commit size" cao hơn nhiều, khoảng 55 MB, vì tính cả vùng đệm nói trên dù không dùng tới.
-
-Phần hiển thị trang (WebView2) đo riêng, không tính vào bảng. Khi cửa sổ đang mở nó chiếm khoảng 75 MB, nên cả S-ware vào khoảng 97 MB, so với 92 MB của Task Manager trên cùng máy. Vừa xem qua hết các tab thì có thể lên 120 MB rồi giảm lại. Thu nhỏ cửa sổ thì còn ít hơn, đóng cửa sổ thì bằng 0.
-
-Trước khi tối ưu, con số này là 199 MB. Phần lớn chỗ giảm được nằm ở giao diện, không nằm ở mã Go: bảng chỉ dựng những dòng đang nhìn thấy, tab đã rời đi thì bỏ, trang vẽ bằng CPU thay cho card đồ họa, và WebView2 được nhắc trả phần RAM lâu không dùng. Viết lại bằng Rust mà vẫn dùng WebView2 thì phần này giữ nguyên.
+RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Trên cùng máy, Task Manager dùng khoảng 80 MB.
 
 Cách giữ mục tiêu:
 
 - Kiểm tra chữ ký một lần cho mỗi file, nhớ kết quả theo đường dẫn, kích thước và thời gian sửa.
 - Dùng lại vùng nhớ giữa các lần lấy mẫu thay vì cấp phát mới.
-- Chỉ gửi phần thay đổi cho giao diện.
+- Vẽ bằng CPU thay cho card đồ họa, vì chỉ riêng việc nạp driver đã tốn thêm hàng chục MB. Mỗi lần vẽ mất khoảng 6 ms, và chỉ vẽ khi có số liệu mới hoặc khi bạn thao tác.
+- Bảng chỉ vẽ những dòng đang nhìn thấy.
+- Đóng cửa sổ thì bỏ luôn phần vẽ. Mỗi 30 đến 75 giây, S-ware trả lại cho Windows phần bộ nhớ đã dùng xong.
 - Soi bộ nhớ và kiểm tra chữ ký chạy ở luồng nền, có giới hạn số việc cùng lúc.
 - Không ai mở giao diện thì kiểm tra chữ ký ở chế độ nền của Windows, để ứng dụng khác luôn được dùng CPU và ổ đĩa trước. Danh sách dịch vụ cũng được đọc thưa hơn, và phần dành cho giao diện không được tính.
 
@@ -57,11 +57,15 @@ Gỡ cài đặt giữ lại `%LOCALAPPDATA%\S-ware`, vì nhật ký ở đó gh
 
 ## Cửa sổ và khay hệ thống
 
-Cửa sổ là của S-ware, bên trong là trang web do WebView2 vẽ. WebView2 có sẵn trong Windows 11 nên không phải kèm trình duyệt vào file `.exe`. Máy thiếu WebView2 thì S-ware mở bằng Edge như trước. Ba nút thu nhỏ, phóng to và đóng do chính Windows vẽ, nên menu xếp cửa sổ của Windows 11 vẫn dùng được.
+S-ware tự vẽ toàn bộ cửa sổ bằng Direct2D và DirectWrite, hai thư viện có sẵn trong Windows. Không có thanh tiêu đề riêng, nhưng việc kéo, đổi cỡ, đổ bóng và menu xếp cửa sổ của Windows 11 vẫn do chính Windows lo.
 
-Bảng xem nhanh ở khay hệ thống vẽ bằng Win32, không mở trang web, để hiện ngay và không tốn thêm RAM. Nhiệt độ card đồ họa chỉ được hỏi khi bảng đang mở, vì hỏi liên tục có thể đánh thức card rời của máy tính xách tay.
+Ô tìm kiếm là ô nhập chữ chuẩn của Windows, nên bộ gõ tiếng Việt dùng được như ở mọi ứng dụng khác.
 
-Về mạng: S-ware tắt việc tự tải thành phần, dò DNS và SmartScreen của WebView2, và trỏ mọi địa chỉ ngoài `127.0.0.1` vào một proxy không tồn tại. Đo ngày 26/12/2026 (WebView2 159) vẫn còn một kết nối tới Microsoft khi cửa sổ đang mở. Đó là dữ liệu chẩn đoán của chính WebView2, không có tham số nào tắt được. Đóng cửa sổ thì WebView2 thoát hẳn. Ai không muốn có kết nối này thì chạy `S-ware.exe --in-url` rồi mở địa chỉ được in ra bằng trình duyệt khác.
+Bảng xem nhanh ở khay hệ thống vẽ bằng GDI, không nạp Direct2D, để hiện ngay và không tốn thêm RAM khi chạy nền. Nhiệt độ card đồ họa chỉ được hỏi khi bảng đang mở, vì hỏi liên tục có thể đánh thức card rời của máy tính xách tay.
+
+S-ware không mở cổng mạng và không có kết nối nào ra ngoài. Nó chỉ nhận hai thông điệp từ chương trình khác cùng tài khoản: hiện cửa sổ và thoát. Bộ cài cần chúng để thay bản đang chạy.
+
+Chữ lấy từ chương trình khác, như tên tiến trình và dòng lệnh, luôn được làm sạch trước khi vẽ. Ký tự đảo chiều chữ bị thay bằng ký hiệu `�`, để tên file không giả được đuôi.
 
 ## Gom tiến trình và kiểm tra máy
 
@@ -77,7 +81,7 @@ Mục Kiểm tra máy là các luật chạy ngay trên máy, không phải mô 
 
 ### Báo khi có mục mới tự chạy
 
-S-ware nhờ Windows báo khi khóa registry, thư mục Startup, danh sách dịch vụ hoặc cây tác vụ thay đổi, nên không phải đọc lại liên tục. Danh sách đã biết nằm trong `tu-chay.json`, vì vậy mục được thêm lúc S-ware đang tắt vẫn được báo ở lần mở sau. Lần chạy đầu tiên chỉ ghi nhớ, không báo.
+S-ware nhờ Windows báo khi khóa registry, thư mục Startup, danh sách dịch vụ hoặc cây tác vụ thay đổi, nên không phải đọc lại liên tục. Khóa nào chưa có, như khóa `Run` của tài khoản Windows mới, thì S-ware canh khóa mẹ cho tới khi nó xuất hiện. Danh sách đã biết nằm trong `tu-chay.json`, vì vậy mục được thêm lúc S-ware đang tắt vẫn được báo ở lần mở sau. Lần chạy đầu tiên chỉ ghi nhớ, không báo.
 
 Không báo: phần của Windows và phần mềm bảo vệ, mục do chính người dùng vừa bật bằng S-ware, và bản mới của một chương trình đã biết có cùng người ký.
 
@@ -101,7 +105,7 @@ S-ware không mở file chỉ có trên OneDrive, vì làm vậy là bắt máy 
 
 Xóa nhầm thì không lấy lại được, nên phần này thà bỏ sót:
 
-- Chỉ dọn vài thư mục cố định, lấy đường dẫn từ Windows. Trang web chỉ gửi được tên loại, không gửi được đường dẫn.
+- Chỉ dọn vài thư mục cố định, lấy đường dẫn từ Windows. Giao diện chỉ chọn được tên loại, không đưa được đường dẫn.
 - Mỗi mục trong thư mục tạm được xóa trọn vẹn hoặc giữ trọn vẹn. Nó chỉ bị xóa khi mọi thứ bên trong đã cũ hơn 7 ngày, tính cả ngày tạo lẫn ngày sửa, và không file nào đang mở.
 - Không đi theo liên kết. Thư mục có liên kết trỏ ra ngoài thì để nguyên.
 - Trình duyệt chỉ mất bộ nhớ đệm, và chỉ khi nó đang đóng.
@@ -225,6 +229,7 @@ Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ 
 
 ## Giới hạn
 
+- Trình đọc màn hình chưa đọc được nội dung cửa sổ, vì S-ware tự vẽ và chưa cung cấp thông tin cho UI Automation. Hộp xác nhận và ô tìm kiếm là của Windows nên vẫn đọc được.
 - S-ware không dùng driver nhân, nên không biết chắc tiến trình nào đang đọc một file cụ thể, ví dụ kho mật khẩu của trình duyệt. Trường hợp này chỉ báo là nghi vấn.
 - Mã độc chạy trong nhân có thể che giấu với mọi công cụ chạy ở mức người dùng, gồm cả S-ware.
 - Không có quyền quản trị thì một số tiến trình và dịch vụ chỉ hiện một phần thông tin.

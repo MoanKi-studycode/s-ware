@@ -1,0 +1,22 @@
+[package]
+name = "s-ware"
+version = "0.6.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "S-ware"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[lints.clippy]
+too_many_arguments = "allow" # hàm vẽ cần nhiều tham số, gói lại chỉ thêm chữ
+chunks_exact_to_as_chunks = "allow"
+cloned_ref_to_slice_refs = "allow" # tf! đổi mọi tham số thành chữ

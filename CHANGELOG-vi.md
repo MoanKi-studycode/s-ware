@@ -6,6 +6,13 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 
 ## Chưa phát hành
 
+### Thay đổi so với các bản thử tới v0.5.0-rc.1
+
+- Viết lại toàn bộ bằng Rust và Win32, không còn nhúng trình duyệt. Mở cửa sổ chỉ tốn khoảng 26 MB RAM thay vì 97 MB, và file `.exe` chưa tới 2 MB. Lựa chọn, danh sách tin cậy và nhật ký hoàn tác của bản cũ vẫn dùng tiếp được.
+- S-ware không còn kết nối mạng nào. Trước đây WebView2 tự gửi dữ liệu chẩn đoán cho Microsoft.
+- Bỏ tham số `--in-url`, vì không còn trang web để mở bằng trình duyệt khác.
+- Trình đọc màn hình chưa đọc được nội dung cửa sổ mới.
+
 ### Thêm
 
 - Giao diện bố trí giống Task Manager với mười một tab: Kiểm tra máy, Quét và dọn, Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ, An toàn, Phần cứng, Đã thay đổi.
@@ -38,11 +45,11 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 - Cột GPU theo từng tiến trình.
 - Tab Phần cứng: tình trạng ổ đĩa, pin, RAM và card đồ họa, kèm lỗi phần cứng Windows đã ghi trong 30 ngày.
 - Dừng, tạm dừng và chạy tiếp chương trình, có hộp xác nhận của Windows. Phần lõi của Windows chỉ xem.
-- Giao diện tiếng Việt (mặc định) và tiếng Anh, nền sáng và nền tối. Nút đổi ngôn ngữ và nền ghi thứ đang dùng. Lựa chọn của bạn được giữ lại sau khi thoát. Chạy qua máy chủ nội bộ chỉ nghe `127.0.0.1`.
+- Giao diện tiếng Việt (mặc định) và tiếng Anh, nền sáng và nền tối. Nút đổi ngôn ngữ và nền ghi thứ đang dùng. Lựa chọn của bạn được giữ lại sau khi thoát.
 - Biểu tượng ở khay hệ thống, hiện được phần trăm CPU, RAM hoặc GPU. Bấm vào để mở bảng xem nhanh; bạn chọn được bảng hiện những số nào.
 - Cửa sổ liền khối không có thanh tiêu đề riêng, phần đầu luôn cho thấy CPU, RAM, ổ đĩa và mạng.
 - Tuổi thọ còn lại của ổ SSD, tính bằng phần trăm.
 - Bộ cài có cửa sổ riêng. Bạn chọn được thư mục, bộ cài khóa thư mục đó để chương trình khác không sửa được S-ware, tạo lối tắt trong menu Start và gỡ cài đặt được. Vẫn có bản chạy ngay, không cần cài.
-- Lệnh đóng gói `go run ./scripts/dong-goi`: tạo `S-ware.exe` có biểu tượng và thông tin phiên bản, kèm `SHA256SUMS.txt`.
+- Lệnh đóng gói `bash scripts/package.sh`: tạo `S-ware.exe` có biểu tượng và thông tin phiên bản, kèm `SHA256SUMS.txt`.
 - Máy mô phỏng: `--demo`, thêm `--sach` để bỏ các chương trình lạ.
 - Tài liệu thiết kế, lộ trình và quy trình phát hành, bằng tiếng Việt và tiếng Anh.

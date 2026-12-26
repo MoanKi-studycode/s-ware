@@ -14,7 +14,7 @@ jobs:
   # Mã của dự án chạy ở đây, nên công việc này không có quyền ghi vào kho.
   build:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -26,15 +26,13 @@ jobs:
       - name: Tag phải nằm trên main
         shell: bash
         run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          cache: false
       - name: Test
-        run: go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./internal/win ./scripts/dong-goi
+        run: cargo test --locked
+      - name: Test trên Windows thật
+        run: cargo test --locked live -- --ignored --test-threads=1
       - name: Đóng gói
         shell: bash
-        run: go run ./scripts/dong-goi -tag "$GITHUB_REF_NAME"
+        run: bash scripts/package.sh "$GITHUB_REF_NAME"
       - name: Ghi chú phát hành
         shell: bash
         run: bash scripts/release-notes.sh "$GITHUB_REF_NAME" > dist/notes.md

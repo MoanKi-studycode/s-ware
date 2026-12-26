@@ -4,8 +4,10 @@
 
 S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
 
+S-ware viết bằng Rust và gọi thẳng Win32, không nhúng trình duyệt và không dùng thư viện ngoài. Cả chương trình là một file `.exe` chưa tới 2 MB, và dùng khoảng 26 MB RAM khi mở cửa sổ. Task Manager trên cùng máy dùng khoảng 80 MB.
+
 > [!IMPORTANT]
-> Bản công khai đầu tiên, v0.5.0, đang được thử và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> Bản công khai đầu tiên, v0.6.0, đang được thử và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
 
 ## Hiện đã có
 
@@ -48,7 +50,7 @@ S-ware không thay thế phần mềm diệt virus. Hãy để Microsoft Defende
 
 1. Báo nhầm file hệ thống là lỗi nặng. Không kiểm tra được thì ghi "chưa rõ", không kết luận là xấu.
 2. S-ware không tự dừng, xóa hay sửa gì. Mọi thay đổi đều do bạn bấm.
-3. S-ware không gửi gì ra Internet nếu bạn chưa bấm. Cửa sổ dùng WebView2 có sẵn trong Windows, và thành phần này [tự gửi dữ liệu chẩn đoán cho Microsoft](docs/DESIGN-vi.md#cửa-sổ-và-khay-hệ-thống).
+3. S-ware không gửi gì ra Internet nếu bạn chưa bấm, và không mở cổng mạng nào.
 4. Nhẹ máy: việc nặng chạy ở luồng nền, vòng lấy mẫu không chờ đĩa hay mạng.
 
 ## Các lớp xác minh
@@ -103,27 +105,31 @@ Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh 
 
 ## Chạy từ mã nguồn
 
-Cần [Go](https://go.dev/dl/) 1.27 trở lên.
+Cần Windows và [Rust](https://rustup.rs/) bản ổn định, kèm công cụ build C++ của Visual Studio mà rustup hướng dẫn cài. Lệnh đóng gói chạy trong Git Bash.
 
 ```
-go run .
-go run ./scripts/dong-goi
+cargo run --release
+bash scripts/package.sh
 ```
 
 Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau tạo `dist/S-ware-Setup.exe` để cài S-ware, và `dist/S-ware.exe` để chạy ngay không cần cài, kèm mã băm. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
 
-Người phát triển có thể thêm `--demo` để thử giao diện với dữ liệu giả, không chạm vào máy thật.
+Người phát triển có thể chạy `cargo run -- --demo` để thử giao diện với dữ liệu giả, không chạm vào máy thật.
 
 ## Tài liệu
 
 | Tài liệu | Nội dung |
 |---|---|
-| [Thiết kế](docs/DESIGN-vi.md) | Lý do chọn Go, mục tiêu hiệu năng, cách phân loại và quản lý ứng dụng |
+| [Thiết kế](docs/DESIGN-vi.md) | Lý do chọn Rust, mục tiêu hiệu năng, cách phân loại và quản lý ứng dụng |
 | [Lộ trình](docs/ROADMAP-vi.md) | Các bản sẽ phát hành và việc của từng bản |
 | [Phát hành](docs/RELEASING-vi.md) | Quy trình ra bản mới |
 | [Đóng góp](CONTRIBUTING-vi.md) | Cách tạo nhánh, gửi thay đổi, viết luật mới |
 | [Bảo mật](SECURITY-vi.md) | Cách báo lỗ hổng |
 | [Nhật ký thay đổi](CHANGELOG-vi.md) | Thay đổi theo từng bản |
+
+## Giới hạn đã biết
+
+S-ware tự vẽ mọi thứ trong cửa sổ, nên trình đọc màn hình chưa đọc được nội dung. Bàn phím thì dùng được. Xem thêm [giới hạn](docs/DESIGN-vi.md#giới-hạn).
 
 ## Giấy phép
 

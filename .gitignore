@@ -2,6 +2,7 @@
 *.exe
 *.syso
 /dist/
+/target/
 
 # Test và đo hiệu năng
 *.test

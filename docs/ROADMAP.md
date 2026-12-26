@@ -6,7 +6,7 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 
 ## v0.1.0: Foundation
 
-- Go code skeleton, shared data types and a `--demo` simulation mode.
+- Code skeleton, shared data types and a `--demo` simulation mode.
 - Processes, Performance and Details tabs, laid out like Task Manager.
 - View services and startup items, including the DLLs inside `svchost.exe`, sorted into groups.
 - Check each file's signature, signature catalog and root certificate.
@@ -49,8 +49,17 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 - Notifications for new items that run by themselves, a 7-day slowdown record, game mode, turning off several items at once, SSD end-of-life prediction.
 - Scan and clean tab.
 
+## v0.6.0: Much lighter
+
+- Everything rewritten in Rust and Win32, without Go and WebView2.
+- No local server and no network connections.
+- Every feature, text and saved file of the old version is kept.
+
+**Done when:** the readings match the old version on the same computer, and it uses less RAM than Task Manager.
+
 ## v1.0.0: Stable
 
 - Digitally signed `.exe`.
 - Performance targets met, tested on real Windows 10 and Windows 11 machines.
 - Published on winget.
+- Screen readers can read the window contents.

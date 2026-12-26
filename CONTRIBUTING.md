@@ -26,7 +26,7 @@ Pull requests are squashed into one commit, and the branch is deleted after merg
 ## Sending changes
 
 1. Each pull request does one thing.
-2. Run the checks listed in [CLAUDE.md](CLAUDE.md). Don't run `go test ./...` on a machine you use, because some tests change real Windows settings.
+2. Run the checks listed in [CLAUDE.md](CLAUDE.md). Don't run the tests marked `#[ignore]` on a machine you use, because they change real Windows settings.
 3. Say which parts were tested on real Windows and which were not.
 4. Write the description in one language, English or Vietnamese. For the Vietnamese form, add `?expand=1&template=vi.md` to the address of the page where you open the pull request.
 5. Wait for CI to pass.
