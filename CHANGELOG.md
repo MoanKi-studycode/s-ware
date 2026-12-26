@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Silent install and uninstall with `--silent`, so that winget can be used. Windows still asks for administrator rights.
+- The Disk space tab shows which folders and files take the most room on each drive, and what can usually be reduced, with a safe way to do it.
 - The Services tab says what each service does in one plain sentence, with a picture for its kind of work.
 - Store apps in the Startup apps tab have an icon, a publisher, and show whether they are running.
 - The Safety tab lists what was checked. The Scan and clean tab says where it will look and remembers the last scan.

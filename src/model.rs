@@ -451,6 +451,36 @@ pub struct Stray {
     pub risk: Option<Arc<Risk>>,
 }
 
+/// Một ổ có tên chữ cái.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Volume {
+    pub name: Str, // "C:"
+    pub label: Str,
+    pub total: u64,
+    pub free: u64,
+    pub system: bool, // ổ chứa Windows
+}
+
+/// Một thư mục hoặc file, với chỗ nó đang chiếm trên ổ.
+#[derive(Clone, Debug, Default)]
+pub struct Place {
+    pub name: Str,
+    pub dir: bool,
+    pub bytes: u64,
+    pub files: u64,
+    pub at: i64,            // lần sửa gần nhất của file nằm trong đó
+    pub inside: Vec<Place>, // chỉ những thứ đủ lớn, xếp từ lớn tới nhỏ
+}
+
+/// Kết quả đo một ổ.
+#[derive(Clone, Debug, Default)]
+pub struct Space {
+    pub volume: Volume, // số liệu của ổ lúc đo
+    pub root: Place,
+    pub blind: usize, // số thư mục không xem được
+    pub at: i64,
+}
+
 /// Một đợt máy nặng.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct Episode {

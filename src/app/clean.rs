@@ -1,4 +1,4 @@
-//! Tab Quét và dọn: tìm file lạ, đo và dọn file thừa.
+//! Tab Quét và dọn: tìm file lạ, đo và dọn file thừa. Tab Dung lượng: đo xem thứ gì chiếm ổ đĩa.
 
 use super::{App, clip};
 use crate::engine::signs::stray_risk;
@@ -21,6 +21,12 @@ impl App {
         let list = self.src.junk(stop, seen)?;
         *self.clean.junk.lock().unwrap() = list.clone();
         Ok(list)
+    }
+
+    /// Đọc cả một ổ đĩa, nên cũng không chạy cùng lúc với việc quét hay dọn.
+    pub fn space(&self, drive: &str, stop: &Stop, seen: &dyn Fn(u64, u64)) -> Result<Space, Fail> {
+        let Ok(_one) = self.clean.sweeping.try_lock() else { return Err(Fail::Sweeping) };
+        self.src.space(drive, stop, seen)
     }
 
     /// Xóa hẳn các loại file thừa đã chọn. Trả về số byte đã giải phóng.

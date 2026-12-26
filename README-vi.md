@@ -17,6 +17,7 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 |---|---|
 | Kiểm tra máy | Chương trình đang làm máy nặng, những thứ tắt được và tắt thì mất gì, dấu hiệu mã độc, mục vừa tự thêm vào khởi động, những lúc máy nặng trong 7 ngày và chế độ chơi game |
 | Quét và dọn | File lạ nằm ở những chỗ mã độc hay nấp, và file thừa dọn được. S-ware chỉ liệt kê, bạn chọn rồi mới dọn. Kết quả lần quét trước được nhớ lại |
+| Dung lượng | Mỗi ổ đĩa còn bao nhiêu chỗ, thư mục và file nào chiếm nhiều nhất, và những thứ thường thu gọn được kèm cách làm an toàn. Tab này chỉ để xem, không xóa gì |
 | Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, gom theo chương trình đã mở chúng hoặc theo lúc mở, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, phần thời gian ổ đĩa làm việc cho từng chương trình và tốc độ mạng |
 | Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
 | Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup, gói ứng dụng và bộ kích hoạt WMI, có công tắc bật tắt và cho biết ứng dụng có đang chạy không. Mục mà chương trình không còn trên máy thì xóa được |

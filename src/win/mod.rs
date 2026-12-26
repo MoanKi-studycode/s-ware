@@ -23,6 +23,7 @@ pub mod procs;
 pub mod reg;
 pub mod services;
 pub mod share;
+pub mod space;
 pub mod startup;
 pub mod sys;
 pub mod tasks;

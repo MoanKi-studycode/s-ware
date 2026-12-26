@@ -17,6 +17,7 @@ The layout follows Task Manager and shows real numbers from the running machine.
 |---|---|
 | PC check | Programs slowing the computer, what can be turned off and what you lose, signs of malware, items that just added themselves to startup, slowdowns over the last 7 days, and game mode |
 | Scan and clean | Strange files in the places malware likes to hide, and junk files that can be removed. S-ware only lists them; nothing is removed until you choose. The result of the last scan is remembered |
+| Disk space | How much room each drive has left, which folders and files take the most, and things that can usually be reduced, with a safe way to do it. This tab is only for viewing and deletes nothing |
 | Processes | Apps, background processes and Windows processes, grouped by the program that opened them or by start time, with the publisher taken from the digital signature, CPU, GPU, RAM, how much of the drive's time each program takes, and network speed |
 | Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
 | Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, with an on/off switch and whether the app is running now. Entries whose program is gone can be deleted |
