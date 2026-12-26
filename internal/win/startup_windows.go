@@ -439,7 +439,11 @@ func (m *Machine) watchServices() {
 			}
 			procCloseService.Call(h)
 		}
-		time.Sleep(15 * time.Second)
+		for i := range 12 { // không ai xem thì một phút đọc lại một lần là đủ
+			if time.Sleep(5 * time.Second); i >= 2 && !m.quiet.Load() {
+				break
+			}
+		}
 	}
 }
 

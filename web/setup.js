@@ -89,9 +89,9 @@ function finish() {
 async function start() {
   takePage();
   document.title = S.title;
-  $('lang').textContent = T.otherLang;
-  $('lang').lang = T.otherLang === 'English' ? 'en' : 'vi';
-  $('lang').addEventListener('click', async () => { if (!busy && await store.set('lang', $('lang').lang)) location.reload(); });
+  $('lang').textContent = T.nowLang;
+  $('lang').title = T.toOther;
+  $('lang').addEventListener('click', async () => { if (!busy && await store.set('lang', otherLang)) location.reload(); });
   info = await ask('/api/setup');
   if (!info) return;
   target = info.target;

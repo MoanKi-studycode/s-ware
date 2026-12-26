@@ -53,9 +53,11 @@ const (
 	wmTray        = 0x8002
 
 	wmGlance = 0x8004 // có số liệu mới
+	wmTell   = 0x8005 // có thông báo cần hiện
 
 	menuOpen  = 1
 	menuQuit  = 2 // bộ cài của bản khác cũng gửi số này, đừng đổi
+	menuGame  = 3
 	menuIcon  = 100
 	menuPanel = 200
 
@@ -129,6 +131,10 @@ type Tray struct {
 	Get   func(key string) string // lựa chọn đã lưu
 	Set   func(key, value string)
 	Watch func() (stop func()) // báo là có người đang xem số liệu
+	Go    func(tab string)     // mở cửa sổ ở một tab
+
+	Playing func() bool // chế độ chơi game đang bật
+	Play    func(on bool)
 
 	hwnd    atomic.Uintptr
 	window  uintptr // như hwnd, chỉ dùng trên luồng của khay
@@ -140,6 +146,38 @@ type Tray struct {
 
 	mu   sync.Mutex
 	last Glance
+	news news
+}
+
+// news là một thông báo cạnh đồng hồ và tab sẽ mở khi bấm vào nó.
+type news struct{ title, text, tab string }
+
+// Tell hiện một thông báo cạnh đồng hồ. Gọi được từ mọi luồng.
+func (t *Tray) Tell(title, text, tab string) {
+	h := t.hwnd.Load()
+	if h == 0 {
+		return
+	}
+	t.mu.Lock()
+	t.news = news{title, text, tab}
+	t.mu.Unlock()
+	procPostMessage.Call(h, wmTell, 0, 0)
+}
+
+func (t *Tray) latest() news {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.news
+}
+
+func (t *Tray) announce() {
+	const modify, withInfo, ownIcon, respectQuiet = 1, 0x10, 4, 0x80
+	n := t.latest()
+	d := notifyIcon{hwnd: t.window, id: 1, flags: withInfo, infoFlags: ownIcon | respectQuiet, balloonIcon: t.logo}
+	d.size = uint32(unsafe.Sizeof(d))
+	copy(d.infoTitle[:len(d.infoTitle)-1], syscall.StringToUTF16(n.title))
+	copy(d.info[:len(d.info)-1], syscall.StringToUTF16(n.text))
+	procNotifyIcon.Call(modify, uintptr(unsafe.Pointer(&d)))
 }
 
 // Update nhận số liệu của nhịp mới. Gọi được từ mọi luồng.
@@ -243,6 +281,8 @@ func (t *Tray) handle(hwnd, msg, wparam, lparam uintptr) uintptr {
 			t.panel.toggle()
 		case 0x0203: // bấm đúp
 			go t.Open()
+		case 0x0405: // NIN_BALLOONUSERCLICK
+			go t.Go(t.latest().tab)
 		case wmContextMenu, 0x0205: // WM_RBUTTONUP
 			t.menu()
 		}
@@ -250,10 +290,15 @@ func (t *Tray) handle(hwnd, msg, wparam, lparam uintptr) uintptr {
 	case wmGlance:
 		t.refresh()
 		return 0
+	case wmTell:
+		t.announce()
+		return 0
 	case wmCommand:
 		switch id := int(wparam & 0xffff); {
 		case id == menuOpen:
 			go t.Open()
+		case id == menuGame:
+			go t.Play(!t.Playing())
 		case id == menuQuit:
 			procDestroyWindow.Call(hwnd)
 		case id >= menuPanel && id < menuPanel+len(panelChoices):
@@ -327,6 +372,11 @@ func (t *Tray) menu() {
 		procAppendMenu.Call(to, flags, id, uintptr(unsafe.Pointer(wide(text))))
 	}
 	add(m, 0, menuOpen, words.Open)
+	game := uintptr(0)
+	if t.Playing() {
+		game = checked
+	}
+	add(m, game, menuGame, words.GameMode)
 	icons, _, _ := procCreatePopupMenu.Call()
 	now := max(slices.Index(iconChoices, t.Get(iconPref)), 0)
 	for i, k := range iconChoices {

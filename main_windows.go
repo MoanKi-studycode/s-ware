@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/MoanKi-studycode/s-ware/assets"
@@ -50,7 +51,8 @@ func run(o options) error {
 		return nil
 	}
 	frame := mainFrame()
-	s, err := newServer(server.Options{Source: win.NewMachine(), Dir: win.DataDir(), Confirm: win.Confirm, Changed: func(key, value string) {
+	var tray win.Tray
+	s, err := newServer(server.Options{Source: win.NewMachine(), Dir: win.DataDir(), Confirm: win.Confirm, Tell: tray.Tell, Changed: func(key, value string) {
 		if key == "theme" {
 			frame.SetDark(value == "dark")
 		}
@@ -68,7 +70,9 @@ func run(o options) error {
 			win.Alert(err.Error())
 		}
 	}
-	tray := win.Tray{Icon: assets.Icon, Open: open, Get: s.Pref, Set: s.SetPref, Watch: s.Watch}
+	tray.Icon, tray.Open, tray.Get, tray.Set, tray.Watch = assets.Icon, open, s.Pref, s.SetPref, s.Watch
+	tray.Go = func(tab string) { s.Goto(tab); open() }
+	tray.Playing, tray.Play = s.Playing, func(on bool) { play(s, on) }
 	go func() {
 		err := serve(ctx, s, func(st *model.State) { tray.Update(glance(st)) })
 		if err != nil && ctx.Err() == nil {
@@ -85,10 +89,22 @@ func run(o options) error {
 		go open()
 	}
 	err = tray.Run()
+	s.Release() // không để chương trình nào đứng im mãi sau khi S-ware thoát
 	quit()
 	s.Close()
 	<-done
 	return err
+}
+
+// play bật hoặc tắt chế độ chơi game từ khay hệ thống, nơi không có trang nào để báo kết quả.
+func play(s *server.Server, on bool) {
+	words := lang.Now()
+	left, err := s.Game(on)
+	if errors.Is(err, server.ErrNoPick) {
+		win.Notify(words.GameNoPick)
+	} else if len(left) > 0 {
+		win.Notify(words.GameLeft + "\n\n" + strings.Join(left, "\n"))
+	}
 }
 
 func mainFrame() *win.Frame {

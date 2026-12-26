@@ -21,9 +21,21 @@ type target struct {
 	protected  bool
 }
 
+// catalog đọc mỗi danh sách một lần cho cả yêu cầu, để tắt 20 mục không phải đọc 20 lần.
+type catalog struct {
+	s        *Server
+	startups []model.Startup
+	services []model.Service
+	tasks    []model.Task
+}
+
+func (s *Server) find(kind, shown string) (id string, t target, err error) {
+	return (&catalog{s: s}).find(kind, shown)
+}
+
 // find đọc lại danh sách rồi tìm mục theo mã đang hiện trên giao diện. Mã đã được làm sạch nên hai mục
 // khác nhau có thể trông giống nhau; khi đó từ chối, không đoán.
-func (s *Server) find(kind, shown string) (id string, t target, err error) {
+func (l *catalog) find(kind, shown string) (id string, t target, err error) {
 	var found []string
 	add := func(real string, v target) {
 		if engine.Clean(real) == shown {
@@ -32,32 +44,35 @@ func (s *Server) find(kind, shown string) (id string, t target, err error) {
 	}
 	switch kind {
 	case "startup":
-		list, err := s.opt.Source.Startup()
-		if err != nil {
-			return "", t, err
+		if l.startups == nil {
+			if l.startups, err = l.s.opt.Source.Startup(); err != nil {
+				return "", t, err
+			}
 		}
-		for i := range list {
-			v := &list[i]
+		for i := range l.startups {
+			v := &l.startups[i]
 			engine.Startup(v)
 			add(v.ID, target{name: v.Name, path: v.Path, category: v.Category})
 		}
 	case "task":
-		list, err := s.opt.Source.Tasks()
-		if err != nil {
-			return "", t, err
+		if l.tasks == nil {
+			if l.tasks, err = l.s.opt.Source.Tasks(); err != nil {
+				return "", t, err
+			}
 		}
-		for i := range list {
-			v := &list[i]
+		for i := range l.tasks {
+			v := &l.tasks[i]
 			engine.Task(v)
 			add(v.Path, target{name: v.Path, path: v.Program, category: v.Category, locked: v.Locked})
 		}
 	case "run", "mode":
-		list, err := s.opt.Source.Services()
-		if err != nil {
-			return "", t, err
+		if l.services == nil {
+			if l.services, err = l.s.opt.Source.Services(); err != nil {
+				return "", t, err
+			}
 		}
-		for i := range list {
-			v := &list[i]
+		for i := range l.services {
+			v := &l.services[i]
 			engine.Service(v)
 			add(v.Name, serviceTarget(v))
 		}
@@ -206,6 +221,7 @@ func (s *Server) perform(w http.ResponseWriter, title, text string, e entry) {
 		fail(w, http.StatusInternalServerError, "history") // không lưu được đường về thì không đi
 		return
 	}
+	s.autoruns.own(e.Changes, s.now())
 	done, err := s.opt.Source.Apply(e.Changes)
 	s.history.finish(id, done, err)
 	if err != nil {
@@ -216,6 +232,7 @@ func (s *Server) perform(w http.ResponseWriter, title, text string, e entry) {
 		failWith(w, err)
 		return
 	}
+	s.autoruns.handled(e.Changes)
 	reply(w, map[string]int{"id": id})
 }
 
@@ -244,12 +261,18 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
 	words := lang.Now()
 	back := make([]model.Change, 0, len(e.Changes))
 	text := fmt.Sprintf(words.UndoAsk, lang.Title(e.Title)) + "\n\n"
+	const most = 20 // dài hơn thì hộp thoại tràn khỏi màn hình
 	for i := len(e.Changes) - 1; i >= 0; i-- {
 		c := e.Changes[i]
 		back = append(back, model.Change{Kind: c.Kind, ID: c.ID, From: c.To, To: c.From})
 		// Nhật ký nằm trong thư mục của người dùng nên chương trình khác sửa được. Nêu đúng mục sẽ bị
 		// đổi, không dựa vào tên đã lưu.
-		text += clip(engine.Clean(c.ID)) + ": " + describe(c.Kind, c.From) + "\n"
+		if len(back) <= most {
+			text += clip(engine.Clean(c.ID)) + ": " + describe(c.Kind, c.From) + "\n"
+		}
+	}
+	if len(back) > most {
+		text += fmt.Sprintf(words.MoreItems, len(back)-most) + "\n"
 	}
 	http.NewResponseController(w).SetReadDeadline(time.Time{})
 	switch ok, busy := s.confirm(words.Undo, text+"\n"+words.Admin); {
@@ -264,6 +287,7 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
 		failWith(w, err)
 		return
 	}
+	s.autoruns.own(back, s.now())
 	done, err := s.opt.Source.Apply(back)
 	if err == nil {
 		s.history.undone(req.ID)
@@ -279,11 +303,12 @@ func (s *Server) undo(w http.ResponseWriter, r *http.Request) {
 
 // allowed chặn việc mượn nút Hoàn tác để đổi phần lõi của Windows bằng một nhật ký bị sửa.
 func (s *Server) allowed(list []model.Change) error {
+	lists := &catalog{s: s}
 	for _, c := range list {
 		if c.To == "running" || c.To == "on" {
 			continue
 		}
-		_, t, err := s.find(c.Kind, engine.Clean(c.ID))
+		_, t, err := lists.find(c.Kind, engine.Clean(c.ID))
 		if err != nil {
 			return err
 		}

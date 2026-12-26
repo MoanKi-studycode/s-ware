@@ -35,8 +35,26 @@ func (s *Server) checkup(w http.ResponseWriter, _ *http.Request) {
 		tidy(&x.ID, &x.Name, &x.Path)
 		paths[x.Path] = real
 	}
+	news := s.autoruns.news()
+	for i := range news {
+		x := &news[i]
+		real := x.Path
+		tidy(&x.ID, &x.Name, &x.Path)
+		paths[x.Path] = real
+	}
+	slow := s.slow.list(s.now())
+	for _, e := range slow {
+		for _, c := range e.Top {
+			paths[c.Path] = c.Path
+		}
+	}
 	s.remember("checkup", paths)
-	reply(w, out)
+	reply(w, struct {
+		model.Checkup
+		News []newcomer      `json:"news"`
+		Slow []model.Episode `json:"slow"`
+		Game gameView        `json:"game"`
+	}{out, append([]newcomer{}, news...), slow, s.gameNow()})
 }
 
 // now trả về trạng thái mới nhất. Người gọi chỉ được đọc.

@@ -22,18 +22,18 @@ Go was chosen because a security tool with fewer dependencies is easier to audit
 | Metric | In the background | With the interface open |
 |---|---|---|
 | CPU target, average across the whole machine | below 0.5% | below 2% |
-| Measured | 0.02% | 0.07% |
+| Measured | 0.02% | 0.05% |
 | Private RAM target for `S-ware.exe` | below 40 MB | below 80 MB |
-| Measured | 16.8 MB | 17.4 MB |
+| Measured | 17.1 MB | 19.3 MB |
 | Sampling interval | 5 seconds | 2 seconds |
 
-Measured on 26 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 260 processes) with the v0.5.0 code, over 14 seconds in each case, within the first minute after opening. The first round of signature checks costs about 2 seconds of CPU on a low-priority thread. Every version must be measured again.
+Measured on 26 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 270 processes) with the v0.5.0 code, over 14 to 25 seconds in each case, after the first round of signature checks was done. That round costs about 5 seconds of CPU on one thread, spread over less than a minute, because it covers services, tasks and startup items too. Every version must be measured again.
 
 The first time a new `.exe` runs, RAM can reach about 42 MB. The extra part is a 32 MB buffer for FIPS mode in Go's standard library. S-ware doesn't use it, and from the second run on it no longer takes up RAM.
 
 RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. The "Commit size" column is much higher, about 55 MB, because it counts the buffer above even though it is never used.
 
-The part that draws the page (WebView2) is measured separately and is not included: about 75 MB of RAM and 0.08% CPU with the window open, and nothing once the window is closed.
+The part that draws the page (WebView2) is measured separately and is not included: about 77 MB of RAM and 0.05% CPU with the window open, and nothing once the window is closed.
 
 How to stay within the targets:
 
@@ -41,6 +41,7 @@ How to stay within the targets:
 - Reuse memory between samples instead of allocating again.
 - Send only what changed to the interface.
 - Run memory inspection and signature checks in the background, with a limit on concurrent work.
+- While nobody has the interface open, check signatures in Windows background mode so other apps always get the CPU and disk first. The service list is read less often too, and nothing is computed for the interface.
 
 ## Installation
 
@@ -68,7 +69,45 @@ The PC check is a set of rules that run on the computer, not a language model:
 
 - **Slowing your PC** looks at the 5-minute average of the whole group: CPU from 5% of the machine, GPU from 30%, RAM from 8%, disk from 10 MB/s, network from about 5 Mbps. It gives no result before 20 seconds of readings.
 - **Can be turned off** only covers installed software and a short list of Windows services that home computers rarely need. It never suggests core parts, security software, suspicious items, or services of an app that is open.
-- **The WSL virtual machine** is opened by a Windows service, so its parent process doesn't tell who is using it. S-ware names the groups that hold a `wsl.exe` signed by Microsoft. The memory of the machine (`vmmemWSL`) has no file whose signature could be checked, so it is only accepted when the real `vmwp.exe` of Windows started it. When no user is found, S-ware says so and does not guess.
+- **The WSL virtual machine** is opened by a Windows service, so its parent process doesn't tell who is using it. S-ware names the groups that hold a `wsl.exe` signed by Microsoft. The memory of the machine (`vmmemWSL`) has no file whose signature could be checked, so it is only accepted when the real `vmwp.exe` of Windows started it. When no user is found, S-ware says so and does not guess. Once `vmwp.exe` has exited, S-ware shows it as unknown and explains how to stop the virtual machine.
+
+## PC care
+
+### New items that run by themselves
+
+S-ware asks Windows to report changes to the registry keys, Startup folders, service list and task tree, so it does not have to read them over and over. The known items are kept in `tu-chay.json`, so something added while S-ware was closed is still reported the next time it opens. The very first run only remembers and reports nothing.
+
+Not reported: parts of Windows and security software, items the user just turned on with S-ware, and new versions of a known program with the same signer.
+
+### Slowdown record
+
+A slowdown is recorded when CPU, RAM or a disk is nearly full for more than 30 seconds. The three programs named are averages over the whole slowdown, not its peak. The file `may-nang.json` is written only when a slowdown starts and ends, not with every sample.
+
+### Game mode
+
+The list holds only programs that belong to the user, have no window, and can be suspended without administrator rights. Keyboard input tools, mouse and keyboard software, game launchers, anti-cheat and WebView2 are left out: suspending them delays key presses, crashes games or freezes the windows of other apps. The list of suspended programs is saved to disk first, so if S-ware is killed, it lets them run again the next time it opens.
+
+Suspending frees CPU, disk and network but does not return RAM. The interface says so.
+
+### Scanning for strange files
+
+The scan covers folders that programs can write to without administrator rights. S-ware looks at program files, files with two extensions, and programs that have a picture or document extension. Scores come from the same rules as the other tabs, so an unsigned installer you just downloaded is not suspicious by itself. A `.tmp` file is not treated as a disguise, because many genuine installers run from one.
+
+S-ware does not open files that exist only in OneDrive, because that would make the computer download them. A chosen file goes to the Recycle Bin, is never deleted outright, and only moves if it has not changed since the scan.
+
+### Cleaning up junk files
+
+A wrong deletion cannot be undone, so this part prefers to miss things:
+
+- Only a few fixed folders are cleaned, with paths taken from Windows. The page can only send the name of a kind, never a path.
+- Each item in the temporary folder is removed whole or kept whole. It is removed only when everything inside is older than 7 days, by both creation and modified date, and no file in it is open.
+- Links are not followed. A folder that contains a link pointing elsewhere is left alone.
+- Browsers lose only their cache, and only while they are closed.
+- The registry and Prefetch are not cleaned, because that does not make a PC faster and can break things.
+
+### SSD life
+
+Once a day S-ware records the amount written and the wear percentage that the drive reports. After 7 days it averages the writes over up to 30 recent days and works out when the drive reaches its end of life. Before that it only gives the remaining hours of use, judging by the whole life of the drive. This is an estimate, not the day the drive fails: it may last much longer or fail earlier.
 
 ## Managing apps and services
 

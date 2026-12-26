@@ -30,6 +30,8 @@ var Rules = []Rule{
 	{"replaced", 20, false},
 	{"relay", 20, false},
 	{"busy", 25, false},
+	{"lair", 25, false},
+	{"stash", 25, false},
 	{"dodge", 30, false},
 	{"com", 30, false},
 	{"sideload", 30, false},
@@ -40,6 +42,7 @@ var Rules = []Rule{
 	{"trick", 50, false},
 	{"driver", 50, true},
 	{"pasted", 60, false},
+	{"posing", 60, false},
 	{"concealed", 60, true},
 	{"broken", 70, true},
 	{"swapped", 70, true},
@@ -150,6 +153,23 @@ func fileSigns(path string, f *model.FileInfo) []model.Sign {
 		}
 	}
 	return out
+}
+
+// StrayRisk xét một file tìm thấy khi quét ổ đĩa. Không kiểm tra được chữ ký thì chỉ tính những gì tự thấy ở tên và nội dung.
+func StrayRisk(x *model.Stray, trusted func(string) bool) {
+	signs := fileSigns(x.Path, x.File)
+	if x.Posing {
+		signs = append(signs, sign("posing", x.Path))
+	}
+	if f := x.File; f != nil && f.Sig.State != model.SigValid && f.Sig.State != model.SigUnknown {
+		if x.Lair {
+			signs = append(signs, sign("lair", x.Path))
+		}
+		if x.Hidden {
+			signs = append(signs, sign("stash", x.Path))
+		}
+	}
+	x.Risk = Judge("file|"+fileKey(x.Path, x.File), signs, trusted)
 }
 
 // ---- Dấu hiệu của dòng lệnh ----

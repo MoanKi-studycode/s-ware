@@ -150,11 +150,15 @@ func (m *Machine) Startup() ([]model.Startup, error) {
 		}
 		return model.Startup{ID: id, Name: name, Command: `"` + path + `"`, Path: path, From: from, Enabled: m.state("startup", id, was) == "on", File: fileOf(path, false)}
 	}
-	return []model.Startup{
+	list := []model.Startup{
 		one("Zalo", home+`AppData\Local\Programs\Zalo\Zalo.exe`, "user", true),
 		one("UniKey", `C:\Program Files\UniKey\UniKeyNT.exe`, "machine", true),
 		one("WinUpdate", home+`AppData\Roaming\WinUpdate\updater.exe`, "user", true),
-	}, nil
+	}
+	if m.late {
+		list = append(list, one("EarnApp", `C:\Program Files (x86)\EarnApp\EarnApp.exe`, "user", true), one("dllhelper", home+`AppData\Roaming\dllhelper.exe`, "user", true))
+	}
+	return list, nil
 }
 
 func (m *Machine) Tasks() ([]model.Task, error) {

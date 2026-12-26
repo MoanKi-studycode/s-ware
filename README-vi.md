@@ -9,11 +9,12 @@ S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy nhữ
 
 ## Hiện đã có
 
-Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy đang chạy. Mặc định là tiếng Việt, đổi sang tiếng Anh bằng nút **English** ở góc dưới bên trái.
+Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy đang chạy. Mặc định là tiếng Việt, đổi sang tiếng Anh bằng nút **Ngôn ngữ** ở góc dưới bên trái.
 
 | Tab | Cho biết |
 |---|---|
-| Kiểm tra máy | Chương trình đang làm máy nặng, những thứ tắt được và tắt thì mất gì, dấu hiệu mã độc, và những gì đã được kiểm tra |
+| Kiểm tra máy | Chương trình đang làm máy nặng, những thứ tắt được và tắt thì mất gì, dấu hiệu mã độc, mục vừa tự thêm vào khởi động, những lúc máy nặng trong 7 ngày và chế độ chơi game |
+| Quét và dọn | File lạ nằm ở những chỗ mã độc hay nấp, và file thừa dọn được. S-ware chỉ liệt kê, bạn chọn rồi mới dọn |
 | Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, gom theo chương trình đã mở chúng hoặc theo lúc mở, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, tốc độ đọc/ghi và tốc độ mạng |
 | Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
 | Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup, gói ứng dụng và bộ kích hoạt WMI, có công tắc bật tắt và cho biết ứng dụng có đang chạy không |
@@ -21,12 +22,14 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 | Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
 | Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
 | An toàn | Những dấu hiệu lạ tìm thấy trên máy, kèm lý do, và những chỗ chưa kiểm tra được |
-| Phần cứng | Tình trạng và tuổi thọ còn lại của ổ đĩa, pin, RAM, card đồ họa, và lỗi phần cứng Windows ghi lại trong 30 ngày |
+| Phần cứng | Tình trạng và tuổi thọ còn lại của ổ đĩa, ngày ổ SSD có thể hết tuổi thọ, pin, RAM, card đồ họa, và lỗi phần cứng Windows ghi lại trong 30 ngày |
 | Đã thay đổi | Những gì bạn đã bật, tắt hoặc đổi, và nút hoàn tác cho từng thay đổi |
 
 Mỗi mục thuộc một trong [bảy nhóm](docs/DESIGN-vi.md#phân-loại), kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc ở đầu cửa sổ.
 
 Bấm biểu tượng ở khay hệ thống để xem nhanh CPU, RAM, GPU, nhiệt độ, ổ đĩa và mạng. Bấm chuột phải để chọn bảng này hiện những số nào, và cho biểu tượng hiện phần trăm CPU, RAM hoặc GPU.
+
+Khi có chương trình tự thêm mình vào mục khởi động, dịch vụ hoặc tác vụ, S-ware báo ngay cạnh đồng hồ. Tắt thông báo này trong tab Kiểm tra máy.
 
 Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối mạng và chương trình đã mở nó. Mọi thao tác đều phải qua hộp xác nhận của Windows.
 
@@ -80,6 +83,8 @@ Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh 
 | Được chạy thay cho chương trình khác, nhưng có chữ ký hoặc không kiểm tra được | 20 | |
 | Chương trình không ký truyền dữ liệu đều đặn hơn 10 phút mà không có cửa sổ | 20 | |
 | Chương trình không ký dùng nhiều CPU hoặc GPU hơn 5 phút mà không có cửa sổ | 25 | |
+| File chạy không ký nằm ngay trong thư mục dữ liệu như `AppData\Roaming` | 25 | |
+| File chạy không ký bị đặt ẩn, nằm trong thư mục người dùng | 25 | |
 | CPU hoặc GPU tụt ngay khi mở Task Manager, hai lần liên tiếp | 30 | |
 | Đăng ký COM của người dùng trỏ tới file không ký | 30 | |
 | Ứng dụng có chữ ký nạp DLL không ký nằm cạnh nó, trong thư mục người dùng | 30 | |
@@ -90,6 +95,7 @@ Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh 
 | Tên file có ký tự đảo chiều chữ, hoặc hai đuôi như `.pdf.exe` | 50 | |
 | Driver nằm trong danh sách chặn của Microsoft | 50 | Có |
 | Hộp Run đã chạy lệnh tải mã từ mạng | 60 | |
+| File là chương trình nhưng mang đuôi ảnh hoặc tài liệu | 60 | |
 | Dịch vụ hoặc tác vụ có trong registry nhưng Windows không liệt kê | 60 | Có |
 | Chữ ký hỏng: file đã bị sửa sau khi ký, hoặc chứng chỉ bị thu hồi | 70 | Có |
 | Phần đang chạy không khớp với file trên đĩa | 70 | Có |

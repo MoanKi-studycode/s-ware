@@ -22,18 +22,18 @@ Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ ki
 | Chỉ số | Chạy nền | Đang mở giao diện |
 |---|---|---|
 | Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 2% |
-| Đo được | 0,02% | 0,07% |
+| Đo được | 0,02% | 0,05% |
 | Mục tiêu RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
-| Đo được | 16,8 MB | 17,4 MB |
+| Đo được | 17,1 MB | 19,3 MB |
 | Chu kỳ lấy mẫu | 5 giây | 2 giây |
 
-Đo ngày 26/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình) với mã của v0.5.0, mỗi trường hợp 14 giây, trong phút đầu sau khi mở. Lượt kiểm tra chữ ký lúc mới mở tốn khoảng 2 giây CPU, chạy ở luồng ưu tiên thấp. Phải đo lại ở mỗi bản.
+Đo ngày 26/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 270 tiến trình) với mã của v0.5.0, từ 14 đến 25 giây mỗi trường hợp, sau khi lượt kiểm tra chữ ký lúc mới mở đã xong. Lượt này tốn khoảng 5 giây CPU trên một luồng, trong chưa đầy một phút, vì phải xét cả dịch vụ, tác vụ và mục khởi động. Phải đo lại ở mỗi bản.
 
 Lần chạy đầu tiên của một file `.exe` mới, RAM có thể lên khoảng 42 MB. Phần dư là vùng đệm 32 MB cho chế độ FIPS trong thư viện chuẩn của Go. S-ware không dùng tới vùng này, và từ lần chạy sau nó không chiếm RAM nữa.
 
 RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Cột "Commit size" cao hơn nhiều, khoảng 55 MB, vì tính cả vùng đệm nói trên dù không dùng tới.
 
-Phần hiển thị trang (WebView2) đo riêng, không tính vào bảng: khoảng 75 MB RAM và 0,08% CPU khi cửa sổ đang mở, bằng 0 khi đã đóng cửa sổ.
+Phần hiển thị trang (WebView2) đo riêng, không tính vào bảng: khoảng 77 MB RAM và 0,05% CPU khi cửa sổ đang mở, bằng 0 khi đã đóng cửa sổ.
 
 Cách giữ mục tiêu:
 
@@ -41,6 +41,7 @@ Cách giữ mục tiêu:
 - Dùng lại vùng nhớ giữa các lần lấy mẫu thay vì cấp phát mới.
 - Chỉ gửi phần thay đổi cho giao diện.
 - Soi bộ nhớ và kiểm tra chữ ký chạy ở luồng nền, có giới hạn số việc cùng lúc.
+- Không ai mở giao diện thì kiểm tra chữ ký ở chế độ nền của Windows, để ứng dụng khác luôn được dùng CPU và ổ đĩa trước. Danh sách dịch vụ cũng được đọc thưa hơn, và phần dành cho giao diện không được tính.
 
 ## Cài đặt
 
@@ -68,7 +69,45 @@ Mục Kiểm tra máy là các luật chạy ngay trên máy, không phải mô 
 
 - **Đang làm máy nặng** xét trung bình 5 phút của cả nhóm: CPU từ 5% cả máy, GPU từ 30%, RAM từ 8%, đọc ghi từ 10 MB/s, mạng từ khoảng 5 Mbps. Đo chưa đủ 20 giây thì chưa kết luận.
 - **Có thể tắt** chỉ gồm phần mềm đã cài và một danh sách ngắn dịch vụ của Windows mà máy gia đình ít cần. Không bao giờ gợi ý phần lõi, phần mềm bảo vệ, mục đáng ngờ, hay dịch vụ của ứng dụng đang mở.
-- **Máy ảo WSL** do dịch vụ của Windows mở, nên tiến trình cha không cho biết ai đang dùng nó. S-ware gọi tên những nhóm đang giữ một `wsl.exe` do Microsoft ký. Bộ nhớ của máy ảo (`vmmemWSL`) không có file để kiểm tra chữ ký, nên chỉ được nhận khi chính `vmwp.exe` của Windows đã mở ra nó. Không thấy ai dùng thì nói là chưa thấy, không đoán.
+- **Máy ảo WSL** do dịch vụ của Windows mở, nên tiến trình cha không cho biết ai đang dùng nó. S-ware gọi tên những nhóm đang giữ một `wsl.exe` do Microsoft ký. Bộ nhớ của máy ảo (`vmmemWSL`) không có file để kiểm tra chữ ký, nên chỉ được nhận khi chính `vmwp.exe` của Windows đã mở ra nó. Không thấy ai dùng thì nói là chưa thấy, không đoán. Khi `vmwp.exe` đã thoát thì S-ware ghi là không rõ, và nói cách tắt máy ảo.
+
+## Chăm máy
+
+### Báo khi có mục mới tự chạy
+
+S-ware nhờ Windows báo khi khóa registry, thư mục Startup, danh sách dịch vụ hoặc cây tác vụ thay đổi, nên không phải đọc lại liên tục. Danh sách đã biết nằm trong `tu-chay.json`, vì vậy mục được thêm lúc S-ware đang tắt vẫn được báo ở lần mở sau. Lần chạy đầu tiên chỉ ghi nhớ, không báo.
+
+Không báo: phần của Windows và phần mềm bảo vệ, mục do chính người dùng vừa bật bằng S-ware, và bản mới của một chương trình đã biết có cùng người ký.
+
+### Nhật ký máy nặng
+
+Một đợt được ghi khi CPU, RAM hoặc ổ đĩa gần đầy hơn 30 giây. Ba chương trình được nêu tên là trung bình của cả đợt, không phải lúc cao nhất. File `may-nang.json` chỉ được ghi khi một đợt bắt đầu và kết thúc, không ghi theo nhịp lấy mẫu.
+
+### Chế độ chơi game
+
+Danh sách chỉ có chương trình của người dùng, không có cửa sổ, và tạm dừng được mà không cần quyền quản trị. Bộ gõ, phần mềm chuột và bàn phím, trình mở game, chống gian lận và WebView2 bị loại ra: tạm dừng chúng làm trễ phím, văng game hoặc đơ cửa sổ của ứng dụng khác. Danh sách đang tạm dừng được ghi vào ổ đĩa trước khi làm, nên S-ware có bị tắt ngang thì lần mở sau vẫn cho chúng chạy lại.
+
+Tạm dừng giải phóng CPU, ổ đĩa và mạng, không trả lại RAM. Giao diện nói rõ điều này.
+
+### Quét file lạ
+
+Quét những thư mục mà chương trình không cần quyền quản trị vẫn ghi được. S-ware xem file chạy được, file có hai đuôi, và file là chương trình nhưng mang đuôi ảnh hoặc tài liệu. Điểm tính bằng cùng bảng luật với các tab khác, nên bộ cài không ký vừa tải về chưa đủ để bị nghi. File `.tmp` không bị xét là giả dạng, vì nhiều bộ cài thật chạy từ file như vậy.
+
+S-ware không mở file chỉ có trên OneDrive, vì làm vậy là bắt máy tải nó về. File bị chọn được đưa vào Thùng rác, không xóa hẳn, và chỉ khi nó chưa đổi từ lúc quét.
+
+### Dọn file thừa
+
+Xóa nhầm thì không lấy lại được, nên phần này thà bỏ sót:
+
+- Chỉ dọn vài thư mục cố định, lấy đường dẫn từ Windows. Trang web chỉ gửi được tên loại, không gửi được đường dẫn.
+- Mỗi mục trong thư mục tạm được xóa trọn vẹn hoặc giữ trọn vẹn. Nó chỉ bị xóa khi mọi thứ bên trong đã cũ hơn 7 ngày, tính cả ngày tạo lẫn ngày sửa, và không file nào đang mở.
+- Không đi theo liên kết. Thư mục có liên kết trỏ ra ngoài thì để nguyên.
+- Trình duyệt chỉ mất bộ nhớ đệm, và chỉ khi nó đang đóng.
+- Không dọn registry và Prefetch, vì việc đó không làm máy nhanh hơn mà có thể gây lỗi.
+
+### Tuổi thọ ổ SSD
+
+Mỗi ngày S-ware ghi lại một lần lượng đã ghi và phần trăm hao mòn mà ổ tự báo. Đủ 7 ngày thì tính lượng ghi trung bình của tối đa 30 ngày gần nhất, rồi suy ra ngày hết tuổi thọ. Chưa đủ thì chỉ nói số giờ bật máy còn lại, tính theo cả đời ổ. Đây là ước tính, không phải ngày ổ hỏng: ổ có thể chạy lâu hơn nhiều hoặc hỏng sớm hơn.
 
 ## Quản lý ứng dụng và dịch vụ
 

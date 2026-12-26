@@ -108,6 +108,9 @@ func ofProc(p *model.Proc) string {
 	if p.Path == "" && p.Locked {
 		return CatCore // System, Registry: phần của nhân, không có file để kiểm tra
 	}
+	if p.Path == "" {
+		return CatUnknown // Windows không cho biết file nào, nên chờ mãi cũng không có chữ ký để xét
+	}
 	return thing{path: p.Path, system: p.System, guard: p.Guard, core: p.Locked, file: p.File}.category()
 }
 

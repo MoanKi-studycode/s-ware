@@ -46,6 +46,8 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 - Hardware tab: drives, battery, RAM, GPU.
 - English interface.
 - Seamless window, PC check tab, processes grouped by the program that opened them, quick view in the notification area.
+- Notifications for new items that run by themselves, a 7-day slowdown record, game mode, turning off several items at once, SSD end-of-life prediction.
+- Scan and clean tab.
 
 ## v1.0.0: Stable
 

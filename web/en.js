@@ -3,8 +3,8 @@
 // English interface text. Keep the same entries as vi.js; scripts/check-lang.mjs reports differences.
 const LOCALE = 'en-GB';
 const T = {
-  tabs: { check: 'PC check', procs: 'Processes', perf: 'Performance', startup: 'Startup apps', tasks: 'Scheduled tasks', details: 'Details', services: 'Services', safety: 'Safety', hardware: 'Hardware', history: 'Changes' },
-  fold: 'Collapse sidebar', demo: 'Simulated machine', toDark: 'Dark theme', otherLang: 'Tiếng Việt', toLight: 'Light theme',
+  tabs: { check: 'PC check', sweep: 'Scan and clean', procs: 'Processes', perf: 'Performance', startup: 'Startup apps', tasks: 'Scheduled tasks', details: 'Details', services: 'Services', safety: 'Safety', hardware: 'Hardware', history: 'Changes' },
+  fold: 'Collapse sidebar', demo: 'Simulated machine', nowLang: 'Language: English', toOther: 'Switch to Vietnamese', nowTheme: { dark: 'Theme: Dark', light: 'Theme: Light' }, toTheme: { dark: 'Switch to the dark theme', light: 'Switch to the light theme' },
   search: 'Search name, publisher, PID',
   stop: 'Stop', suspend: 'Suspend', resume: 'Resume', reveal: 'Open file location', copy: 'Copy path',
   enable: 'Turn on', disable: 'Turn off', start: 'Start', halt: 'Stop', mode: 'Startup type', undo: 'Undo', trust: 'Trust', untrust: 'Stop trusting', goItem: 'Go to this item',
@@ -54,10 +54,12 @@ const T = {
   // Each sign: a title, then an explanation for people who are not computer experts.
   sign: {
     unsigned: ['No trusted signature', () => 'Nobody vouches for where this file came from. Many small programs are unsigned too, so this alone does not say much.'],
-    temp: ['Runs from a temporary or download folder', () => 'Installed software is not usually kept here.'],
+    temp: ['Kept in a temporary or download folder', () => 'Installed software is not usually kept here.'],
     replaced: ['Another program runs in its place', (d) => `Whenever this program is opened, Windows runs this instead: ${d}. Tools that replace Task Manager do this too, so think about whether you installed one.`],
     relay: ['Steady data transfer with no window', (d) => `Has used the network without a break for over ${d} minutes. File sync apps do this, but so does software that secretly sells your connection.`],
     busy: ['Heavy CPU or GPU use for a long time', (d) => `Has been working hard for over ${d} minutes without any window. Cryptocurrency miners usually look like this.`],
+    lair: ['Unusual place', () => 'Normal software does not put a program directly in a data folder. It uses a folder of its own.'],
+    stash: ['File marked as hidden', () => 'Something hid this file from File Explorer.'],
     dodge: ['Stops working hard whenever Task Manager opens', (d) => `Seen ${d} times in a row. Cryptocurrency miners often do this to avoid being noticed.`],
     com: ['Unsigned library registered only for you', (d) => `Other apps may load this file: ${d}`],
     sideload: ['Loaded an unsigned library', (d) => `This app is signed, but it loaded a file of unknown origin from the same folder: ${d}. Many small apps forget to sign their libraries, but attackers also like to put a fake library next to a real app.`],
@@ -68,6 +70,7 @@ const T = {
     trick: ['Misleading file name', (d) => `The real name is ${d}. This file is a program, not a document or picture.`],
     driver: ["Vulnerable driver on Microsoft's block list", (d) => `${d}\nMalware often uses this driver to gain the highest rights and turn off antivirus software. It may have come with older fan, lighting or overclocking software. Update that software, or remove it if you do not use it.`],
     pasted: ['A command that downloads code was pasted into the Run box', (d) => `Command: ${d}\nFake websites tell you to press Windows + R and paste a line to "prove you are not a robot" or "fix an error". That line downloads malware. If you have just done this: disconnect from the network, scan with Microsoft Defender, then change your important passwords from another computer.`],
+    posing: ['Program posing as a picture or document', () => 'The file is really a program, but its extension says otherwise.'],
     concealed: ['Hidden from Windows tools', (d) => `It is in the registry, but Windows does not list it: ${d}`],
     broken: ['Broken signature', () => 'The file was changed after it was signed, or the certificate was revoked.'],
     swapped: ['The running code does not match the file on disk', (d) => `The program was started from ${d}, but the code in memory is something else. Malware does this to hide behind the name of a decent program.`],
@@ -93,8 +96,9 @@ const T = {
     fine: { disk: 'No sign of failure. Keep a backup anyway, because drives can fail without warning.', battery: 'The battery still holds most of its capacity.', ram: 'Windows has not logged any memory error in the last 30 days. This is not a full memory test.', gpu: 'Nothing unusual.', faults: 'No errors in the last 30 days.' },
     unsure: 'This hardware, or Windows, does not give enough data to judge.',
     media: { ssd: 'SSD', hdd: 'Hard disk (HDD)' }, power: { charging: 'Charging', plugged: 'Plugged in, not charging', using: 'On battery' },
-    f: { kind: 'Type', model: 'Model', power: 'Power', maker: 'Maker', temp: 'Temperature', wear: 'Life left', spare: 'Spare area left', written: 'Total written', read: 'Total read', hours: 'Powered on for', unsafe: 'Sudden power losses', errors: 'Data errors', full: 'Capacity when full', design: 'Capacity when new', cycles: 'Charge cycles', charge: 'Charge left',
+    f: { kind: 'Type', model: 'Model', power: 'Power', maker: 'Maker', temp: 'Temperature', wear: 'Life left', spare: 'Spare area left', written: 'Total written', read: 'Total read', hours: 'Powered on for', daily: 'Written per day', ends: 'End of life', unsafe: 'Sudden power losses', errors: 'Data errors', full: 'Capacity when full', design: 'Capacity when new', cycles: 'Charge cycles', charge: 'Charge left',
       speed: 'Speed', rated: 'Rated speed', slot: 'Slot', memory: 'Memory', driver: 'Driver version', date: 'Driver date', fan: 'Fan', count: 'Times in 30 days', last: 'Most recent' },
+    perDay: (m, d) => `${m} a day, measured over the last ${d} days`, about: (d, t) => `In about ${d >= 60 ? `${n0.format(Math.round(d / 30.4))} months` : `${d} days`}, around ${t}, at the current rate`, long: 'More than 10 years away at the current rate', leftOn: (h) => `About ${n0.format(h)} more hours of use, judging by its whole life so far.`, watching: (d) => `S-ware is tracking daily writes (${d}/7 days) to work out a date.`, tooNew: 'Too little wear so far to predict', 
     hours: (h) => `${n0.format(h)} hours`, times: (n) => n0.format(n), rpm: (n) => `${n0.format(n)} rpm`, mts: (n) => `${n0.format(n)} MT/s`, wh: (n) => `${n1.format(n / 1000)} Wh`, degrees: (n) => `${n0.format(n)} °C`, left: (n) => `${pct(n)} of original capacity`, worn: (n) => `${pct(n)} of life left`,
   },
   check: {
@@ -113,7 +117,7 @@ const T = {
     say: {
       core: 'A core part of Windows, it cannot be turned off.', security: 'Protects your PC or runs a device. It is often busy during a scan, so let it finish.', yours: 'You have it open. Close it when you are done to free up your PC.',
       vm: 'This is a virtual machine, but S-ware has not seen any app using it. If you use WSL, run wsl --shutdown to get the RAM back.',
-      windows: 'Part of Windows, it usually calms down after a few minutes.', idle: 'Running in the background with no window. You can stop it if you do not need it.', unknown: 'This group contains a file from an unknown maker. Take a look before you decide.',
+      windows: 'Part of Windows, it usually calms down after a few minutes.', blank: 'Windows does not say which file this is, so S-ware cannot judge it. If it is a WSL virtual machine, run wsl --shutdown to get the RAM back.', idle: 'Running in the background with no window. You can stop it if you do not need it.', unknown: 'This group contains a file from an unknown maker. Take a look before you decide.',
     },
     vmName: (names) => `Virtual machine of ${names}`, vmText: (names) => `${names} is using this WSL virtual machine. Quit ${names}, then run wsl --shutdown to get the RAM back. That command stops every open Linux distribution.`, seeUser: (names) => `View ${names}`,
     spare: 'Can be turned off', spareNote: (m) => `These items are holding about ${m} of RAM. You can turn them back on in the Changes tab.`, noSpare: 'Nothing in the background is worth turning off.',
@@ -121,6 +125,37 @@ const T = {
     why: { startup: 'It will no longer open by itself when you sign in. You can still open it yourself.', optional: 'A Windows feature that few people use.', updater: 'An updater or launcher. The main app still works but may not update by itself.', app: 'Came with software you installed. Software that needs it will not work until you turn it back on.' },
     open: 'Its app is open, so its RAM is not counted in the total.', shared: (n) => `Shares a process with ${n} other services, so it cannot be measured on its own.`,
     noAuto: 'Turn off auto-start', manual: 'Run only when needed', stopNow: 'Stop now',
+  },
+  news: {
+    title: 'Newly running by itself', note: 'These items were just added or switched back on. If you did not install them, take a closer look.', none: 'Nothing new. S-ware is watching startup apps, services and scheduled tasks.',
+    kind: { startup: 'Startup app', service: 'Service', task: 'Task' }, why: { startup: 'Will open every time you sign in.', service: 'Will run in the background with Windows.', task: 'Will run by itself on a schedule.' },
+    at: (t) => `Seen at ${t}.`, seen: 'Mark all as seen', tell: 'Notify me next to the clock',
+  },
+  batch: { pick: (n) => `Select ${n}`, off: (n) => `Turn off ${n} selected`, none: 'Select items to turn off', all: 'Select all', clear: 'Clear selection', gain: (m) => `Frees about ${m} of RAM`, done: (n) => `Turned off ${n} items. Undo them all at once in the Changes tab.` },
+  game: {
+    title: 'Game mode', note: 'Suspends the background programs you pick so they stop competing with your game for CPU, disk and network. The RAM they hold is not released yet.', none: 'No background program can be suspended right now.',
+    start: (n) => `Suspend ${n} programs`, pickFirst: 'Pick programs to suspend', stop: 'Let them run again', now: (n, t) => `${n} programs suspended since ${t}`,
+    missing: 'Keyboard input tools, mouse and keyboard software and game launchers are left out because games need them. Switch quickly from the icon next to the clock.',
+    isOn: 'Game mode is on. Quitting S-ware also lets everything run again.', isOff: 'Everything is running again.', left: (names) => `Windows would not let S-ware touch: ${names}.`,
+  },
+  slow: {
+    title: 'When the PC was slow', note: 'Records when CPU, RAM or a disk is nearly full for over 30 seconds. Kept on this PC for 7 days.', none: 'Nothing recorded since S-ware started watching.',
+    today: 'Today', yesterday: 'Yesterday', count: (n) => (n === 1 ? '1 spell' : `${n} spells`), quiet: 'Quiet', live: (t) => `Since ${t}`, kind: { cpu: 'CPU nearly full', mem: 'RAM nearly full', disk: 'Disk busy' }, cols: ['When', 'What', 'Peak', 'Heaviest programs'], nobody: 'Unclear, possibly Windows itself',
+  },
+  sweep: {
+    idle: 'Scan for strange files and clean up junk', basis: 'S-ware only lists what it finds. Nothing is touched until you choose.', start: 'Scan this PC', again: 'Scan again', stop: 'Stop', seen: (n) => `${n0.format(n)} files checked`,
+    doing: { hunt: 'Looking for strange files', junk: 'Measuring junk files' }, found: (n) => (n === 1 ? '1 file needs your attention' : `${n} files need your attention`), can: (m) => `${m} can be cleaned up`,
+    strays: 'Strange files', straysNote: 'Looks for programs in the places malware likes to hide: temporary folders, Downloads, the desktop, AppData and shared folders. It also finds files that have never run.',
+    none: (n) => `Checked ${n0.format(n)} files, none of them suspicious.`, defender: 'Open Microsoft Defender for a deep scan', notAv: 'S-ware does not replace antivirus software.',
+    bin: 'Move to Recycle Bin', binned: (n) => `Moved ${n} to the Recycle Bin`,
+    junk: 'Junk files', junkNote: 'Files in use and recent files are always kept.', files: (n) => `${n0.format(n)} files`, clean: (m) => `Clean up ${m}`, pickFirst: 'Pick what to clean up', freed: (m) => `Freed ${m}.`,
+    storage: 'Clean up more with Windows', noMyth: 'S-ware does not clean the registry or Prefetch, because that does not make a PC faster.',
+    kept: (m) => `Keeping ${m} that is recent or in use.`, open: (names) => `${names} is open, so it is not counted. Close it and scan again to include it.`,
+    kind: {
+      temp: ['Old temporary files', 'Left behind by programs and untouched for over 7 days.'], crash: ['Old crash reports', 'Records of past program crashes, over 7 days old.'],
+      shader: ['Graphics cache not used lately', 'Parts unchanged for over 30 days, usually from games you removed.'], browser: ['Browser cache', 'Passwords, history and sign-ins stay, but websites load slower the first time.'],
+      bin: ['Recycle Bin', 'Everything in the Recycle Bin on every drive will be gone for good. Look through it before choosing this.'],
+    },
   },
   blindNote: (list) => `Could not check: ${list}.`,
   clean: 'No unusual signs found. S-ware does not replace antivirus software, so keep yours running.',
@@ -212,6 +247,9 @@ const T = {
     history: 'S-ware could not write to the disk, so it did not change anything. Check that the disk has free space.',
     folder: 'S-ware cannot be installed in this folder. Choose another place.',
     unsaved: 'The setting could not be saved to disk. It will be back to the old one next time.',
+    nopick: 'Pick at least one program first.',
+    sweeping: 'A scan or clean-up is still running. Wait for it to finish, then try again.',
+    inuse: 'The file is in use. Stop that program, then try again.',
     failed: 'That did not work. Try again in a few seconds.',
   },
   setup: {

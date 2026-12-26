@@ -2,6 +2,7 @@
 
 const GLYPH = {
   check: 'M9 2.500a6.500 6.500 0 1 0 6.200 4.500M6 9l2.500 2.500L15.500 4',
+  sweep: 'M10.5 2.5 8 9.500M5 9.500h7l1.500 6H3.500zM7 12.500v3M10 12.500v3',
   fold: 'M3 5h12M3 9h12M3 13h12',
   procs: 'M3 3h5v5H3zM11 3h4v5h-4zM3 11h5v4H3zM11 11h4v4h-4z',
   perf: 'M2 10h3l2-6 4 11 2-5h3',
@@ -512,6 +513,14 @@ function partLines() {
   // Giữ đúng thứ tự nhóm khi chưa chọn cột nào để xếp.
   return grids.hardware.sort ? grids.hardware.arrange(lines) : lines;
 }
+// forecast nói bao lâu nữa ổ hết tuổi thọ. Chưa đủ ngày theo dõi thì chỉ nói theo giờ bật máy, và nói rõ là đang theo dõi.
+function forecast(x, list) {
+  const f = T.hw.f;
+  if (x.daily) list.push([f.daily, T.hw.perDay(bytes(x.daily), x.days)]);
+  if (x.left) list.push([f.ends, x.left > 3650 ? T.hw.long : T.hw.about(x.left, new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }).format(Date.now() + x.left * 86400e3))]);
+  else if (x.leftOn) list.push([f.ends, `${T.hw.leftOn(x.leftOn)} ${T.hw.watching(x.days || 0)}`]);
+  else if (x.wear < 5) list.push([f.ends, T.hw.tooNew]);
+}
 const startupKey = (x) => `${x.from}|${x.cmd || ''}|${x.name}`;
 function flat(x) { // đưa thông tin file về cùng dạng với dòng tiến trình
   const s = x.file?.sig;
@@ -552,7 +561,7 @@ function commandsFor(l) {
   return [...act, ['reveal', !!pathOf(l)]];
 }
 // Mục trong tab An toàn dẫn tới dòng tương ứng ở tab khác, nơi có nút dừng hoặc tắt.
-const NAV = [['check', 'procs', 'perf'], ['startup', 'services', 'tasks'], ['safety', 'hardware'], ['details', 'history']];
+const NAV = [['check', 'sweep', 'procs', 'perf'], ['startup', 'services', 'tasks'], ['safety', 'hardware'], ['details', 'history']];
 const GO = { proc: 'details', svc: 'services', startup: 'startup', tasks: 'tasks' };
 const ACT = {
   trust: () => act('trust', '/api/trust', (l) => ({ key: l.data.risk.key, on: true }), (l) => T.did.trust(l.name)),
@@ -831,7 +840,7 @@ function aboutItem(l) {
     list.push([T.col.state, T.hw.state[x.state]]);
     add('kind', x.media && (T.hw.media[x.media] || x.media)); add('model', x.model); add('maker', x.maker); add('slot', x.slot); add(x.kind === 'gpu' ? 'memory' : 'kind', x.kind === 'gpu' && x.size ? x.size : undefined, bytes);
     if (x.kind !== 'gpu' && x.size) list.push([T.d.size, bytes(x.size)]);
-    add('temp', x.temp, T.hw.degrees); if (x.wear !== undefined) add('wear', lifeLeft(x), pct); add('spare', x.spare, pct); add('written', x.written, bytes); add('read', x.read, bytes); add('hours', x.hours, T.hw.hours); add('unsafe', x.unsafe, T.hw.times);
+    add('temp', x.temp, T.hw.degrees); if (x.wear !== undefined) add('wear', lifeLeft(x), pct); add('spare', x.spare, pct); add('written', x.written, bytes); add('read', x.read, bytes); if (x.kind === 'disk' && x.wear !== undefined) forecast(x, list); add('hours', x.hours, T.hw.hours); add('unsafe', x.unsafe, T.hw.times);
     if (x.bus === 'nvme') add('errors', x.errors || 0, T.hw.times);
     add('charge', x.charge, pct); if (x.power) list.push([f.power, T.hw.power[x.power]]); add('full', x.full, T.hw.wh); add('design', x.design, T.hw.wh); add('cycles', x.cycles, T.hw.times);
     add('speed', x.speed, T.hw.mts); add('rated', x.rated, T.hw.mts); add('driver', x.driver); add('date', x.date, (v) => new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short' }).format(new Date(v))); add('fan', x.fan, T.hw.rpm);
@@ -1068,20 +1077,19 @@ function renderCheck() {
   const alarms = (lists.safety || []).filter((x) => x.risk.lv).sort((a, b) => b.risk.score - a.risk.score);
   const ready = checkup && lists.safety;
   // Con số đổi từng nhịp thì làm tròn trước khi so, để không dựng lại trang lúc người dùng sắp bấm.
-  const shape = JSON.stringify([ready && checkup, alarms, blind.safety, unchecked, seen, asking]);
+  const shape = JSON.stringify([ready && checkup, alarms, blind.safety, unchecked, seen, asking, [...marked], store.get('tell.new')]);
   if (report.shape === shape) return report;
   report.shape = shape;
   if (!ready) { report.replaceChildren(h('p', { class: 'empty' }, T.check.first)); return report; }
   const top = report.parentNode?.scrollTop, focus = document.activeElement?.dataset?.key;
-  const total = (list, k) => list.reduce((t, x) => t + (x.open ? 0 : x[k]), 0); // ứng dụng đang mở thì tắt tự chạy cũng chưa giải phóng gì
-  const off = checkup.spare, gain = total(off, 'mem');
   const verdict = alarms.length ? T.check.alarm(alarms.length) : checkup.heavy.length ? T.check.busy(checkup.heavy.length) : T.check.calm;
-  report.replaceChildren(
+  report.replaceChildren(...[
     h('header', { class: alarms.length ? 'verdict bad' : 'verdict' }, h('div', null, h('h2', null, verdict), h('p', null, checkup.span < 20 ? T.check.measuring : T.check.basis(checkup.span))),
       h('button', { class: 'cmd solid', type: 'button', 'data-key': 'again', onclick: loadCheck }, T.check.again)),
+    checkup.news.length ? newsPart(checkup.news) : null,
     part(T.check.bad, unchecked ? T.check.stillChecking : T.check.seen(seen.procs || 0, seen.services || 0, seen.startup || 0, seen.tasks || 0), listOf(alarms.map(alarmRow)), probes(alarms), report.partial ? h('p', { class: 'fine' }, T.check.blind) : null),
     part(T.check.heavy, T.check.heavyNote, checkup.heavy.length ? listOf(checkup.heavy.map(heavyRow)) : h('p', { class: 'fine' }, checkup.span < 20 ? T.check.measuring : T.check.noHeavy)),
-    part(T.check.spare, off.length ? T.check.spareNote(bytes(gain)) : '', off.length ? listOf(off.map(spareRow)) : h('p', { class: 'fine' }, T.check.noSpare)));
+    sparePart(checkup.spare), gamePart(checkup.game), slowPart(checkup.slow), checkup.news.length ? null : newsPart([])].filter(Boolean));
   if (top) report.parentNode.scrollTop = top;
   if (focus) report.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus();
   return report;
@@ -1142,7 +1150,7 @@ function spareRow(x) {
 function render() {
   if (document.hidden) return;
   const view = $('view');
-  const el = tab === 'perf' ? renderPerf() : tab === 'check' ? renderCheck() : grid().el;
+  const el = tab === 'perf' ? renderPerf() : tab === 'check' ? renderCheck() : tab === 'sweep' ? renderSweep() : grid().el;
   grid()?.fit(view.clientWidth);
   if (view.firstElementChild !== el) view.replaceChildren(el);
   if (grid()) {
@@ -1165,9 +1173,9 @@ function render() {
 
 const blindNote = h('p', { class: 'blind' });
 const loading = {};
-async function load(name) {
-  if (loading[name]) return;
-  loading[name] = true;
+// load trả về lượt đọc đang chạy nếu có, để bên gọi luôn chờ được tới lúc danh sách đã về.
+const load = (name) => (loading[name] ||= fetchList(name));
+async function fetchList(name) {
   try {
     const res = await call(`/api/${name}`);
     if (res.ok) {
@@ -1176,7 +1184,7 @@ async function load(name) {
     }
     else if (tab === name) toast(await why(res));
   } catch { /* mất kết nối đã có thông báo riêng */ }
-  loading[name] = false;
+  loading[name] = null;
   if (tab === name) render();
 }
 let loadedAt = 0;
@@ -1219,6 +1227,7 @@ function onState(f) {
   for (const r of f.rows || []) rows.set(r.id, r);
   for (const id of f.gone || []) rows.delete(id);
   info = f;
+  if (f.go in T.tabs) go(f.go);
   renderRemote();
   renderRisk();
   render();
@@ -1256,9 +1265,9 @@ async function connect() {
 
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
-  const text = t === 'dark' ? T.toLight : T.toDark;
-  $('theme').replaceChildren(glyph('theme'), h('span', null, text));
-  $('theme').title = text;
+  // Nút ghi thứ đang dùng, giống mọi cài đặt khác; bấm vào thì được gì nằm ở lời nhắc khi rê chuột.
+  $('theme').replaceChildren(glyph('theme'), h('span', null, T.nowTheme[t]));
+  $('theme').title = T.toTheme[t === 'dark' ? 'light' : 'dark'];
 }
 function setFold(on) {
   document.body.classList.toggle('folded', on);
@@ -1273,9 +1282,9 @@ function start() {
     store.set('theme', t);
     setTheme(t);
   });
-  $('lang').append(glyph('lang'), h('span', { lang: T.otherLang === 'English' ? 'en' : 'vi' }, T.otherLang));
-  $('lang').title = T.otherLang;
-  $('lang').addEventListener('click', async () => { if (await store.set('lang', T.otherLang === 'English' ? 'en' : 'vi')) location.reload(); });
+  $('lang').append(glyph('lang'), h('span', null, T.nowLang));
+  $('lang').title = T.toOther;
+  $('lang').addEventListener('click', async () => { if (await store.set('lang', otherLang)) location.reload(); });
   $('fold').append(glyph('fold')); $('fold').setAttribute('aria-label', T.fold);
   $('fold').title = T.fold;
   setFold(store.get('fold') === '1');

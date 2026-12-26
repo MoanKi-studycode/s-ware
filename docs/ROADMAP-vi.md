@@ -46,6 +46,8 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 - Tab phần cứng: ổ đĩa, pin, RAM, GPU.
 - Giao diện tiếng Anh.
 - Cửa sổ liền khối, tab Kiểm tra máy, gom tiến trình theo chương trình đã mở chúng, xem nhanh ở khay hệ thống.
+- Báo khi có mục mới tự chạy, nhật ký máy nặng 7 ngày, chế độ chơi game, tắt nhiều mục một lần, đoán ngày ổ SSD hết tuổi thọ.
+- Tab Quét và dọn.
 
 ## v1.0.0: Ổn định
 

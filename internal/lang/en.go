@@ -34,6 +34,7 @@ var en = Text{
 		"task on": "Turn on task", "task off": "Turn off task",
 		"run running": "Start service", "run stopped": "Stop service",
 		"mode auto": "Set service to start automatically", "mode delayed": "Set service to start automatically, delayed",
+		"batch off":   "Turn off several items",
 		"mode manual": "Set service to start manually", "mode disabled": "Disable service",
 	},
 	Notes: map[string]string{
@@ -60,6 +61,37 @@ var en = Text{
 
 	Trust:    "Trust",
 	TrustAsk: "Trust this item?\n\n%s\n\nS-ware will stop warning about it, unless there is hard evidence or the file changes. Select Yes only if you are sure what it is.",
+
+	NewTitle:   "Something new runs by itself",
+	NewMany:    "%s and %d more were just added to what runs by itself on this PC. Click to review.",
+	NewUnknown: "S-ware could not confirm who made it.",
+	NewKinds: map[string]string{
+		"startup": "%s will open every time you sign in. Click to review.",
+		"service": "%s will run in the background with Windows. Click to review.",
+		"task":    "%s will run by itself on a schedule. Click to review.",
+	},
+
+	MoreItems: "and %d more",
+	AlsoStops: "%s (stops too)",
+	BatchAsk:  "Turn off these %d items?",
+
+	GameMode:   "Game mode",
+	GameOn:     "Turn on game mode",
+	GameOnAsk:  "Suspend these programs?",
+	GameNote:   "They stay frozen, losing nothing, until you turn this mode off or quit S-ware.",
+	GameOff:    "Turn off game mode",
+	GameOffAsk: "Let these programs run again?",
+	GameNoPick: "You have not picked any program to suspend. Pick some in the PC check tab.",
+	GameLeft:   "Windows would not let S-ware touch:",
+
+	Clean:     "Clean up junk files",
+	CleanAsk:  "Permanently delete %s of junk files?",
+	CleanNote: "These files skip the Recycle Bin and cannot be restored. Files in use are left alone.",
+	Bin:       "Move to Recycle Bin",
+	BinAsk:    "Move this file to the Recycle Bin?\n\n%s\n\nIf this is a mistake, you can restore it from there.",
+	Junk: map[string]string{
+		"temp": "Old temporary files", "crash": "Old crash reports", "shader": "Graphics cache not used lately", "browser": "Browser cache", "bin": "Recycle Bin",
+	},
 
 	Setup:         "S-ware Setup",
 	PickFolder:    "Choose where to put the S-ware folder",

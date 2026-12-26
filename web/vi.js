@@ -4,8 +4,8 @@
 // scripts/check-lang.mjs báo khi hai file lệch nhau.
 const LOCALE = 'vi-VN';
 const T = {
-  tabs: { check: 'Kiểm tra máy', procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', safety: 'An toàn', hardware: 'Phần cứng', history: 'Đã thay đổi' },
-  fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', toDark: 'Nền tối', otherLang: 'English', toLight: 'Nền sáng',
+  tabs: { check: 'Kiểm tra máy', sweep: 'Quét và dọn', procs: 'Tiến trình', perf: 'Hiệu năng', startup: 'Ứng dụng khởi động', tasks: 'Tác vụ theo lịch', details: 'Chi tiết', services: 'Dịch vụ', safety: 'An toàn', hardware: 'Phần cứng', history: 'Đã thay đổi' },
+  fold: 'Thu gọn thanh bên', demo: 'Máy mô phỏng', nowLang: 'Ngôn ngữ: Tiếng Việt', toOther: 'Đổi sang tiếng Anh', nowTheme: { dark: 'Nền: Tối', light: 'Nền: Sáng' }, toTheme: { dark: 'Đổi sang nền tối', light: 'Đổi sang nền sáng' },
   search: 'Tìm tên, nhà phát hành, PID',
   stop: 'Dừng', suspend: 'Tạm dừng', resume: 'Chạy tiếp', reveal: 'Mở vị trí file', copy: 'Sao chép đường dẫn',
   enable: 'Bật', disable: 'Tắt', start: 'Chạy', halt: 'Dừng', mode: 'Kiểu khởi động', undo: 'Hoàn tác', trust: 'Tin cậy', untrust: 'Bỏ tin cậy', goItem: 'Đi tới mục này',
@@ -55,10 +55,12 @@ const T = {
   // Mỗi dấu hiệu: tên, rồi giải thích cho người không rành máy tính.
   sign: {
     unsigned: ['Không có chữ ký được tin', () => 'Không ai bảo đảm nguồn gốc file này. Nhiều phần mềm nhỏ cũng không ký nên riêng điều này chưa nói lên gì.'],
-    temp: ['Chạy từ thư mục tạm hoặc thư mục tải về', () => 'Phần mềm đã cài thường không nằm ở đây.'],
+    temp: ['Nằm trong thư mục tạm hoặc thư mục tải về', () => 'Phần mềm đã cài thường không nằm ở đây.'],
     replaced: ['Một chương trình khác được chạy thay', (d) => `Mỗi lần mở chương trình này, Windows sẽ chạy: ${d}. Công cụ thay Task Manager cũng làm vậy, nên hãy nhớ lại xem bạn có tự cài không.`],
     relay: ['Truyền dữ liệu đều đặn mà không có cửa sổ', (d) => `Dùng mạng liên tục hơn ${d} phút. Ứng dụng đồng bộ file cũng làm vậy, nhưng phần mềm lén bán đường mạng của bạn cũng thế.`],
     busy: ['Dùng nhiều CPU hoặc GPU kéo dài', (d) => `Chạy nặng hơn ${d} phút mà không có cửa sổ nào. Trình đào coin thường như vậy.`],
+    lair: ['Nằm sai chỗ', () => 'Phần mềm bình thường không đặt file chạy ngay trong thư mục dữ liệu, mà đặt trong thư mục riêng của nó.'],
+    stash: ['File bị đặt ẩn', () => 'Có thứ gì đó đã giấu file này khỏi File Explorer.'],
     dodge: ['Ngừng chạy nặng mỗi khi mở Task Manager', (d) => `Đã thấy ${d} lần liên tiếp. Trình đào coin hay làm vậy để không bị phát hiện.`],
     com: ['Thư viện không có chữ ký được đăng ký cho riêng bạn', (d) => `Ứng dụng khác có thể nạp file này: ${d}`],
     sideload: ['Nạp một thư viện không có chữ ký', (d) => `Ứng dụng này có chữ ký nhưng đã nạp file không rõ nguồn gốc nằm cùng thư mục: ${d}. Nhiều ứng dụng nhỏ quên ký thư viện của mình, nhưng kẻ xấu cũng hay đặt thư viện giả cạnh ứng dụng thật.`],
@@ -69,6 +71,7 @@ const T = {
     trick: ['Tên file đánh lừa mắt', (d) => `Tên thật là ${d}. File này là chương trình, không phải tài liệu hay hình ảnh.`],
     driver: ['Driver có lỗ hổng, nằm trong danh sách chặn của Microsoft', (d) => `${d}\nMã độc hay lợi dụng driver này để chiếm quyền cao nhất và tắt phần mềm diệt virus. Nó có thể đi kèm phần mềm chỉnh quạt, đèn hoặc ép xung đời cũ. Hãy cập nhật phần mềm đó, hoặc gỡ nếu không dùng.`],
     pasted: ['Lệnh tải mã từ mạng đã được dán vào hộp Run', (d) => `Lệnh: ${d}\nTrang web giả hay bảo bạn bấm Windows + R rồi dán một dòng để "xác minh không phải robot" hoặc "sửa lỗi". Dòng đó tải mã độc về máy. Nếu bạn vừa làm theo: ngắt mạng, quét máy bằng Microsoft Defender, rồi đổi mật khẩu quan trọng từ một máy khác.`],
+    posing: ['Chương trình giả làm ảnh hoặc tài liệu', () => 'Bên trong file là một chương trình, nhưng đuôi file nói nó là thứ khác.'],
     concealed: ['Bị giấu khỏi các công cụ của Windows', (d) => `Có trong registry nhưng Windows không liệt kê: ${d}`],
     broken: ['Chữ ký hỏng', () => 'File bị sửa sau khi ký, hoặc chứng chỉ đã bị thu hồi.'],
     swapped: ['Phần đang chạy không khớp với file trên đĩa', (d) => `Chương trình được mở từ ${d}, nhưng mã trong bộ nhớ là của thứ khác. Mã độc làm vậy để núp dưới tên một chương trình tử tế.`],
@@ -94,8 +97,9 @@ const T = {
     fine: { disk: 'Chưa thấy dấu hiệu hỏng. Vẫn nên có bản sao lưu, vì ổ có thể hỏng mà không báo trước.', battery: 'Pin còn giữ được phần lớn dung lượng.', ram: 'Windows chưa ghi lại lỗi RAM nào trong 30 ngày qua. Đây không phải là bài kiểm tra RAM đầy đủ.', gpu: 'Không thấy dấu hiệu bất thường.', faults: 'Không có lỗi nào trong 30 ngày qua.' },
     unsure: 'Phần cứng này, hoặc Windows, không cho biết đủ số liệu để đánh giá.',
     media: { ssd: 'SSD', hdd: 'Ổ cơ (HDD)' }, power: { charging: 'Đang sạc', plugged: 'Cắm điện, không sạc', using: 'Đang dùng pin' },
-    f: { kind: 'Loại', model: 'Mã sản phẩm', power: 'Nguồn điện', maker: 'Hãng', temp: 'Nhiệt độ', wear: 'Tuổi thọ còn lại', spare: 'Vùng dự phòng còn', written: 'Đã ghi tổng cộng', read: 'Đã đọc tổng cộng', hours: 'Đã chạy', unsafe: 'Mất điện đột ngột', errors: 'Lỗi dữ liệu', full: 'Dung lượng khi đầy', design: 'Dung lượng lúc mới', cycles: 'Số lần sạc', charge: 'Đang còn',
+    f: { kind: 'Loại', model: 'Mã sản phẩm', power: 'Nguồn điện', maker: 'Hãng', temp: 'Nhiệt độ', wear: 'Tuổi thọ còn lại', spare: 'Vùng dự phòng còn', written: 'Đã ghi tổng cộng', read: 'Đã đọc tổng cộng', hours: 'Đã chạy', daily: 'Ghi mỗi ngày', ends: 'Hết tuổi thọ', unsafe: 'Mất điện đột ngột', errors: 'Lỗi dữ liệu', full: 'Dung lượng khi đầy', design: 'Dung lượng lúc mới', cycles: 'Số lần sạc', charge: 'Đang còn',
       speed: 'Tốc độ', rated: 'Tốc độ tối đa của thanh', slot: 'Khe cắm', memory: 'Bộ nhớ', driver: 'Phiên bản driver', date: 'Ngày của driver', fan: 'Quạt', count: 'Số lần trong 30 ngày', last: 'Lần gần nhất' },
+    perDay: (m, d) => `${m} mỗi ngày, đo trong ${d} ngày gần nhất`, about: (d, t) => `Khoảng ${d >= 60 ? `${n0.format(Math.round(d / 30.4))} tháng` : `${d} ngày`} nữa, tức ${t}, nếu vẫn ghi như hiện nay`, long: 'Hơn 10 năm nữa nếu vẫn ghi như hiện nay', leftOn: (h) => `Khoảng ${n0.format(h)} giờ bật máy nữa, theo mức dùng từ trước tới nay.`, watching: (d) => `S-ware đang theo dõi lượng ghi mỗi ngày (${d}/7 ngày) để đoán ra ngày cụ thể.`, tooNew: 'Ổ mới hao rất ít nên chưa đoán được', 
     hours: (h) => `${n0.format(h)} giờ`, times: (n) => `${n0.format(n)} lần`, rpm: (n) => `${n0.format(n)} vòng/phút`, mts: (n) => `${n0.format(n)} MT/s`, wh: (n) => `${n1.format(n / 1000)} Wh`, degrees: (n) => `${n0.format(n)} °C`, left: (n) => `còn ${pct(n)} so với lúc mới`, worn: (n) => `còn ${pct(n)} tuổi thọ`,
   },
   check: {
@@ -114,7 +118,7 @@ const T = {
     say: {
       core: 'Phần lõi của Windows, không tắt được.', security: 'Phần mềm bảo vệ máy hoặc driver. Nó thường nặng trong lúc quét, bạn nên để nó chạy xong.', yours: 'Bạn đang mở nó. Nếu dùng xong thì đóng lại là nhẹ máy.',
       vm: 'Đây là máy ảo, nhưng S-ware chưa thấy ứng dụng nào đang dùng nó. Nếu bạn có dùng WSL thì chạy lệnh wsl --shutdown để lấy lại RAM.',
-      windows: 'Của Windows, thường tự nhẹ lại sau vài phút.', idle: 'Đang chạy ngầm, không có cửa sổ nào. Nếu không cần thì dừng được.', unknown: 'Trong nhóm này có file không rõ ai làm ra. Hãy xem trước khi quyết định.',
+      windows: 'Của Windows, thường tự nhẹ lại sau vài phút.', blank: 'Windows không cho biết file của nó, nên S-ware không đánh giá được. Nếu là máy ảo WSL thì chạy lệnh wsl --shutdown để lấy lại RAM.', idle: 'Đang chạy ngầm, không có cửa sổ nào. Nếu không cần thì dừng được.', unknown: 'Trong nhóm này có file không rõ ai làm ra. Hãy xem trước khi quyết định.',
     },
     vmName: (names) => `Máy ảo của ${names}`, vmText: (names) => `${names} đang dùng máy ảo WSL này. Thoát ${names} rồi chạy lệnh wsl --shutdown thì RAM được trả lại. Lệnh này dừng mọi bản Linux đang mở.`, seeUser: (names) => `Xem ${names}`,
     spare: 'Có thể tắt cho nhẹ máy', spareNote: (m) => `Các mục này đang giữ khoảng ${m} RAM. Đổi ý thì bật lại trong tab Đã thay đổi.`, noSpare: 'Không có gì chạy ngầm mà đáng tắt.',
@@ -122,6 +126,37 @@ const T = {
     why: { startup: 'Máy sẽ không tự mở nó lúc bạn đăng nhập nữa. Khi cần, bạn vẫn mở bằng tay được.', optional: 'Tính năng của Windows mà ít người dùng tới.', updater: 'Trình cập nhật hoặc khởi chạy. Ứng dụng chính vẫn dùng được, nhưng có thể không tự cập nhật.', app: 'Đi kèm phần mềm bạn đã cài. Phần mềm nào cần tới nó sẽ không dùng được cho tới khi bật lại.' },
     open: 'Ứng dụng đang mở nên chưa tính vào phần RAM giảm được.', shared: (n) => `Chạy chung tiến trình với ${n} dịch vụ khác nên không đo riêng được.`,
     noAuto: 'Tắt tự chạy', manual: 'Chỉ chạy khi cần', stopNow: 'Dừng ngay',
+  },
+  news: {
+    title: 'Mới tự chạy', note: 'Những mục này vừa được thêm vào hoặc vừa bật lại. Nếu bạn không tự cài thì hãy xem kỹ.', none: 'Chưa có gì mới. S-ware đang canh mục khởi động, dịch vụ và tác vụ theo lịch.',
+    kind: { startup: 'Mục khởi động', service: 'Dịch vụ', task: 'Tác vụ' }, why: { startup: 'Sẽ tự mở mỗi lần bạn đăng nhập.', service: 'Sẽ tự chạy ngầm cùng Windows.', task: 'Sẽ tự chạy theo lịch.' },
+    at: (t) => `Thấy lúc ${t}.`, seen: 'Đã xem hết', tell: 'Báo cạnh đồng hồ khi có mục mới',
+  },
+  batch: { pick: (n) => `Chọn ${n}`, off: (n) => `Tắt ${n} mục đã chọn`, none: 'Chọn mục muốn tắt', all: 'Chọn tất cả', clear: 'Bỏ chọn', gain: (m) => `Nhẹ đi khoảng ${m} RAM`, done: (n) => `Đã tắt ${n} mục. Hoàn tác cả loạt trong tab Đã thay đổi.` },
+  game: {
+    title: 'Chế độ chơi game', note: 'Tạm dừng các chương trình chạy ngầm bạn chọn để chúng không giành CPU, ổ đĩa và mạng với game. RAM chúng đang giữ thì chưa được trả lại.', none: 'Không có chương trình chạy ngầm nào tạm dừng được.',
+    start: (n) => `Tạm dừng ${n} chương trình`, pickFirst: 'Chọn chương trình muốn tạm dừng', stop: 'Cho chạy lại', now: (n, t) => `Đang tạm dừng ${n} chương trình từ ${t}`,
+    missing: 'Bộ gõ, phần mềm chuột, bàn phím và trình mở game không có ở đây vì game cần chúng. Bật tắt nhanh ở biểu tượng cạnh đồng hồ.',
+    isOn: 'Đã bật chế độ chơi game. Thoát S-ware thì mọi thứ cũng tự chạy lại.', isOff: 'Mọi thứ đã chạy lại.', left: (names) => `Windows không cho đụng tới: ${names}.`,
+  },
+  slow: {
+    title: 'Những lúc máy nặng', note: 'Ghi lại khi CPU, RAM hoặc ổ đĩa gần đầy hơn 30 giây, giữ trong 7 ngày trên máy này.', none: 'Chưa có đợt nào kể từ lúc S-ware bắt đầu theo dõi.',
+    today: 'Hôm nay', yesterday: 'Hôm qua', count: (n) => `${n} đợt`, quiet: 'Yên', live: (t) => `Từ ${t} tới giờ`, kind: { cpu: 'CPU gần đầy', mem: 'RAM gần đầy', disk: 'Ổ đĩa bận' }, cols: ['Lúc', 'Bị gì', 'Cao nhất', 'Chương trình dùng nhiều nhất'], nobody: 'Không rõ, có thể là chính Windows',
+  },
+  sweep: {
+    idle: 'Quét file lạ và dọn file thừa', basis: 'Quét xong S-ware chỉ liệt kê. Bạn chọn rồi mới có gì bị đụng tới.', start: 'Quét máy', again: 'Quét lại', stop: 'Ngừng', seen: (n) => `Đã xem ${n0.format(n)} file`,
+    doing: { hunt: 'Đang tìm file lạ', junk: 'Đang đo file thừa' }, found: (n) => `Có ${n} file cần bạn xem`, can: (m) => `Dọn được ${m}`,
+    strays: 'File lạ', straysNote: 'Tìm chương trình nằm ở những chỗ mã độc hay nấp: thư mục tạm, tải về, màn hình nền, AppData và các thư mục dùng chung. Thấy được cả file chưa từng chạy.',
+    none: (n) => `Đã xem ${n0.format(n)} file, không có file nào đáng ngờ.`, defender: 'Mở Microsoft Defender để quét sâu', notAv: 'S-ware không thay phần mềm diệt virus.',
+    bin: 'Đưa vào Thùng rác', binned: (n) => `Đã đưa ${n} vào Thùng rác`,
+    junk: 'File thừa', junkNote: 'File đang được dùng và file còn mới luôn được giữ lại.', files: (n) => `${n0.format(n)} file`, clean: (m) => `Dọn ${m}`, pickFirst: 'Chọn loại muốn dọn', freed: (m) => `Đã giải phóng ${m}.`,
+    storage: 'Dọn thêm bằng công cụ của Windows', noMyth: 'S-ware không dọn registry hay Prefetch, vì việc đó không làm máy nhanh hơn.',
+    kept: (m) => `Giữ lại ${m} vì còn mới hoặc đang được dùng.`, open: (names) => `${names} đang mở nên chưa tính. Đóng lại rồi quét lại nếu muốn dọn.`,
+    kind: {
+      temp: ['File tạm cũ', 'Chương trình bỏ lại trong thư mục tạm, đã hơn 7 ngày không ai đụng tới.'], crash: ['Báo cáo lỗi cũ', 'Bản ghi của những lần chương trình bị lỗi, đã hơn 7 ngày.'],
+      shader: ['Bộ nhớ đệm đồ họa lâu không dùng', 'Phần đã hơn 30 ngày không đổi, thường của game đã gỡ.'], browser: ['Bộ nhớ đệm trình duyệt', 'Không mất mật khẩu, lịch sử hay đăng nhập, nhưng trang web tải chậm hơn ở lần mở đầu tiên.'],
+      bin: ['Thùng rác', 'Mọi thứ trong Thùng rác của mọi ổ sẽ mất hẳn. Hãy xem lại trước khi chọn.'],
+    },
   },
   blindNote: (list) => `Chưa kiểm tra được: ${list}.`,
   clean: 'Chưa thấy dấu hiệu lạ nào. S-ware không thay thế phần mềm diệt virus, hãy để phần mềm đó tiếp tục chạy.',
@@ -213,6 +248,9 @@ const T = {
     history: 'Không ghi được vào ổ đĩa nên S-ware không thay đổi gì. Hãy kiểm tra ổ đĩa còn trống không.',
     folder: 'Không cài được vào thư mục này. Hãy chọn nơi khác.',
     unsaved: 'Không ghi được cài đặt vào ổ đĩa. Lần mở sau sẽ trở lại như cũ.',
+    nopick: 'Hãy chọn ít nhất một chương trình trước.',
+    sweeping: 'Đang quét hoặc dọn dở. Hãy chờ xong rồi thử lại.',
+    inuse: 'File đang được dùng. Hãy dừng chương trình đó rồi thử lại.',
     failed: 'Không làm được. Hãy thử lại sau vài giây.',
   },
   setup: {

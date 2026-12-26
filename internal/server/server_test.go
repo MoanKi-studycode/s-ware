@@ -33,6 +33,9 @@ type fakeSource struct {
 	needs    []string // dịch vụ bị kéo theo
 	during   func()
 	failAt   int
+	junk     []model.Junk
+	strays   []model.Stray
+	noSleep  map[model.ID]bool // không tạm dừng được
 	applyErr error
 }
 
@@ -81,10 +84,35 @@ func (f *fakeSource) Reveal(path string) error {
 	return nil
 }
 
+func (f *fakeSource) Autoruns() <-chan string { return nil }
+func (f *fakeSource) Junk(_ context.Context, seen func(int)) ([]model.Junk, error) {
+	seen(7)
+	return f.junk, f.err
+}
+func (f *fakeSource) Hunt(_ context.Context, seen func(int)) ([]model.Stray, error) {
+	seen(9)
+	return f.strays, f.err
+}
+func (f *fakeSource) Clean(_ context.Context, kinds []string) (uint64, error) {
+	f.did = append(f.did, "clean "+strings.Join(kinds, " "))
+	return 5, f.err
+}
+func (f *fakeSource) Trash(x model.Stray) error {
+	f.did = append(f.did, "trash "+x.Path)
+	return f.err
+}
+func (f *fakeSource) Settings(page string) error {
+	f.did = append(f.did, "settings "+page)
+	return nil
+}
+
 func (f *fakeSource) Sample() (*model.Sample, error) { return &model.Sample{}, nil }
 func (f *fakeSource) act(name string, id model.ID) error {
 	if id == f.gone {
 		return model.ErrGone
+	}
+	if name == "suspend" && f.noSleep[id] {
+		return model.ErrDenied
 	}
 	if f.err == nil {
 		f.did = append(f.did, name+" "+id.String())

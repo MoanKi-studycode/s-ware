@@ -8,8 +8,14 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 
 ### Thêm
 
-- Giao diện bố trí giống Task Manager với mười tab: Kiểm tra máy, Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ, An toàn, Phần cứng, Đã thay đổi.
+- Giao diện bố trí giống Task Manager với mười một tab: Kiểm tra máy, Quét và dọn, Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ, An toàn, Phần cứng, Đã thay đổi.
 - Tab Kiểm tra máy: chương trình nào đang làm máy nặng tính theo trung bình vài phút, dịch vụ và mục khởi động nào tắt được và tắt thì mất gì, cùng kết quả tìm dấu hiệu mã độc. Máy ảo WSL được gọi theo tên ứng dụng đang dùng nó.
+- Báo cạnh đồng hồ khi có chương trình tự thêm mình vào mục khởi động, dịch vụ hoặc tác vụ theo lịch, và tắt được ngay từ tab Kiểm tra máy.
+- Nhật ký những lúc máy nặng trong 7 ngày: CPU, RAM hay ổ đĩa, lúc nào, và do chương trình nào.
+- Chế độ chơi game: tạm dừng các chương trình chạy ngầm bạn chọn, rồi cho chạy lại bằng một nút. Bật tắt được từ khay hệ thống. Thoát S-ware thì mọi thứ cũng chạy lại.
+- Tắt nhiều mục một lần trong tab Kiểm tra máy, với một hộp xác nhận và một nút hoàn tác cho cả loạt.
+- Tab Quét và dọn: tìm file lạ trong thư mục tạm, tải về, màn hình nền, AppData và các thư mục dùng chung, rồi đưa vào Thùng rác nếu bạn muốn. Dọn file tạm cũ, báo cáo lỗi cũ, bộ nhớ đệm và Thùng rác, luôn giữ lại file còn mới hoặc đang được dùng.
+- Đoán ngày ổ SSD hết tuổi thọ, dựa trên lượng ghi mỗi ngày.
 - Tab Tiến trình gom mỗi chương trình với mọi thứ nó kéo theo, cho biết ai đã mở nó. Đổi sang "Theo lúc mở" để xem những gì đã bật lên cùng lúc.
 - Tên, biểu tượng, nhà phát hành và phiên bản của từng chương trình. Nhà phát hành lấy từ chữ ký số đã kiểm tra.
 - Biểu đồ CPU, từng luồng CPU, RAM, ổ đĩa và mạng trong 60 giây gần nhất.
@@ -31,7 +37,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 - Cột GPU theo từng tiến trình.
 - Tab Phần cứng: tình trạng ổ đĩa, pin, RAM và card đồ họa, kèm lỗi phần cứng Windows đã ghi trong 30 ngày.
 - Dừng, tạm dừng và chạy tiếp chương trình, có hộp xác nhận của Windows. Phần lõi của Windows chỉ xem.
-- Giao diện tiếng Việt (mặc định) và tiếng Anh, nền sáng và nền tối. Lựa chọn của bạn được giữ lại sau khi thoát. Chạy qua máy chủ nội bộ chỉ nghe `127.0.0.1`.
+- Giao diện tiếng Việt (mặc định) và tiếng Anh, nền sáng và nền tối. Nút đổi ngôn ngữ và nền ghi thứ đang dùng. Lựa chọn của bạn được giữ lại sau khi thoát. Chạy qua máy chủ nội bộ chỉ nghe `127.0.0.1`.
 - Biểu tượng ở khay hệ thống, hiện được phần trăm CPU, RAM hoặc GPU. Bấm vào để mở bảng xem nhanh; bạn chọn được bảng hiện những số nào.
 - Cửa sổ liền khối không có thanh tiêu đề riêng, phần đầu luôn cho thấy CPU, RAM, ổ đĩa và mạng.
 - Tuổi thọ còn lại của ổ SSD, tính bằng phần trăm.
