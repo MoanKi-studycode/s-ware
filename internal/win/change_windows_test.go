@@ -60,7 +60,7 @@ func TestStartupApprovedExitCodes(t *testing.T) {
 	}
 	// Tiến trình có quyền cao không nhận việc ở phần của người dùng, vì có thể là tài khoản khác.
 	for _, arg := range []string{"", "!!", "W10", "W3sia2luZCI6InN0YXJ0dXAiLCJpZCI6InVzZXJ8eCJ9XQ"} {
-		if _, err := readExit(uint32(RunJob(arg)), 5); !errors.Is(err, model.ErrGone) {
+		if _, err := readExit(uint32(RunJob(arg, "")), 5); !errors.Is(err, model.ErrGone) {
 			t.Errorf("%q: %v", arg, err)
 		}
 	}

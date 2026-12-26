@@ -512,14 +512,23 @@ type shellExecuteInfo struct {
 // elevate chạy lại chính S-ware bằng quyền quản trị, chỉ để làm các bước trong list rồi thoát. Cửa sổ
 // chính không bao giờ có quyền cao.
 func elevate(list []model.Change) (done int, err error) {
+	job, _ := json.Marshal(list)
+	code, err := runElevated(base64.RawURLEncoding.EncodeToString(job))
+	if err != nil {
+		return 0, err
+	}
+	return readExit(code, len(list))
+}
+
+// runElevated chạy lại chính file này bằng quyền quản trị với một việc rồi chờ mã thoát.
+func runElevated(job string) (code uint32, err error) {
 	const keepProcess, noAsync, hidden, cancelled = 0x40, 0x100, 0, 1223
 	exe, err := os.Executable()
 	if err != nil {
 		return 0, err
 	}
-	job, _ := json.Marshal(list)
 	info := shellExecuteInfo{mask: keepProcess | noAsync, verb: wide("runas"), file: wide(exe),
-		params: wide("--thuc-hien " + base64.RawURLEncoding.EncodeToString(job)), directory: wide(sysDir), show: hidden}
+		params: wide("--thuc-hien " + job), directory: wide(sysDir), show: hidden}
 	info.size = uint32(unsafe.Sizeof(info))
 	var failure error
 	withCOM(func() error {
@@ -542,11 +551,10 @@ func elevate(list []model.Change) (done int, err error) {
 	if r, _ := syscall.WaitForSingleObject(h, patience); r != syscall.WAIT_OBJECT_0 {
 		return 0, model.ErrSlow
 	}
-	var code uint32
 	if err := syscall.GetExitCodeProcess(h, &code); err != nil {
 		return 0, err
 	}
-	return readExit(code, len(list))
+	return code, nil
 }
 
 func exitCode(done int, err error) int {
@@ -568,7 +576,10 @@ func readExit(code uint32, most int) (int, error) {
 }
 
 // RunJob là phần việc của tiến trình có quyền quản trị. Trả về mã thoát.
-func RunJob(arg string) int {
+func RunJob(arg, version string) int {
+	if strings.HasPrefix(arg, "!") {
+		return runInstallJob(arg, version)
+	}
 	b, err := base64.RawURLEncoding.DecodeString(arg)
 	var list []model.Change
 	if err != nil || json.Unmarshal(b, &list) != nil || len(list) == 0 || len(list) > 200 {

@@ -22,6 +22,9 @@ type Text struct {
 	StartTypes, States                    map[string]string
 
 	Trust, TrustAsk string
+
+	Setup, PickFolder, InstallAsk, UpdateAsk, InstallFailed, Declined string
+	Remove, RemoveAsk, RemoveDone                                     string
 }
 
 var (

@@ -59,7 +59,7 @@ type resource struct {
 }
 
 // resources trả về nội dung file .syso.
-func resources(ico []byte, version string) ([]byte, error) {
+func resources(ico []byte, version, file string) ([]byte, error) {
 	nums, err := parseVersion(version)
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func resources(ico []byte, version string) ([]byte, error) {
 	four := fmt.Sprintf("%d.%d.%d.%d", nums[0], nums[1], nums[2], nums[3])
 	list = append(list,
 		resource{rtGroupIcon, 1, langNeutral, group},
-		resource{rtVersion, 1, langViet, versionInfo(version, nums)},
+		resource{rtVersion, 1, langViet, versionInfo(version, file, nums)},
 		resource{rtManifest, 1, langNeutral, fmt.Appendf(nil, manifest, four)})
 	return coff(section(list)), nil
 }
@@ -137,7 +137,7 @@ func block(key string, text bool, value []byte, children ...[]byte) []byte {
 	return b
 }
 
-func versionInfo(version string, v [4]uint16) []byte {
+func versionInfo(version, file string, v [4]uint16) []byte {
 	le := binary.LittleEndian
 	hi, lo := uint32(v[0])<<16|uint32(v[1]), uint32(v[2])<<16|uint32(v[3])
 	flags := uint32(0)
@@ -155,7 +155,7 @@ func versionInfo(version string, v [4]uint16) []byte {
 		{"FileVersion", version},
 		{"InternalName", "S-ware"},
 		{"LegalCopyright", "MIT License"},
-		{"OriginalFilename", "S-ware.exe"},
+		{"OriginalFilename", file},
 		{"ProductName", "S-ware"},
 		{"ProductVersion", version},
 	} {

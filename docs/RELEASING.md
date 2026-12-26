@@ -21,6 +21,7 @@ The version number lives only in `internal/server/server.go` and must match the 
 
 | File | Purpose |
 |---|---|
+| `S-ware-Setup.exe` | Installs S-ware in the folder you choose, with a Start menu shortcut and an uninstaller |
 | `S-ware.exe` | Runs directly, no installation |
 | `SHA256SUMS.txt` | Hashes for checking the download |
 | GitHub provenance attestation | Proves the file was built from the code in this repository |
@@ -44,6 +45,7 @@ The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from 
 - [ ] Opens on Windows 10 and Windows 11, with a standard account and an administrator account.
 - [ ] No system file is reported as suspicious.
 - [ ] Disable and then undo one startup item and one service (from v0.3.0).
+- [ ] Install, install again over it, then uninstall from Windows Settings.
 - [ ] CPU and RAM are within the [targets](DESIGN.md#performance-targets).
 - [ ] Scanned with Microsoft Defender. If it is flagged by mistake, submit the file to Microsoft for review before publishing.
 

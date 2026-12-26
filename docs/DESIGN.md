@@ -42,6 +42,16 @@ How to stay within the targets:
 - Send only what changed to the interface.
 - Run memory inspection and signature checks in the background, with a limit on concurrent work.
 
+## Installation
+
+Users choose where to install, and Program Files is the default. Wherever it goes, S-ware sits in its own folder named `S-ware`. Only Windows and administrators can write to that folder, so the installer asks for administrator rights once. Without this lock, malware running with normal rights could replace `S-ware.exe` and wait for the user to grant administrator rights to the fake one. The version that runs without installing does not have this protection.
+
+One weakness remains outside Program Files: the folder around `S-ware` can usually be changed by any program, so it could be renamed and replaced with a fake one. The installer says so when the user chooses another place. It refuses network drives, USB drives, drives without permissions, and folders that contain other files, because Windows also loads DLLs placed next to a program.
+
+The installer is the same program as `S-ware.exe`; the only difference is that opening it installs it. No extra packaging tool is needed.
+
+Uninstalling keeps `%LOCALAPPDATA%\S-ware`, because the history there records what was changed on the computer. A running `.exe` cannot delete itself, so a temporary copy in the Windows Temp folder does it. Windows deletes that copy at the next restart.
+
 ## Managing apps and services
 
 ### Groups

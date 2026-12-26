@@ -275,6 +275,15 @@ func Confirm(title, text string) bool {
 // Alert báo lỗi khi chưa có giao diện để hiển thị.
 func Alert(text string) { box("S-ware", text, 0x10|0x10000) }
 
+// Ask hỏi trước một việc bình thường, nên không dùng dấu cảnh báo như Confirm.
+func Ask(title, text string) bool {
+	const yesNo, question, foreground, topmost, yes = 0x4, 0x20, 0x10000, 0x40000, 6
+	return box(title, text, yesNo|question|foreground|topmost) == yes
+}
+
+// Notify báo một việc đã xong.
+func Notify(text string) { box("S-ware", text, 0x40|0x10000) }
+
 func box(title, text string, flags uintptr) int {
 	r, _, _ := procMessageBox.Call(0, uintptr(unsafe.Pointer(wide(text))), uintptr(unsafe.Pointer(wide(title))), flags)
 	return int(r)
@@ -282,9 +291,14 @@ func box(title, text string, flags uintptr) int {
 
 // OpenWindow mở giao diện thành một cửa sổ riêng bằng Edge, hoặc trong trình duyệt mặc định
 // nếu máy không có Edge.
-func OpenWindow(url string) error {
+func OpenWindow(url string) error { return openWindow(url, "1180,820") }
+
+// OpenSetup mở cửa sổ của bộ cài.
+func OpenSetup(url string) error { return openWindow(url, "640,620") }
+
+func openWindow(url, size string) error {
 	if edge := edgePath(); edge != "" {
-		cmd := exec.Command(edge, "--app="+url, "--window-size=1180,820")
+		cmd := exec.Command(edge, "--app="+url, "--window-size="+size)
 		if cmd.Start() == nil {
 			go cmd.Wait()
 			return nil

@@ -53,4 +53,14 @@ var vi = Text{
 
 	Trust:    "Tin cậy",
 	TrustAsk: "Tin cậy mục này?\n\n%s\n\nS-ware sẽ không cảnh báo về nó nữa, trừ khi có bằng chứng nặng hoặc file bị thay đổi. Chỉ bấm Có nếu bạn biết chắc nó là gì.",
+
+	Setup:         "Cài đặt S-ware",
+	PickFolder:    "Chọn nơi đặt thư mục S-ware",
+	InstallAsk:    "Cài S-ware %s vào thư mục sau?\n\n%s\n\nWindows sẽ hỏi quyền quản trị. Nếu S-ware đang chạy thì nó sẽ được đóng lại trước.",
+	UpdateAsk:     "Thay S-ware %s bằng S-ware %s trong thư mục sau?\n\n%s\n\nCài đặt và nhật ký thay đổi của bạn được giữ nguyên. Windows sẽ hỏi quyền quản trị.",
+	InstallFailed: "Chưa làm xong. Hãy khởi động lại máy rồi thử lại.",
+	Declined:      "Bạn chưa cấp quyền quản trị nên chưa có gì thay đổi.",
+	Remove:        "Gỡ S-ware",
+	RemoveAsk:     "Gỡ S-ware khỏi máy này?\n\nNhững gì bạn đã bật hoặc tắt vẫn giữ nguyên. Muốn trả lại như cũ thì chọn Không, rồi hoàn tác trong tab Đã thay đổi trước khi gỡ.\n\nCài đặt và nhật ký vẫn nằm trong thư mục sau, bạn có thể tự xóa:\n%s",
+	RemoveDone:    "Đã gỡ S-ware.",
 }

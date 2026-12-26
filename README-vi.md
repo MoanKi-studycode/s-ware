@@ -5,7 +5,7 @@
 S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy những gì, chương trình đó có thật là của hãng nó tự nhận hay không, và tắt bớt những thứ không cần. Ứng dụng cũng cảnh báo hành vi lạ như đào coin, dịch vụ ẩn hay tắt lén lớp bảo vệ của Windows.
 
 > [!IMPORTANT]
-> Dự án đang viết bản đầu tiên, v0.1.0, và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> Bản công khai đầu tiên, v0.5.0, đang được thử và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
 
 ## Hiện đã có
 
@@ -101,7 +101,7 @@ go run .
 go run ./scripts/dong-goi
 ```
 
-Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau đóng gói thành `dist/S-ware.exe`, có biểu tượng và số phiên bản, kèm mã băm. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
+Lệnh đầu chạy S-ware ngay trên máy bạn. Lệnh sau tạo `dist/S-ware-Setup.exe` để cài S-ware, và `dist/S-ware.exe` để chạy ngay không cần cài, kèm mã băm. Khi đang chạy, S-ware nằm ở khay hệ thống cạnh đồng hồ.
 
 Người phát triển có thể thêm `--demo` để thử giao diện với dữ liệu giả, không chạm vào máy thật.
 

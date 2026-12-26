@@ -100,9 +100,9 @@ func (s *Server) setPref(w http.ResponseWriter, r *http.Request) {
 
 // index gắn lựa chọn đã lưu vào trang, để trang hiện đúng ngôn ngữ và màu nền ngay từ đầu.
 func (s *Server) index(w http.ResponseWriter, _ *http.Request) {
-	page, err := fs.ReadFile(s.opt.Web, "index.html")
+	page, err := fs.ReadFile(s.opt.Web, s.page)
 	if err != nil {
-		http.Error(w, "index.html", http.StatusInternalServerError)
+		http.Error(w, s.page, http.StatusInternalServerError)
 		return
 	}
 	s.prefs.mu.Lock()

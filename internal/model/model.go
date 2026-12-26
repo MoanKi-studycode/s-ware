@@ -472,3 +472,22 @@ type State struct {
 	History []Point // cũ trước, gồm cả Now
 	Rows    []Row
 }
+
+// InstallTarget là nơi sẽ cài S-ware. Problem rỗng nghĩa là cài được; giá trị khác có câu giải thích trong web/vi.js.
+type InstallTarget struct {
+	Dir     string `json:"dir"`
+	Free    uint64 `json:"free"`
+	Weak    bool   `json:"weak"` // nằm ngoài Program Files
+	Problem string `json:"problem,omitempty"`
+}
+
+// Installer là phần của bộ cài phải gọi tới Windows.
+type Installer interface {
+	// Check xét thư mục mà không thay đổi gì. Chữ rỗng nghĩa là nơi nên cài.
+	Check(dir string) InstallTarget
+	// Pick mở hộp chọn thư mục, trả về rỗng nếu người dùng bấm Hủy.
+	Pick(title, start string) (string, error)
+	Installed() (dir, version string, desktop bool)
+	Install(dir string, desktop bool) error
+	Open() error
+}

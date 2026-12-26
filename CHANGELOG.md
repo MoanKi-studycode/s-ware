@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Interface in Vietnamese (default) and English, with light and dark themes. Your choices are kept after S-ware closes. Served by a local server that listens only on `127.0.0.1`.
 - System tray icon.
+- Installer with its own window. It lets you choose the folder, locks that folder so other programs cannot change S-ware, and adds a Start menu shortcut and an uninstaller. A version that runs without installing is also available.
 - Packaging command `go run ./scripts/dong-goi`: creates `S-ware.exe` with its icon and version information, plus `SHA256SUMS.txt`.
 - Simulated machine: `--demo`, plus `--sach` to leave out the unusual programs.
 - Design, roadmap and release process documents, in Vietnamese and English.

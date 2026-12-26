@@ -5,7 +5,7 @@
 S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
 > [!IMPORTANT]
-> The first version, v0.1.0, is being written and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Progress is tracked in the [roadmap](docs/ROADMAP.md).
+> The first public version, v0.5.0, is being tested and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What works today
 
@@ -101,7 +101,7 @@ go run .
 go run ./scripts/dong-goi
 ```
 
-The first command runs S-ware on your machine. The second packages it as `dist/S-ware.exe`, with its icon and version number, plus a hash file. While running, S-ware sits in the system tray next to the clock.
+The first command runs S-ware on your machine. The second creates `dist/S-ware-Setup.exe`, which installs S-ware, and `dist/S-ware.exe`, which runs without installing, plus a hash file. While running, S-ware sits in the system tray next to the clock.
 
 Developers can add `--demo` to try the interface with made-up data, without touching the real machine.
 

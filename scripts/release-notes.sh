@@ -20,11 +20,11 @@ $noi_dung
 
 ### Before you open it
 
-\`S-ware.exe\` runs directly, there is nothing to install. It is not digitally signed yet, so Windows SmartScreen may show a warning. Check that the file is the one built from this repository:
+\`S-ware-Setup.exe\` installs S-ware and can be removed in Windows Settings. \`S-ware.exe\` runs directly without installing. They are not digitally signed yet, so Windows SmartScreen may show a warning. Check that the file you downloaded was built from this repository:
 
 \`\`\`powershell
-Get-FileHash S-ware.exe
-gh attestation verify S-ware.exe --repo MoanKi-studycode/s-ware
+Get-FileHash S-ware-Setup.exe
+gh attestation verify S-ware-Setup.exe --repo MoanKi-studycode/s-ware
 \`\`\`
 
 The first command must print the hash in \`SHA256SUMS.txt\`. The second is optional and needs GitHub CLI.
