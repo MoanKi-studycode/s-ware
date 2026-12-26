@@ -58,30 +58,37 @@ impl Ui {
             }
         };
         if step == "hunt" {
-            self.work(move |a| {
-                let total = Cell::new(0);
-                a.hunt(&stop, &|n| {
-                    total.set(n);
-                    seen(n);
-                }).map(|l| (l, total.get()))
-            }, |ui, r| {
-                match r {
-                    Ok((l, n)) => {
-                        (ui.sweep.strays, ui.sweep.looked) = (Some(l), n);
-                        ui.scan_step("junk");
+            self.work(
+                move |a| {
+                    let total = Cell::new(0);
+                    a.hunt(&stop, &|n| {
+                        total.set(n);
+                        seen(n);
+                    })
+                    .map(|l| (l, total.get()))
+                },
+                |ui, r| {
+                    match r {
+                        Ok((l, n)) => {
+                            (ui.sweep.strays, ui.sweep.looked) = (Some(l), n);
+                            ui.scan_step("junk");
+                        }
+                        Err(e) => ui.scan_failed(e),
                     }
-                    Err(e) => ui.scan_failed(e),
-                }
-                ui.redraw();
-            });
+                    ui.redraw();
+                },
+            );
         } else {
-            self.work(move |a| a.junk(&stop, &seen), |ui, r| {
-                match r {
-                    Ok(l) => (ui.sweep.junk, ui.sweep.step) = (Some(l), None),
-                    Err(e) => ui.scan_failed(e),
-                }
-                ui.redraw();
-            });
+            self.work(
+                move |a| a.junk(&stop, &seen),
+                |ui, r| {
+                    match r {
+                        Ok(l) => (ui.sweep.junk, ui.sweep.step) = (Some(l), None),
+                        Err(e) => ui.scan_failed(e),
+                    }
+                    ui.redraw();
+                },
+            );
         }
         self.redraw();
     }
@@ -104,11 +111,23 @@ impl Ui {
         let (title, note) = match step {
             Some(s) => (tr(&format!("sweep.doing.{s}")).to_string(), tf!("sweep.seen", whole(self.sweep.seen as f64))),
             None => {
-                let t = if found > 0 { tf!("sweep.found", found) } else if self.sweep.junk.is_some() { tf!("sweep.can", bytes(total as f64)) } else { tr("sweep.idle").into() };
+                let t = if found > 0 {
+                    tf!("sweep.found", found)
+                } else if self.sweep.junk.is_some() {
+                    tf!("sweep.can", bytes(total as f64))
+                } else {
+                    tr("sweep.idle").into()
+                };
                 (t, tr("sweep.basis").into())
             }
         };
-        let button = tr(if step.is_some() { "sweep.stop" } else if self.sweep.junk.is_some() { "sweep.again" } else { "sweep.start" });
+        let button = tr(if step.is_some() {
+            "sweep.stop"
+        } else if self.sweep.junk.is_some() {
+            "sweep.again"
+        } else {
+            "sweep.start"
+        });
         y = self.verdict(x, y, w, &title, &note, found > 0 && step.is_none(), button, "scan", |ui| {
             if ui.sweep.step.is_some() { ui.sweep.stop.store(true, Relaxed) } else { ui.scan(true) }
         });
@@ -140,11 +159,14 @@ impl Ui {
             let text = if gain > 0 { tf!("sweep.clean", bytes(gain as f64)) } else { tr("sweep.pickFirst").into() };
             bx += self.button(&text, x, y, Style::Solid, gain > 0 && step.is_none(), "clean", move |ui| {
                 let kinds = kinds.clone();
-                ui.act(move |a| a.sweep(&kinds, &Stop::new(false)), |ui, freed| {
-                    ui.sweep.freed += freed;
-                    ui.scan(false);
-                    tf!("sweep.freed", bytes(freed as f64))
-                });
+                ui.act(
+                    move |a| a.sweep(&kinds, &Stop::new(false)),
+                    |ui, freed| {
+                        ui.sweep.freed += freed;
+                        ui.scan(false);
+                        tf!("sweep.freed", bytes(freed as f64))
+                    },
+                );
             }) + 8.0;
         }
         bx += self.button(tr("sweep.storage"), bx, y, Style::Line, true, "storage", |ui| ui.settings("storage")) + 14.0;
@@ -153,11 +175,14 @@ impl Ui {
     }
 
     fn settings(&mut self, page: &'static str) {
-        self.work(move |a| a.src.settings(page), |ui, r| {
-            if let Err(e) = r {
-                ui.say(tr(&format!("errors.{}", e.code())));
-            }
-        });
+        self.work(
+            move |a| a.src.settings(page),
+            |ui, r| {
+                if let Err(e) = r {
+                    ui.say(tr(&format!("errors.{}", e.code())));
+                }
+            },
+        );
     }
 
     fn junk_row(&mut self, x: f32, y: f32, w: f32, j: &Junk) -> f32 {
@@ -217,20 +242,26 @@ fn stray(x: &Stray) -> Entry1 {
     let mut buttons = vec![
         does(tr("sweep.bin"), true, move |ui| {
             let (path, gone, name) = (a.clone(), a.clone(), n1.clone());
-            ui.act(move |a| a.trash(&path), move |ui, _| {
-                ui.drop_stray(&gone);
-                tf!("sweep.binned", name)
-            });
+            ui.act(
+                move |a| a.trash(&path),
+                move |ui, _| {
+                    ui.drop_stray(&gone);
+                    tf!("sweep.binned", name)
+                },
+            );
         }),
         does(tr("reveal"), false, move |ui| ui.reveal(b.clone())),
     ];
     if !r.trusted {
         buttons.push(does(tr("trust"), false, move |ui| {
             let (key, gone, name) = (key.clone(), c.clone(), n2.clone());
-            ui.act(move |a| a.set_trust(&key, true), move |ui, _| {
-                ui.drop_stray(&gone);
-                tf!("did.trust", name)
-            });
+            ui.act(
+                move |a| a.set_trust(&key, true),
+                move |ui, _| {
+                    ui.drop_stray(&gone);
+                    tf!("did.trust", name)
+                },
+            );
         }));
     }
     Entry1 {

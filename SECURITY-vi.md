@@ -22,9 +22,9 @@ Chưa có bản nào được phát hành. Sau này chỉ bản mới nhất nh�
 
 Được tính:
 
-- Trang web hoặc chương trình khác điều khiển được S-ware qua máy chủ nội bộ.
+- Chương trình khác khiến S-ware thay đổi máy mà người dùng không xác nhận.
 - Lợi dụng S-ware để có quyền cao hơn.
-- Tên tiến trình hoặc dòng lệnh chèn được mã vào giao diện.
+- Tên tiến trình, dòng lệnh hoặc nội dung file làm S-ware sập, chạy mã lạ hoặc hiện sai.
 - Chương trình giả mạo được S-ware ghi nhận là của Microsoft.
 - S-ware gửi dữ liệu ra ngoài khi người dùng chưa bấm.
 

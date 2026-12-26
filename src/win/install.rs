@@ -7,7 +7,7 @@ use super::change::{exit_code, read_exit, run_elevated};
 use super::com::{APARTMENT, Com, Object, child, com, create, hr};
 use super::detail::is_elevated;
 use super::ffi::*;
-use super::paths::{folder, data_dir};
+use super::paths::{data_dir, folder};
 use super::reg::{Key, REG_DWORD, REG_SZ};
 use super::sys::*;
 use crate::codec::{base64_url, from_base64_url};
@@ -202,15 +202,18 @@ pub fn run_job(arg: &str, version: &str) -> i32 {
     if !is_elevated() {
         return exit_code(0, Err(Fail::Denied));
     }
-    exit_code(0, match kind {
-        INSTALL => close_other().and_then(|_| put(&job, version)),
-        REMOVE => close_other().and_then(|_| take_away()),
-        CLEAN => {
-            clean(&job.dir, Duration::from_secs(600));
-            Ok(())
-        }
-        _ => Err(Fail::Gone),
-    })
+    exit_code(
+        0,
+        match kind {
+            INSTALL => close_other().and_then(|_| put(&job, version)),
+            REMOVE => close_other().and_then(|_| take_away()),
+            CLEAN => {
+                clean(&job.dir, Duration::from_secs(600));
+                Ok(())
+            }
+            _ => Err(Fail::Gone),
+        },
+    )
 }
 
 fn io(e: std::io::Error) -> Fail {
@@ -495,7 +498,7 @@ mod tests {
     #[test]
     #[ignore = "chỉ chạy trên máy ảo của GitHub"]
     fn live_install() {
-        assert!(std::env::var("GITHUB_ACTIONS").is_ok_and(|v| v == "true") && is_elevated(), "chỉ chạy trên máy ảo của GitHub");
+        crate::win::live::on_ci();
         let run = |arg: String, version: &str| read_exit(run_job(&arg, version) as u32, 0).1.unwrap();
         let first = check_target("").dir;
         let second = r"C:\S-ware-thu\S-ware".to_string();

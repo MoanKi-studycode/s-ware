@@ -1,8 +1,8 @@
 //! Tab Hiệu năng: biểu đồ 60 giây của CPU, RAM, từng ổ đĩa và từng đường mạng.
 
+use super::fmt::{days, whole};
 use super::*;
 use crate::lang::{bits, bytes, number, percent, speed};
-use super::fmt::{days, whole};
 
 const SPAN: i64 = 60_000;
 
@@ -47,15 +47,33 @@ impl Ui {
         let (m, now, p) = (&self.st.machine, &self.st.now, self.p);
         let mut out = vec![
             Device { kind: Kind::Cpu, id: "cpu".into(), name: tr("perf.cpu").into(), line: percent(now.cpu), tone: p.cpu },
-            Device { kind: Kind::Mem, id: "mem".into(), name: tr("perf.mem").into(), line: tf!("ofTotal", bytes(m.mem_used as f64), bytes(m.mem_total as f64)), tone: p.mem },
+            Device {
+                kind: Kind::Mem,
+                id: "mem".into(),
+                name: tr("perf.mem").into(),
+                line: tf!("ofTotal", bytes(m.mem_used as f64), bytes(m.mem_total as f64)),
+                tone: p.mem,
+            },
         ];
         for (i, d) in m.disks.iter().enumerate() {
             let busy = now.disks.get(i).map_or(0.0, |d| d[0]);
-            out.push(Device { kind: Kind::Disk(i), id: format!("disk{i}"), name: tf!("hw.disk", d.name), line: format!("{}, {}", percent(busy), d.model), tone: p.disk });
+            out.push(Device {
+                kind: Kind::Disk(i),
+                id: format!("disk{i}"),
+                name: tf!("hw.disk", d.name),
+                line: format!("{}, {}", percent(busy), d.model),
+                tone: p.disk,
+            });
         }
         for (i, d) in m.nets.iter().enumerate() {
             let [recv, sent] = now.nets.get(i).copied().unwrap_or_default();
-            out.push(Device { kind: Kind::Net(i), id: format!("net{i}"), name: d.name.to_string(), line: format!("↓ {}  ↑ {}", bits(recv), bits(sent)), tone: p.net });
+            out.push(Device {
+                kind: Kind::Net(i),
+                id: format!("net{i}"),
+                name: d.name.to_string(),
+                line: format!("↓ {}  ↑ {}", bits(recv), bits(sent)),
+                tone: p.net,
+            });
         }
         out
     }
@@ -79,7 +97,11 @@ impl Ui {
         for p in self.recent() {
             let Some(v) = of(p) else { continue };
             let at = pt(r.right() - (end - p.at) as f32 / SPAN as f32 * r.w, r.bottom() - (v / max).clamp(0.0, 1.0) as f32 * r.h);
-            if p.at - last < 15_000 { out.last_mut().unwrap().push(at) } else { out.push(vec![at]) }
+            if p.at - last < 15_000 {
+                out.last_mut().unwrap().push(at)
+            } else {
+                out.push(vec![at])
+            }
             last = p.at;
         }
         out
@@ -151,8 +173,7 @@ impl Ui {
         if !all.iter().any(|d| d.id == self.perf.device) {
             self.perf.device = "cpu".into();
         }
-        let sheet;
-        if r.w < 700.0 {
+        let sheet = if r.w < 700.0 {
             // Hẹp thì danh sách nằm ngang phía trên.
             let across = (r.w / 210.0).floor().max(1.0);
             let w = (r.w - 16.0) / across;
@@ -162,7 +183,7 @@ impl Ui {
             }
             let h = (all.len() as f32 / across).ceil() * 64.0 + 14.0;
             self.c.hline(r.x, r.y + h, r.w, self.p.line);
-            sheet = rect(r.x, r.y + h + 1.0, r.w, r.h - h - 1.0);
+            rect(r.x, r.y + h + 1.0, r.w, r.h - h - 1.0)
         } else {
             let list = rect(r.x, r.y, 262.0, r.h);
             let top = self.area(SIDE, list);
@@ -171,8 +192,8 @@ impl Ui {
             }
             self.area_end(SIDE, all.len() as f32 * 64.0 + 16.0);
             self.c.vline(list.right(), r.y, r.h, self.p.line);
-            sheet = rect(list.right() + 1.0, r.y, r.w - 263.0, r.h);
-        }
+            rect(list.right() + 1.0, r.y, r.w - 263.0, r.h)
+        };
         let d = all.iter().find(|d| d.id == self.perf.device).unwrap();
         self.sheet(d, sheet);
     }
@@ -233,12 +254,12 @@ impl Ui {
                 let n = now.cores.len();
                 let across = ((w + 8.0) / 158.0).floor().max(1.0);
                 let each = (w + 8.0) / across;
-                for i in 0..n {
+                for (i, core) in now.cores.iter().enumerate() {
                     let (cx, cy) = (x + (i as f32 % across) * each, y + (i as f32 / across).floor() * 112.0);
                     let box_ = rect(cx, cy, each - 8.0, 84.0);
                     self.plot(box_, d.tone, 100.0, &[&|p| p.cores.get(i).map(|v| *v as f64)], false, Legend { names: &[], show: &percent });
                     self.c.text(&tf!("perf.core", i), rect(cx, cy + 85.0, box_.w, 19.0), Font::Small, p.muted, Align::Left);
-                    self.c.text(&percent(now.cores[i] as f64), rect(cx, cy + 85.0, box_.w, 19.0), Font::Small, p.muted, Align::Right);
+                    self.c.text(&percent(*core as f64), rect(cx, cy + 85.0, box_.w, 19.0), Font::Small, p.muted, Align::Right);
                 }
                 y += (n as f32 / across).ceil() * 112.0;
             }
@@ -249,13 +270,46 @@ impl Ui {
                 y = self.chart(x, y, w, tall, d.tone, tr("perf.memUse"), &bytes(total), 100.0, &[&|p| Some(p.mem)], Legend { names: &[], show: &show });
             }
             Kind::Disk(i) => {
-                y = self.chart(x, y, w, tall * 0.62, d.tone, tr("perf.busy"), "100%", 100.0, &[&|p| p.disks.get(i).map(|v| v[0])], Legend { names: &[], show: &percent });
+                y = self.chart(
+                    x,
+                    y,
+                    w,
+                    tall * 0.62,
+                    d.tone,
+                    tr("perf.busy"),
+                    "100%",
+                    100.0,
+                    &[&|p| p.disks.get(i).map(|v| v[0])],
+                    Legend { names: &[], show: &percent },
+                );
                 let max = self.peak(102_400.0, |p, f| p.disks.get(i).into_iter().flat_map(|v| &v[1..]).for_each(|v| f(*v)));
-                y = self.chart(x, y + 6.0, w, 120.0, d.tone, tr("perf.speed"), &speed(max), max, &[&|p| p.disks.get(i).map(|v| v[1]), &|p| p.disks.get(i).map(|v| v[2])], Legend { names: &[tr("perf.read"), tr("perf.write")], show: &speed });
+                y = self.chart(
+                    x,
+                    y + 6.0,
+                    w,
+                    120.0,
+                    d.tone,
+                    tr("perf.speed"),
+                    &speed(max),
+                    max,
+                    &[&|p| p.disks.get(i).map(|v| v[1]), &|p| p.disks.get(i).map(|v| v[2])],
+                    Legend { names: &[tr("perf.read"), tr("perf.write")], show: &speed },
+                );
             }
             Kind::Net(i) => {
                 let max = self.net_peak(i);
-                y = self.chart(x, y, w, tall, d.tone, tr("perf.netSpeed"), &bits(max), max, &[&|p| p.nets.get(i).map(|v| v[0]), &|p| p.nets.get(i).map(|v| v[1])], Legend { names: &[tr("perf.recv"), tr("perf.sent")], show: &bits });
+                y = self.chart(
+                    x,
+                    y,
+                    w,
+                    tall,
+                    d.tone,
+                    tr("perf.netSpeed"),
+                    &bits(max),
+                    max,
+                    &[&|p| p.nets.get(i).map(|v| v[0]), &|p| p.nets.get(i).map(|v| v[1])],
+                    Legend { names: &[tr("perf.recv"), tr("perf.sent")], show: &bits },
+                );
             }
         }
         if d.kind == Kind::Cpu {
@@ -266,11 +320,21 @@ impl Ui {
         let b = |v: u64| bytes(v as f64);
         let stats: Vec<(&str, String)> = match d.kind {
             Kind::Cpu => vec![
-                ("use", percent(now.cpu)), ("procs", whole(m.procs as f64)), ("threads", whole(m.threads)), ("handles", whole(m.handles)), ("uptime", days(m.uptime)),
-                ("base", format!("{} GHz", number(m.hw.mhz as f64 / 1000.0, 2))), ("cores", m.hw.cores.to_string()), ("logical", m.hw.threads.to_string()),
+                ("use", percent(now.cpu)),
+                ("procs", whole(m.procs as f64)),
+                ("threads", whole(m.threads)),
+                ("handles", whole(m.handles)),
+                ("uptime", days(m.uptime)),
+                ("base", format!("{} GHz", number(m.hw.mhz as f64 / 1000.0, 2))),
+                ("cores", m.hw.cores.to_string()),
+                ("logical", m.hw.threads.to_string()),
             ],
             Kind::Mem => vec![
-                ("used", b(m.mem_used)), ("free", b(m.mem_total - m.mem_used)), ("commit", format!("{} / {}", b(m.commit), b(m.commit_limit))), ("cached", b(m.cached)), ("paged", b(m.paged)),
+                ("used", b(m.mem_used)),
+                ("free", b(m.mem_total - m.mem_used)),
+                ("commit", format!("{} / {}", b(m.commit), b(m.commit_limit))),
+                ("cached", b(m.cached)),
+                ("paged", b(m.paged)),
                 ("nonPaged", b(m.non_paged)),
             ],
             Kind::Disk(i) => {
@@ -279,7 +343,12 @@ impl Ui {
             }
             Kind::Net(i) => {
                 let (v, n) = (now.nets.get(i).copied().unwrap_or_default(), &m.nets[i]);
-                vec![("recv", bits(v[0])), ("sent", bits(v[1])), ("link", bits(n.speed as f64 / 8.0)), ("kind", tr(if n.wifi { "perf.wifi" } else { "perf.wire" }).into())]
+                vec![
+                    ("recv", bits(v[0])),
+                    ("sent", bits(v[1])),
+                    ("link", bits(n.speed as f64 / 8.0)),
+                    ("kind", tr(if n.wifi { "perf.wifi" } else { "perf.wire" }).into()),
+                ]
             }
         };
         y += 16.0;

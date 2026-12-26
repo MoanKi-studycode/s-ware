@@ -49,12 +49,17 @@ impl Ui {
         }
         let old = self.more.take().filter(|m| m.0 == id).and_then(|m| m.1);
         self.more = Some((id, old, Instant::now()));
-        self.work(move |a| a.detail(id), move |ui, r| {
-            if let (Some(m), Ok(d)) = (&mut ui.more, r) && m.0 == id {
-                m.1 = Some(Rc::new(d));
-                ui.redraw();
-            }
-        });
+        self.work(
+            move |a| a.detail(id),
+            move |ui, r| {
+                if let (Some(m), Ok(d)) = (&mut ui.more, r)
+                    && m.0 == id
+                {
+                    m.1 = Some(Rc::new(d));
+                    ui.redraw();
+                }
+            },
+        );
     }
 
     pub fn draw_pane(&mut self, r: Rect) {
@@ -84,7 +89,8 @@ impl Ui {
         self.push(b, "close", |ui| {
             let t = ui.tab;
             ui.grids.get_mut(&t).unwrap().sel = None;
-        }).name = tr("d.close").into();
+        })
+        .name = tr("d.close").into();
         y += h.max(34.0);
 
         let hint = self.hint_line(&l);
@@ -195,7 +201,8 @@ impl Ui {
                 Level::Danger => tr("safetyHint.danger"),
                 Level::Warn => tr("safetyHint.warn"),
                 Level::Calm => tr("safetyHint.calm"),
-            }.into(),
+            }
+            .into(),
             Hardware => {
                 let x = &self.lists.hardware.as_ref().unwrap().parts[l.first];
                 if x.state == "unknown" {
@@ -208,7 +215,13 @@ impl Ui {
             }
             Boot => {
                 let x = &self.lists.startup.as_ref().unwrap()[l.first];
-                if x.from == "store" { String::new() } else if x.inline { inline() } else { of(x.cat) }
+                if x.from == "store" {
+                    String::new()
+                } else if x.inline {
+                    inline()
+                } else {
+                    of(x.cat)
+                }
             }
             Tasks => {
                 let x = &self.lists.tasks.as_ref().unwrap()[l.first];
@@ -218,7 +231,9 @@ impl Ui {
                 let x = &self.lists.services.as_ref().unwrap()[l.first];
                 if x.protected {
                     tr("protectedItem").into()
-                } else if x.cat == Cat::Windows && let Some(s) = lose(&x.name) {
+                } else if x.cat == Cat::Windows
+                    && let Some(s) = lose(&x.name)
+                {
                     s.into()
                 } else {
                     of(x.cat)
@@ -231,11 +246,15 @@ impl Ui {
     fn parts(&self, l: &Line) -> Vec<Part2> {
         let mut out = if self.tab.procs() { self.about_proc(l) } else { self.about_item(l) };
         if let Some(r) = self.risk_of(l).0 {
-            let list = r.signs.iter().map(|s| {
-                let hard = if s.hard { format!(", {}", tr("hard")) } else { String::new() };
-                let why = tf!(&format!("sign.{}.why", s.key), s.detail);
-                f(&format!("{} ({}{hard})", tr(&format!("sign.{}", s.key)), tf!("points", s.points)), why)
-            }).collect();
+            let list = r
+                .signs
+                .iter()
+                .map(|s| {
+                    let hard = if s.hard { format!(", {}", tr("hard")) } else { String::new() };
+                    let why = tf!(&format!("sign.{}.why", s.key), s.detail);
+                    f(&format!("{} ({}{hard})", tr(&format!("sign.{}", s.key)), tf!("points", s.points)), why)
+                })
+                .collect();
             out.insert(0, Part2 { title: tr("signs").into(), list, wide: true });
         }
         out
@@ -247,11 +266,14 @@ impl Ui {
             let (a, b) = (path.clone(), path.clone());
             out[0].links = vec![
                 (tr("reveal").into(), Rc::new(move |ui: &mut Ui| ui.reveal(a.clone())) as Go),
-                (tr("copy").into(), Rc::new(move |ui: &mut Ui| {
-                    if window::copy(ui.hwnd, &b) {
-                        ui.say(tr("copied"));
-                    }
-                })),
+                (
+                    tr("copy").into(),
+                    Rc::new(move |ui: &mut Ui| {
+                        if window::copy(ui.hwnd, &b) {
+                            ui.say(tr("copied"));
+                        }
+                    }),
+                ),
             ];
         }
         if !cmd.is_empty() {
@@ -265,20 +287,27 @@ impl Ui {
         };
         let s = &i.sig;
         let posing = || matches!(s.signer.to_lowercase().as_str(), "microsoft corporation" | "microsoft windows");
-        out.push(f(tr("d.sig"), if missing(i) {
-            tr("missing")
-        } else if s.state != SigState::Valid {
-            tr(&format!("sigLong.{}", sig_key(s.state)))
-        } else if s.package {
-            tr("sigPackage")
-        } else if s.microsoft {
-            tr("sigMicrosoft")
-        } else if posing() {
-            tr("sigFake")
-        } else {
-            tr("sigValid")
-        }));
-        let mut add = |k: &str, v: &str| if !v.is_empty() { out.push(f(tr(k), v)) };
+        out.push(f(
+            tr("d.sig"),
+            if missing(i) {
+                tr("missing")
+            } else if s.state != SigState::Valid {
+                tr(&format!("sigLong.{}", sig_key(s.state)))
+            } else if s.package {
+                tr("sigPackage")
+            } else if s.microsoft {
+                tr("sigMicrosoft")
+            } else if posing() {
+                tr("sigFake")
+            } else {
+                tr("sigValid")
+            },
+        ));
+        let mut add = |k: &str, v: &str| {
+            if !v.is_empty() {
+                out.push(f(tr(k), v))
+            }
+        };
         add("d.signer", &s.signer);
         add("d.pkg", &i.package);
         add("d.version", &i.version);
@@ -296,9 +325,16 @@ impl Ui {
         let d = self.more.as_ref().filter(|m| m.0 == r.id).and_then(|m| m.1.clone());
         let sum = |g: fn(&Row) -> f64| l.items.iter().map(|i| g(&rows[*i])).sum::<f64>();
         let mut used = vec![
-            f("CPU", percent(l.cpu)), f(tr("col.mem"), bytes(l.mem)), f(tr("d.ws"), bytes(sum(|r| r.working as f64))), f(tr("d.commit"), bytes(sum(|r| r.commit as f64))),
-            f(tr("d.read"), speed(sum(|r| r.read as f64))), f(tr("d.write"), speed(sum(|r| r.write as f64))), f(tr("col.net"), bits(l.net)), f(tr("col.thr"), whole(sum(|r| r.threads as f64))),
-            f(tr("col.hnd"), whole(sum(|r| r.handles as f64))), f(tr("col.time"), clock(sum(|r| r.cpu_time as f64) as i64)),
+            f("CPU", percent(l.cpu)),
+            f(tr("col.mem"), bytes(l.mem)),
+            f(tr("d.ws"), bytes(sum(|r| r.working as f64))),
+            f(tr("d.commit"), bytes(sum(|r| r.commit as f64))),
+            f(tr("d.read"), speed(sum(|r| r.read as f64))),
+            f(tr("d.write"), speed(sum(|r| r.write as f64))),
+            f(tr("col.net"), bits(l.net)),
+            f(tr("col.thr"), whole(sum(|r| r.threads as f64))),
+            f(tr("col.hnd"), whole(sum(|r| r.handles as f64))),
+            f(tr("col.time"), clock(sum(|r| r.cpu_time as f64) as i64)),
         ];
         let many = l.items.len() > 1;
         if many {
@@ -326,7 +362,13 @@ impl Ui {
         let more = d.as_ref().unwrap_or(&empty);
         out.push(part(tr("d.file"), self.file_facts(&more.file, &r.path, &more.command)));
 
-        let state = if l.items.iter().any(|i| rows[*i].hung) { "hung" } else if l.items.iter().all(|i| rows[*i].suspended) { "suspended" } else { "running" };
+        let state = if l.items.iter().any(|i| rows[*i].hung) {
+            "hung"
+        } else if l.items.iter().all(|i| rows[*i].suspended) {
+            "suspended"
+        } else {
+            "running"
+        };
         let mut list = vec![f("PID", r.id.pid.to_string()), f(tr("col.state"), tr(state))];
         if let Some(w) = l.items.iter().map(|i| &rows[*i].window).find(|w| !w.is_empty()) {
             list.push(f(tr("d.window"), &**w));
@@ -366,9 +408,11 @@ impl Ui {
             const MOST: usize = 30;
             let mut conns: Vec<&Conn> = more.conns.iter().collect();
             conns.sort_by_key(|c| c.remote.is_empty());
-            let mut list: Vec<Field> = conns.iter().take(MOST).map(|c| {
-                f("", format!("{} {}", if c.remote.is_empty() { &c.local } else { &c.remote }, tr(&format!("tcp.{}", c.state))))
-            }).collect();
+            let mut list: Vec<Field> = conns
+                .iter()
+                .take(MOST)
+                .map(|c| f("", format!("{} {}", if c.remote.is_empty() { &c.local } else { &c.remote }, tr(&format!("tcp.{}", c.state)))))
+                .collect();
             if conns.is_empty() {
                 list.push(f("", tr("d.noNet")));
             } else if conns.len() > MOST {
@@ -385,10 +429,14 @@ impl Ui {
             History => {
                 let x = &self.lists.history.as_ref().unwrap()[l.first];
                 let word = |s: &str| maybe(&format!("state.{s}")).map_or_else(|| s.to_string(), String::from);
-                let steps: Vec<String> = x.changes.iter().map(|c| {
-                    let what = if c.kind == "startup" { title(&x.title) } else { format!("{}, {}", word(&c.from), word(&c.to)) };
-                    format!("{}: {what}", c.id)
-                }).collect();
+                let steps: Vec<String> = x
+                    .changes
+                    .iter()
+                    .map(|c| {
+                        let what = if c.kind == "startup" { title(&x.title) } else { format!("{}, {}", word(&c.from), word(&c.to)) };
+                        format!("{}: {what}", c.id)
+                    })
+                    .collect();
                 let undone = if x.undone { chip(tr("col.undone"), tr("undone"), Tone::Off) } else { chip(tr("col.undone"), tr("canUndo"), Tone::On) };
                 vec![part(head, vec![f(tr("col.what"), title(&x.title)), f(tr("col.at"), when(x.at)), undone, f(tr("changedTo"), steps.join("\n"))])]
             }
@@ -396,7 +444,11 @@ impl Ui {
             Safety => {
                 let x = &self.lists.safety.as_ref().unwrap().items[l.first];
                 let r = x.risk.as_ref().unwrap();
-                let mut list = vec![f(tr("col.kind"), tr(&format!("kind.{}", x.kind))), chip(tr("col.level"), super::fmt::grade(r), r.level.into()), f(tr("col.score"), r.score.to_string())];
+                let mut list = vec![
+                    f(tr("col.kind"), tr(&format!("kind.{}", x.kind))),
+                    chip(tr("col.level"), super::fmt::grade(r), r.level.into()),
+                    f(tr("col.score"), r.score.to_string()),
+                ];
                 if x.kind != "proc" {
                     list.push(f(tr("col.from"), &*x.place));
                 }
@@ -417,7 +469,11 @@ impl Ui {
                 let x = &self.lists.services.as_ref().unwrap()[l.first];
                 let on = x.state != "stopped";
                 let mut list = vec![f(tr("d.name"), &*x.name), chip(tr("col.state"), tr(&format!("svc.{}", x.state)), if on { Tone::On } else { Tone::Off })];
-                list.push(if x.start.is_empty() { f(tr("col.start"), tr("d.noPath")) } else { chip(tr("col.start"), tr(&format!("startType.{}", x.start)), of_start(x.start)) });
+                list.push(if x.start.is_empty() {
+                    f(tr("col.start"), tr("d.noPath"))
+                } else {
+                    chip(tr("col.start"), tr(&format!("startType.{}", x.start)), of_start(x.start))
+                });
                 if x.pid > 0 {
                     list.push(f("PID", x.pid.to_string()));
                 }
@@ -431,8 +487,10 @@ impl Ui {
                 let x = &self.lists.tasks.as_ref().unwrap()[l.first];
                 let state = if x.enabled && x.state == "ready" { tr("onNow") } else { tr(&format!("taskState.{}", x.state)) };
                 let mut list = vec![
-                    f(tr("d.where"), if l.sub.is_empty() { "\\" } else { &l.sub }), chip(tr("col.state"), state, if x.enabled { Tone::On } else { Tone::Off }),
-                    f(tr("col.when"), self.when_of(x)), f(tr("col.last"), if x.last_run > 0 { when(x.last_run) } else { tr("never").into() }),
+                    f(tr("d.where"), if l.sub.is_empty() { "\\" } else { &l.sub }),
+                    chip(tr("col.state"), state, if x.enabled { Tone::On } else { Tone::Off }),
+                    f(tr("col.when"), self.when_of(x)),
+                    f(tr("col.last"), if x.last_run > 0 { when(x.last_run) } else { tr("never").into() }),
                 ];
                 if x.last_run > 0 {
                     list.push(f(tr("d.result"), if x.last_result == 0 { tr("d.good").into() } else { format!("0x{:X}", x.last_result) }));
@@ -459,7 +517,10 @@ impl Ui {
             }
             _ => {
                 let x = &self.lists.startup.as_ref().unwrap()[l.first];
-                let mut list = vec![chip(tr("col.state"), tr(if x.enabled { "onNow" } else { "offNow" }), if x.enabled { Tone::On } else { Tone::Off }), f(tr("col.from"), tr(&format!("from.{}", x.from)))];
+                let mut list = vec![
+                    chip(tr("col.state"), tr(if x.enabled { "onNow" } else { "offNow" }), if x.enabled { Tone::On } else { Tone::Off }),
+                    f(tr("col.from"), tr(&format!("from.{}", x.from))),
+                ];
                 if !x.via.is_empty() {
                     list.push(f(tr("d.via"), via(&x.via, x.inline)));
                 }
@@ -472,7 +533,11 @@ impl Ui {
 
     fn about_part(&self, x: &Part) -> Part2 {
         let mut list = vec![chip(tr("col.state"), tr(&format!("hw.state.{}", x.state)), super::grid::of_state(x.state))];
-        let mut add = |k: &str, on: bool, v: String| if on && !v.is_empty() { list.push(f(tr(&format!("hw.f.{k}")), v)) };
+        let mut add = |k: &str, on: bool, v: String| {
+            if on && !v.is_empty() {
+                list.push(f(tr(&format!("hw.f.{k}")), v))
+            }
+        };
         let disk = x.kind == "disk";
         add("kind", true, maybe(&format!("hw.media.{}", x.media)).unwrap_or(x.media).into());
         add("model", true, x.model.clone());
@@ -482,7 +547,11 @@ impl Ui {
         if x.kind != "gpu" && x.size > 0 {
             list.push(f(tr("d.size"), bytes(x.size as f64)));
         }
-        let mut add = |k: &str, on: bool, v: String| if on && !v.is_empty() { list.push(f(tr(&format!("hw.f.{k}")), v)) };
+        let mut add = |k: &str, on: bool, v: String| {
+            if on && !v.is_empty() {
+                list.push(f(tr(&format!("hw.f.{k}")), v))
+            }
+        };
         add("temp", x.temp > 0.0, tf!("hw.degrees", whole(x.temp)));
         if let Some(l) = life(x) {
             add("wear", true, percent(l));
@@ -492,7 +561,7 @@ impl Ui {
         }
         add("written", x.written > 0, bytes(x.written as f64));
         add("read", x.read > 0, bytes(x.read as f64));
-        if disk && x.wear.is_some() {
+        if let Some(wear) = x.wear.filter(|_| disk) {
             // Bao lâu nữa ổ hết tuổi thọ. Chưa đủ ngày theo dõi thì chỉ nói theo giờ bật máy, và nói rõ là đang theo dõi.
             add("daily", x.daily > 0, tf!("hw.perDay", bytes(x.daily as f64), x.days));
             let end = month(self.st.now.at + x.left * 86_400_000);
@@ -504,7 +573,7 @@ impl Ui {
                 add("ends", true, tf!("hw.about.d", x.left, end));
             } else if x.left_on > 0 {
                 add("ends", true, format!("{} {}", tf!("hw.leftOn", whole(x.left_on as f64)), tf!("hw.watching", x.days)));
-            } else if x.wear.unwrap() < 5 {
+            } else if wear < 5 {
                 add("ends", true, tr("hw.tooNew").into());
             }
         }

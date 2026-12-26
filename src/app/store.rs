@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::thread::sleep;
+use std::time::{Duration, Instant};
 
 /// Ghi ra file tạm rồi đổi tên, để mất điện giữa chừng không làm hỏng file cũ.
 pub fn write_file(file: &Path, text: &str) -> std::io::Result<()> {
@@ -18,7 +20,14 @@ pub fn write_file(file: &Path, text: &str) -> std::io::Result<()> {
     f.write_all(text.as_bytes())?;
     f.sync_all()?;
     drop(f);
-    std::fs::rename(&tmp, file)
+    // Phần mềm diệt virus thường giữ file vừa ghi trong chốc lát, nên bị từ chối một lần chưa phải là không ghi được.
+    let end = Instant::now() + Duration::from_secs(1);
+    loop {
+        match std::fs::rename(&tmp, file) {
+            Err(_) if Instant::now() < end => sleep(Duration::from_millis(20)),
+            r => return r,
+        }
+    }
 }
 
 /// Đọc file đã lưu. Thiếu hoặc hỏng thì trả về Null.

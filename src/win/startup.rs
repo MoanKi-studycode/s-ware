@@ -6,7 +6,6 @@ use super::paths::{COMMON_STARTUP, Paths, STARTUP, folder, split_args};
 use super::reg::{Key, REG_DWORD};
 use super::sys::*;
 use super::{Machine, paths};
-use crate::engine::text::file_name;
 use crate::model::Startup;
 use std::collections::HashMap;
 
@@ -52,13 +51,7 @@ fn registry(p: &Paths) -> Vec<Startup> {
             if cmd.is_empty() {
                 continue;
             }
-            let mut s = Startup {
-                id: format!("{from}|{name}").into(),
-                enabled: is_on(root, list, &name),
-                name: name.into(),
-                from,
-                ..Default::default()
-            };
+            let mut s = Startup { id: format!("{from}|{name}").into(), enabled: is_on(root, list, &name), name: name.into(), from, ..Default::default() };
             aim(&mut s, p.target(&cmd));
             s.command = cmd.into();
             out.push(s);
@@ -238,11 +231,6 @@ fn consumer(p: &Paths, r: &Record) -> Option<Startup> {
         _ => return None,
     }
     Some(s)
-}
-
-/// Tên file đứng một mình, để hiện.
-pub fn short(path: &str) -> &str {
-    file_name(path)
 }
 
 #[cfg(test)]

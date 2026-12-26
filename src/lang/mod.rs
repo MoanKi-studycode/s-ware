@@ -13,10 +13,15 @@ static CURRENT: AtomicUsize = AtomicUsize::new(0);
 fn table(i: usize) -> &'static Table {
     static TABLES: [OnceLock<Table>; 2] = [const { OnceLock::new() }; 2];
     TABLES[i].get_or_init(|| {
-        let mut t: Table = TEXTS[i].lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once(" = ")).map(|(k, v)| {
-            // Câu nhiều dòng rất ít, nên chỉ những câu đó phải chép ra.
-            (k, if v.contains("\\n") { &*v.replace("\\n", "\n").leak() } else { v })
-        }).collect();
+        let mut t: Table = TEXTS[i]
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .filter_map(|l| l.split_once(" = "))
+            .map(|(k, v)| {
+                // Câu nhiều dòng rất ít, nên chỉ những câu đó phải chép ra.
+                (k, if v.contains("\\n") { &*v.replace("\\n", "\n").leak() } else { v })
+            })
+            .collect();
         t.sort_unstable_by_key(|(k, _)| *k);
         t
     })
@@ -74,14 +79,14 @@ pub fn fill(pattern: &str, args: &[String]) -> String {
 /// `tf!("khóa", a, b)` điền a và b vào câu.
 macro_rules! tf {
     ($key:expr, $($arg:expr),+ $(,)?) => {
-        $crate::lang::fill($crate::lang::tr($key), &[$($arg.to_string()),+])
+        $crate::lang::say($key, &[$($arg.to_string()),+])
     };
 }
 
-/// Câu có số đếm. Tiếng Anh cần câu riêng khi số đó là 1.
-pub fn count(key: &str, n: usize) -> String {
-    let one = if n == 1 { maybe(&format!("{key}.one")) } else { None };
-    fill(one.unwrap_or_else(|| tr(key)), &[number(n as f64, 0)])
+/// Điền một câu. Tiếng Anh cần câu riêng khi số đầu tiên là 1.
+pub fn say(key: &str, args: &[String]) -> String {
+    let one = if args[0] == "1" { maybe(&format!("{key}.one")) } else { None };
+    fill(one.unwrap_or_else(|| tr(key)), args)
 }
 
 /// Dịch tên thao tác đã lưu trong nhật ký, kể cả khi lúc lưu đang dùng thứ tiếng khác.
@@ -205,6 +210,8 @@ mod tests {
 
     #[test]
     fn filling() {
+        let one = |n: usize| say("check.busy", &[n.to_string()]);
+        assert!(one(1) != one(2).replace('2', "1") || vietnamese(), "tiếng Anh phải có câu riêng cho số 1");
         assert_eq!(fill("{0} và {1}, {2}{", &["{1}".into(), "b".into()]), "{1} và b, {");
     }
 

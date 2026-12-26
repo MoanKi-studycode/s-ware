@@ -4,8 +4,10 @@
 
 S-ware is a Windows app that shows you what is running on your PC, whether each program really comes from the company it claims, and lets you turn off what you don't need. It also warns about unusual behavior such as coin mining, hidden services, or something quietly disabling Windows protection.
 
+S-ware is written in Rust and calls Win32 directly, with no embedded browser and no external libraries. The whole program is one `.exe` under 2 MB, and it uses about 26 MB of RAM with the window open. Task Manager uses about 80 MB on the same computer.
+
 > [!IMPORTANT]
-> The first public version, v0.5.0, is being tested and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Progress is tracked in the [roadmap](docs/ROADMAP.md).
+> The first public version, v0.6.0, is being tested and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What works today
 
@@ -48,7 +50,7 @@ S-ware does not replace antivirus software. Keep Microsoft Defender or your curr
 
 1. Flagging a system file by mistake is a serious bug. If something can't be checked, S-ware says "unknown" and does not call it bad.
 2. S-ware never stops, deletes or changes anything on its own. You click every change.
-3. S-ware sends nothing to the internet unless you click. The window uses WebView2, which comes with Windows, and that component [sends its own diagnostic data to Microsoft](docs/DESIGN.md#window-and-notification-area).
+3. S-ware sends nothing to the internet unless you click, and it opens no network port.
 4. Light on the machine: heavy work runs in the background, and the sampling loop never waits for disk or network.
 
 ## Verification layers
@@ -103,27 +105,31 @@ The table below holds the values used in the code. They will be tuned as more re
 
 ## Running from source
 
-You need [Go](https://go.dev/dl/) 1.27 or later. To switch the interface to English, select **English** at the bottom left.
+You need Windows and stable [Rust](https://rustup.rs/), with the Visual Studio C++ build tools that rustup tells you to install. The packaging command runs in Git Bash. To switch the interface to English, select **English** at the bottom left.
 
 ```
-go run .
-go run ./scripts/dong-goi
+cargo run --release
+bash scripts/package.sh
 ```
 
 The first command runs S-ware on your machine. The second creates `dist/S-ware-Setup.exe`, which installs S-ware, and `dist/S-ware.exe`, which runs without installing, plus a hash file. While running, S-ware sits in the system tray next to the clock.
 
-Developers can add `--demo` to try the interface with made-up data, without touching the real machine.
+Developers can run `cargo run -- --demo` to try the interface with made-up data, without touching the real machine.
 
 ## Documents
 
 | Document | Contents |
 |---|---|
-| [Design](docs/DESIGN.md) | Why Go, performance targets, how apps are grouped and managed |
+| [Design](docs/DESIGN.md) | Why Rust, performance targets, how apps are grouped and managed |
 | [Roadmap](docs/ROADMAP.md) | Planned versions and what goes into each |
 | [Releasing](docs/RELEASING.md) | How a new version is published |
 | [Contributing](CONTRIBUTING.md) | Branches, sending changes, writing new rules |
 | [Security](SECURITY.md) | How to report a vulnerability |
 | [Changelog](CHANGELOG.md) | Changes in each version |
+
+## Known limits
+
+S-ware draws everything in its window itself, so screen readers cannot read the contents yet. The keyboard works. See also [limits](docs/DESIGN.md#limits).
 
 ## License
 

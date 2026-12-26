@@ -89,7 +89,20 @@ pub fn run() -> Result<(), Fail> {
     register(CLASS, proc, 8);
     let at = centered(W0, H0);
     unsafe {
-        let h = CreateWindowExW(0, wide(CLASS).as_ptr(), wide(tr("setup.title")).as_ptr(), 0x02CA0000, at.left, at.top, at.right - at.left, at.bottom - at.top, 0, 0, instance(), 0);
+        let h = CreateWindowExW(
+            0,
+            wide(CLASS).as_ptr(),
+            wide(tr("setup.title")).as_ptr(),
+            0x02CA0000,
+            at.left,
+            at.top,
+            at.right - at.left,
+            at.bottom - at.top,
+            0,
+            0,
+            instance(),
+            0,
+        );
         if h == 0 {
             return Err(os_fail("CreateWindowEx"));
         }
@@ -221,11 +234,14 @@ impl Setup {
             Do::Desktop => self.desktop = !self.desktop,
             Do::Change => {
                 let from = self.target.dir.clone();
-                self.work(move || pick_folder(tr("say.pickFolder"), &from).map(|d| d.map(|d| check_target(&d))), |s, r| match r {
-                    Ok(Some(t)) => s.take(t),
-                    Ok(None) => {}
-                    Err(e) => s.fail(e),
-                });
+                self.work(
+                    move || pick_folder(tr("say.pickFolder"), &from).map(|d| d.map(|d| check_target(&d))),
+                    |s, r| match r {
+                        Ok(Some(t)) => s.take(t),
+                        Ok(None) => {}
+                        Err(e) => s.fail(e),
+                    },
+                );
             }
             Do::Go => {
                 // Người dùng vừa sửa ô nhập thì phải thấy đúng nơi sẽ cài trước đã.
@@ -235,10 +251,13 @@ impl Setup {
                 self.working = true;
                 let (dir, desktop, old) = (self.target.dir.clone(), self.desktop, self.old.clone());
                 let ask = if old.is_empty() { tf!("say.installAsk", crate::VERSION, dir) } else { tf!("say.updateAsk", old, crate::VERSION, dir) };
-                self.work(move || if window::ask(tr("say.setup"), &ask) { install(&dir, desktop) } else { Err(Fail::Cancelled) }, |s, r| match r {
-                    Ok(()) => (s.done, s.focus) = (true, Some(Do::Open)),
-                    Err(e) => s.fail(e),
-                });
+                self.work(
+                    move || if window::ask(tr("say.setup"), &ask) { install(&dir, desktop) } else { Err(Fail::Cancelled) },
+                    |s, r| match r {
+                        Ok(()) => (s.done, s.focus) = (true, Some(Do::Open)),
+                        Err(e) => s.fail(e),
+                    },
+                );
                 self.working = true;
             }
             Do::Open => match open_installed() {
@@ -280,7 +299,15 @@ impl Setup {
             self.c.image(&l, rect(x, 52.0, 52.0, 52.0));
         }
         let (update, again) = (!self.old.is_empty(), self.again());
-        let title = tr(if self.done { "setup.done" } else if !update { "setup.install" } else if again { "setup.again" } else { "setup.update" });
+        let title = tr(if self.done {
+            "setup.done"
+        } else if !update {
+            "setup.install"
+        } else if again {
+            "setup.again"
+        } else {
+            "setup.update"
+        });
         self.c.text(title, rect(x + 68.0, 50.0, right - x - 68.0, 34.0), Font::Sheet, p.ink, Align::Left);
         let version = if update && !again && !self.done { tf!("setup.from", self.old, crate::VERSION) } else { tf!("setup.version", crate::VERSION) };
         self.c.text(&version, rect(x + 68.0, 82.0, 300.0, 22.0), Font::Body, p.muted, Align::Left);
@@ -357,7 +384,13 @@ impl Setup {
         self.hits.push((r, Do::Desktop));
 
         self.c.text(tr("setup.asks"), rect(x, foot, right - x - 150.0, 36.0), Font::Body, p.muted, Align::Left);
-        let go = tr(if self.working { "setup.working" } else if self.old.is_empty() || self.again() { "setup.go" } else { "setup.goUpdate" });
+        let go = tr(if self.working {
+            "setup.working"
+        } else if self.old.is_empty() || self.again() {
+            "setup.go"
+        } else {
+            "setup.goUpdate"
+        });
         let bw = (self.c.gear.width(go, Font::Bold) + 36.0).max(116.0);
         self.button(go, rect(right - bw, foot, bw, 36.0), true, Do::Go);
         rect(field.x + 11.0, field.y + 8.0, field.w - 22.0, 20.0)
@@ -488,7 +521,13 @@ unsafe extern "system" fn proc(h: H, id: u32, w: usize, l: isize) -> isize {
                         }
                     }
                     13 if typing => _ = with(|s| s.act(Do::Go)),
-                    13 | 32 => _ = with(|s| if let Some(d) = s.focus { s.act(d) }),
+                    13 | 32 => {
+                        _ = with(|s| {
+                            if let Some(d) = s.focus {
+                                s.act(d)
+                            }
+                        })
+                    }
                     27 => _ = PostMessageW(h, 0x10, 0, 0),
                     _ => {}
                 }

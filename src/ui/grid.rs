@@ -14,8 +14,41 @@ const SECTION: f32 = 42.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum C {
-    Name, State, By, Pub, Started, Pid, Cpu, Gpu, Mem, Io, Net, User, Time, Thr, Hnd, Arch, Admin, About, Flip, Now, Cat, From, Path, When, Last, Level, Score, Kind, Life,
-    Temp, Note, What, At, Undone, Start,
+    Name,
+    State,
+    By,
+    Pub,
+    Started,
+    Pid,
+    Cpu,
+    Gpu,
+    Mem,
+    Io,
+    Net,
+    User,
+    Time,
+    Thr,
+    Hnd,
+    Arch,
+    Admin,
+    About,
+    Flip,
+    Now,
+    Cat,
+    From,
+    Path,
+    When,
+    Last,
+    Level,
+    Score,
+    Kind,
+    Life,
+    Temp,
+    Note,
+    What,
+    At,
+    Undone,
+    Start,
 }
 
 /// keep là thứ tự nhường chỗ khi bảng hẹp: số nhỏ ẩn trước, 0 không bao giờ ẩn.
@@ -34,22 +67,52 @@ const fn num(c: C, w: f32, keep: u8) -> Col {
 }
 
 const PROCS: &[Col] = &[
-    col(C::Name, 0.0, 0), col(C::State, 108.0, 1), col(C::By, 142.0, 3), col(C::Pub, 150.0, 2), num(C::Started, 92.0, 1), num(C::Pid, 66.0, 1), num(C::Cpu, 68.0, 0),
-    num(C::Gpu, 60.0, 2), num(C::Mem, 80.0, 0), num(C::Io, 108.0, 4), num(C::Net, 108.0, 4),
+    col(C::Name, 0.0, 0),
+    col(C::State, 108.0, 1),
+    col(C::By, 142.0, 3),
+    col(C::Pub, 150.0, 2),
+    num(C::Started, 92.0, 1),
+    num(C::Pid, 66.0, 1),
+    num(C::Cpu, 68.0, 0),
+    num(C::Gpu, 60.0, 2),
+    num(C::Mem, 80.0, 0),
+    num(C::Io, 108.0, 4),
+    num(C::Net, 108.0, 4),
 ];
 const DETAILS: &[Col] = &[
-    col(C::Name, 0.0, 0), num(C::Pid, 66.0, 9), col(C::State, 108.0, 6), col(C::User, 100.0, 7), num(C::Cpu, 68.0, 0), num(C::Mem, 80.0, 0), num(C::Time, 114.0, 5),
-    num(C::Thr, 64.0, 2), num(C::Hnd, 74.0, 1), col(C::Arch, 84.0, 3), col(C::Admin, 118.0, 4), col(C::About, 200.0, 8),
+    col(C::Name, 0.0, 0),
+    num(C::Pid, 66.0, 9),
+    col(C::State, 108.0, 6),
+    col(C::User, 100.0, 7),
+    num(C::Cpu, 68.0, 0),
+    num(C::Mem, 80.0, 0),
+    num(C::Time, 114.0, 5),
+    num(C::Thr, 64.0, 2),
+    num(C::Hnd, 74.0, 1),
+    col(C::Arch, 84.0, 3),
+    col(C::Admin, 118.0, 4),
+    col(C::About, 200.0, 8),
 ];
 const STARTUP: &[Col] = &[
-    col(C::Name, 0.0, 0), col(C::Flip, 140.0, 0), col(C::Now, 116.0, 5), col(C::Pub, 170.0, 4), col(C::Cat, 178.0, 3), col(C::From, 190.0, 2), col(C::Path, 220.0, 1),
+    col(C::Name, 0.0, 0),
+    col(C::Flip, 140.0, 0),
+    col(C::Now, 116.0, 5),
+    col(C::Pub, 170.0, 4),
+    col(C::Cat, 178.0, 3),
+    col(C::From, 190.0, 2),
+    col(C::Path, 220.0, 1),
 ];
 const SERVICES: &[Col] = &[
-    col(C::Name, 0.0, 0), num(C::Pid, 66.0, 2), col(C::Flip, 140.0, 0), col(C::Start, 146.0, 2), col(C::Cat, 178.0, 2), col(C::Pub, 190.0, 1), col(C::User, 170.0, 1),
+    col(C::Name, 0.0, 0),
+    num(C::Pid, 66.0, 2),
+    col(C::Flip, 140.0, 0),
+    col(C::Start, 146.0, 2),
+    col(C::Cat, 178.0, 2),
+    col(C::Pub, 190.0, 1),
+    col(C::User, 170.0, 1),
 ];
-const TASKS: &[Col] = &[
-    col(C::Name, 0.0, 0), col(C::Flip, 140.0, 0), col(C::When, 150.0, 3), col(C::Last, 150.0, 1), col(C::Cat, 178.0, 4), col(C::Pub, 170.0, 2),
-];
+const TASKS: &[Col] =
+    &[col(C::Name, 0.0, 0), col(C::Flip, 140.0, 0), col(C::When, 150.0, 3), col(C::Last, 150.0, 1), col(C::Cat, 178.0, 4), col(C::Pub, 170.0, 2)];
 const SAFETY: &[Col] = &[col(C::Name, 0.0, 0), col(C::Level, 120.0, 0), num(C::Score, 70.0, 0), col(C::Kind, 210.0, 1)];
 const HARDWARE: &[Col] = &[col(C::Name, 0.0, 0), col(C::State, 160.0, 0), num(C::Life, 128.0, 0), num(C::Temp, 92.0, 0), col(C::Note, 260.0, 1)];
 const HISTORY: &[Col] = &[col(C::Name, 0.0, 0), col(C::What, 190.0, 0), num(C::At, 150.0, 0), col(C::Undone, 170.0, 1)];
@@ -69,10 +132,39 @@ fn cols(t: Tab) -> &'static [Col] {
 
 fn key(c: C) -> &'static str {
     match c {
-        C::Name => "name", C::State | C::Flip => "state", C::By => "by", C::Pub => "pub", C::Started => "started", C::Pid => "pid", C::Cpu => "cpu", C::Gpu => "gpu",
-        C::Mem => "mem", C::Io => "io", C::Net => "net", C::User => "user", C::Time => "time", C::Thr => "thr", C::Hnd => "hnd", C::Arch => "arch", C::Admin => "admin",
-        C::About => "about", C::Now => "now", C::Cat => "cat", C::From => "from", C::Path => "path", C::When => "when", C::Last => "last", C::Level => "level",
-        C::Score => "score", C::Kind => "kind", C::Life => "life", C::Temp => "temp", C::Note => "note", C::What => "what", C::At => "at", C::Undone => "undone",
+        C::Name => "name",
+        C::State | C::Flip => "state",
+        C::By => "by",
+        C::Pub => "pub",
+        C::Started => "started",
+        C::Pid => "pid",
+        C::Cpu => "cpu",
+        C::Gpu => "gpu",
+        C::Mem => "mem",
+        C::Io => "io",
+        C::Net => "net",
+        C::User => "user",
+        C::Time => "time",
+        C::Thr => "thr",
+        C::Hnd => "hnd",
+        C::Arch => "arch",
+        C::Admin => "admin",
+        C::About => "about",
+        C::Now => "now",
+        C::Cat => "cat",
+        C::From => "from",
+        C::Path => "path",
+        C::When => "when",
+        C::Last => "last",
+        C::Level => "level",
+        C::Score => "score",
+        C::Kind => "kind",
+        C::Life => "life",
+        C::Temp => "temp",
+        C::Note => "note",
+        C::What => "what",
+        C::At => "at",
+        C::Undone => "undone",
         C::Start => "start",
     }
 }
@@ -97,7 +189,9 @@ impl Grid {
             Hardware => (None, false),
             _ => (Some(C::Name), false),
         };
-        if let Some((k, way)) = saved.split_once(' ') && let Some(c) = cols(t).iter().find(|c| key(c.c) == k) {
+        if let Some((k, way)) = saved.split_once(' ')
+            && let Some(c) = cols(t).iter().find(|c| key(c.c) == k)
+        {
             (g.sort, g.down) = (Some(c.c), way == "down");
         }
         g
@@ -180,7 +274,16 @@ impl Ui {
                 C::Thr => Text(whole(r.threads)),
                 C::Hnd => Text(whole(r.handles)),
                 C::Arch => Text(r.arch.into()),
-                C::Admin => Text(if r.elevated { tr("yes") } else if r.user.is_empty() { "" } else { tr("no") }.into()),
+                C::Admin => Text(
+                    if r.elevated {
+                        tr("yes")
+                    } else if r.user.is_empty() {
+                        ""
+                    } else {
+                        tr("no")
+                    }
+                    .into(),
+                ),
                 C::About => Text(match about_of(r) {
                     "" => r.title.to_string(),
                     a => a.into(),
@@ -217,7 +320,17 @@ impl Ui {
             Tasks => {
                 let x = &self.lists.tasks.as_ref().unwrap()[l.first];
                 match c {
-                    C::Flip => Flip(x.enabled, tr(if !x.enabled { "offNow" } else if x.state == "running" { "running" } else { "onNow" }).into()),
+                    C::Flip => Flip(
+                        x.enabled,
+                        tr(if !x.enabled {
+                            "offNow"
+                        } else if x.state == "running" {
+                            "running"
+                        } else {
+                            "onNow"
+                        })
+                        .into(),
+                    ),
                     C::When => Text(self.when_of(x)),
                     C::Last if x.last_run > 0 => Text(when(x.last_run)),
                     C::Last => Faint(tr("never").into()),
@@ -436,11 +549,14 @@ impl Ui {
         }
         let first = (r.w - used(&show)).max(80.0);
         let mut x = r.x;
-        let slots: Vec<(C, bool, f32, f32)> = show.iter().map(|c| {
-            let w = if c.c == C::Name { first } else { c.w };
-            x += w;
-            (c.c, c.num, x - w, w)
-        }).collect();
+        let slots: Vec<(C, bool, f32, f32)> = show
+            .iter()
+            .map(|c| {
+                let w = if c.c == C::Name { first } else { c.w };
+                x += w;
+                (c.c, c.num, x - w, w)
+            })
+            .collect();
         let stateless = t.procs() && !slots.iter().any(|s| s.0 == C::State);
 
         let head = self.head_tall();
@@ -508,7 +624,9 @@ impl Ui {
             let align = if num { Align::Right } else { Align::Left };
             let inner = rect(x + pad, r.bottom() - 28.0, w - pad - 10.0, 24.0);
             self.c.text(&text, inner, Font::Body, if sorted { p.ink } else { p.muted }, align);
-            if self.tab == Procs && let Some(total) = self.total(c) {
+            if self.tab == Procs
+                && let Some(total) = self.total(c)
+            {
                 self.c.text(&total, rect(inner.x, r.y + 4.0, inner.w, 24.0), Font::Total, p.ink, align);
             }
             let tip = crate::lang::maybe(&format!("tip.{}", key(c))).unwrap_or("");
@@ -536,7 +654,13 @@ impl Ui {
         let flip_key = format!("flip:{}", l.key);
         let twist_key = format!("twist:{}", l.key);
         let hot = self.look(&k).hot || self.look(&flip_key).hot || self.look(&twist_key).hot;
-        let back = if selected { Some(p.select) } else if hot { Some(p.hover) } else { None };
+        let back = if selected {
+            Some(p.select)
+        } else if hot {
+            Some(p.hover)
+        } else {
+            None
+        };
         if let Some(b) = back {
             self.c.fill(r, b);
         }

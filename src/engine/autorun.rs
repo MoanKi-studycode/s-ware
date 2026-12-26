@@ -49,7 +49,8 @@ impl Autorun {
 
 pub fn of_startup(s: &Startup) -> Option<Autorun> {
     let f = s.file.as_deref();
-    let mut a = Autorun { kind: "startup", id: s.id.clone(), name: s.name.to_string(), cat: s.cat, ..Default::default() }.fill(&s.path, &s.command, s.inline, f);
+    let mut a =
+        Autorun { kind: "startup", id: s.id.clone(), name: s.name.to_string(), cat: s.cat, ..Default::default() }.fill(&s.path, &s.command, s.inline, f);
     if let Some(f) = f.filter(|f| !a.signer.is_empty() && !f.title.is_empty()) {
         a.name = f.title.to_string();
     }
@@ -74,21 +75,24 @@ pub fn fresh(now: &[Autorun], before: &HashMap<String, Seen>, at: i64) -> Vec<Au
     for (k, v) in before.iter().filter(|(_, v)| !v.signer.is_empty()) {
         names.entry(format!("{}|{}", loose(k), v.signer)).or_default().push(k);
     }
-    now.iter().filter(|a| {
-        if matches!(a.cat, Cat::Core | Cat::Windows | Cat::Security) {
-            return false;
-        }
-        let key = a.key();
-        let old = before.get(&key).filter(|o| o.gone == 0 || at - o.gone < JUST_GONE);
-        if old.is_some_and(|o| o.mark == a.mark) {
-            return false;
-        }
-        // Bản mới của cùng một chương trình.
-        let updated = !a.signer.is_empty()
-            && match old {
-                Some(o) => *o.signer == *a.signer,
-                None => names.get(&format!("{}|{}", loose(&key), a.signer)).is_some_and(|ks| ks.iter().any(|k| **k != key)),
-            };
-        !updated
-    }).cloned().collect()
+    now.iter()
+        .filter(|a| {
+            if matches!(a.cat, Cat::Core | Cat::Windows | Cat::Security) {
+                return false;
+            }
+            let key = a.key();
+            let old = before.get(&key).filter(|o| o.gone == 0 || at - o.gone < JUST_GONE);
+            if old.is_some_and(|o| o.mark == a.mark) {
+                return false;
+            }
+            // Bản mới của cùng một chương trình.
+            let updated = !a.signer.is_empty()
+                && match old {
+                    Some(o) => *o.signer == *a.signer,
+                    None => names.get(&format!("{}|{}", loose(&key), a.signer)).is_some_and(|ks| ks.iter().any(|k| **k != key)),
+                };
+            !updated
+        })
+        .cloned()
+        .collect()
 }

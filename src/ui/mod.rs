@@ -151,7 +151,7 @@ pub struct Ui {
     hover: u64,
     down: u64,
     focus: u64,
-    ring: bool, // đang dùng bàn phím nên vẽ khung quanh chỗ đang chọn
+    ring: bool,     // đang dùng bàn phím nên vẽ khung quanh chỗ đang chọn
     since: Instant, // chuột đứng yên từ lúc nào, để hiện lời nhắc
     tipped: bool,
     areas: [Area; 4],
@@ -320,7 +320,11 @@ impl Ui {
     }
 
     /// Làm một việc cần người dùng xác nhận, rồi đọc lại danh sách để thấy kết quả thật.
-    pub fn act<T: Send + 'static>(&mut self, job: impl FnOnce(&App) -> Result<T, Fail> + Send + 'static, done: impl FnOnce(&mut Ui, T) -> String + Send + 'static) {
+    pub fn act<T: Send + 'static>(
+        &mut self,
+        job: impl FnOnce(&App) -> Result<T, Fail> + Send + 'static,
+        done: impl FnOnce(&mut Ui, T) -> String + Send + 'static,
+    ) {
         if self.asking {
             return;
         }
@@ -333,7 +337,11 @@ impl Ui {
                 Ok(v) => done(ui, v),
                 Err(e) => tr(&format!("errors.{}", e.code())).into(),
             };
-            if text.is_empty() { ui.toast = None } else { ui.say(&text) }
+            if text.is_empty() {
+                ui.toast = None
+            } else {
+                ui.say(&text)
+            }
             ui.on_state();
             match ui.tab {
                 Check => ui.load_check(),
@@ -410,7 +418,13 @@ impl Ui {
             Tasks => self.lists.tasks.as_ref().is_some_and(|l| l.iter().any(|x| x.main.cat == Cat::Pending)),
             _ => false,
         };
-        let wait = if pending { 3 } else if matches!(self.tab, Tasks | Safety) { 30 } else { 10 };
+        let wait = if pending {
+            3
+        } else if matches!(self.tab, Tasks | Safety) {
+            30
+        } else {
+            10
+        };
         if !self.has(self.tab) || since >= wait {
             self.load(self.tab);
         }
@@ -475,7 +489,10 @@ impl Ui {
     }
 
     fn overlay(&mut self) {
-        if self.ring && self.menu.is_none() && let Some(h) = self.hits.iter().find(|h| h.key == self.focus) {
+        if self.ring
+            && self.menu.is_none()
+            && let Some(h) = self.hits.iter().find(|h| h.key == self.focus)
+        {
             self.c.frame(h.r, 5.0, 2.0, self.p.accent);
         }
         if let Some((text, until)) = &self.toast {
@@ -564,14 +581,18 @@ impl Ui {
 
     pub fn push(&mut self, r: Rect, key: &str, go: impl Fn(&mut Ui) + 'static) -> &mut Hit {
         let key = hash(key);
-        self.hits.push(Hit { r: r.meet(&self.clip), key, go: Some(Rc::new(go)), alt: None, twice: None, tip: String::new(), stop: true, hand: false, name: String::new() });
+        self.hits.push(Hit {
+            r: r.meet(&self.clip),
+            key,
+            go: Some(Rc::new(go)),
+            alt: None,
+            twice: None,
+            tip: String::new(),
+            stop: true,
+            hand: false,
+            name: String::new(),
+        });
         self.hits.last_mut().unwrap()
-    }
-
-    /// Vùng chỉ để hiện lời nhắc khi rê chuột.
-    pub fn hint(&mut self, r: Rect, key: &str, tip: &str) {
-        let r = r.meet(&self.clip);
-        self.hits.push(Hit { r, key: hash(key), go: None, alt: None, twice: None, tip: tip.into(), stop: false, hand: false, name: String::new() });
     }
 
     pub fn look(&self, key: &str) -> Look {

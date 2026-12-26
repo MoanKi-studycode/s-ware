@@ -1,6 +1,5 @@
 // S-ware: xem gì đang chạy trên máy, của ai, và có gì lạ không.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
-#![allow(dead_code)] // tạm thời, cho tới khi mọi phần đã được nối với nhau
 
 #[macro_use]
 mod lang; // đứng đầu để các phần sau dùng được tf!
@@ -30,7 +29,9 @@ fn main() {
     sys::harden();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |name: &str| args.iter().any(|a| a.trim_start_matches('-') == name);
-    if let [flag, job, ..] = &args[..] && flag == "--thuc-hien" {
+    if let [flag, job, ..] = &args[..]
+        && flag == "--thuc-hien"
+    {
         exit(win::change::run_job(job));
     }
     let dir = Some(paths::data_dir()).filter(|d| !d.is_empty()).map(PathBuf::from);

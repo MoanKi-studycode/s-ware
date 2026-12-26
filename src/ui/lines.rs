@@ -41,7 +41,13 @@ pub fn name_of(r: &Row) -> String {
 }
 
 pub fn about_of(r: &Row) -> &'static str {
-    if is_wsl(r) { tr("wslIs") } else if r.system { about(&r.name).unwrap_or("") } else { "" }
+    if is_wsl(r) {
+        tr("wslIs")
+    } else if r.system {
+        about(&r.name).unwrap_or("")
+    } else {
+        ""
+    }
 }
 
 fn file_of(r: &Row) -> String {
@@ -86,7 +92,11 @@ pub fn part_name(x: &Part) -> String {
 
 pub fn part_note(x: &Part) -> String {
     let mut out: Vec<String> = vec![];
-    let mut add = |on: bool, s: String| if on { out.push(s) };
+    let mut add = |on: bool, s: String| {
+        if on {
+            out.push(s)
+        }
+    };
     let size = bytes(x.size as f64);
     match x.kind {
         "disk" => {
@@ -145,10 +155,12 @@ impl Ui {
 
     fn chosen_rows(&self) -> Vec<usize> {
         let rows = &self.st.rows;
-        (0..rows.len()).filter(|i| {
-            let r = &rows[*i];
-            self.keeps_row(r) && self.hits_query(&[&r.name, &r.title, &r.signer, &r.path, &r.window, &r.services, &r.user, &r.id.pid.to_string()])
-        }).collect()
+        (0..rows.len())
+            .filter(|i| {
+                let r = &rows[*i];
+                self.keeps_row(r) && self.hits_query(&[&r.name, &r.title, &r.signer, &r.path, &r.window, &r.services, &r.user, &r.id.pid.to_string()])
+            })
+            .collect()
     }
 
     /// Cộng số liệu của các tiến trình có cùng khóa thành một dòng.
@@ -187,7 +199,8 @@ impl Ui {
         }
         let kin = || items.iter().copied().filter(|i| rows[*i].signer == h.signer);
         // Không có cửa sổ thì "Docker Desktop" vẫn dễ hiểu hơn trình khởi chạy "Docker Desktop Launcher" của nó.
-        kin().find(|i| !rows[*i].window.is_empty())
+        kin()
+            .find(|i| !rows[*i].window.is_empty())
             .or_else(|| kin().find(|i| !rows[*i].title.is_empty() && h.title.strip_prefix(&*rows[*i].title).is_some_and(|rest| rest.starts_with(' '))))
             .unwrap_or(head)
     }
@@ -288,7 +301,17 @@ impl Ui {
 
     fn single(&self, i: usize) -> Line {
         let r = &self.st.rows[i];
-        Line { key: r.id.to_string(), items: vec![i], first: i, cpu: r.cpu, gpu: r.gpu, mem: r.mem as f64, io: (r.read + r.write) as f64, net: r.net as f64, ..Default::default() }
+        Line {
+            key: r.id.to_string(),
+            items: vec![i],
+            first: i,
+            cpu: r.cpu,
+            gpu: r.gpu,
+            mem: r.mem as f64,
+            io: (r.read + r.write) as f64,
+            net: r.net as f64,
+            ..Default::default()
+        }
     }
 
     /// Xếp các nhóm theo lúc được mở, mới nhất trước. Hai nhóm mở cách nhau không quá 20 giây được coi là cùng lúc.
@@ -334,7 +357,13 @@ impl Ui {
             let mut three = [vec![], vec![], vec![]];
             for l in all {
                 // Có lẫn một thứ không phải của Windows thì không được nằm trong mục Windows.
-                let kind = if l.items.iter().any(|i| !rows.rows[*i].window.is_empty()) { 0 } else if l.items.iter().all(|i| of_windows(rows.rows[*i].cat)) { 2 } else { 1 };
+                let kind = if l.items.iter().any(|i| !rows.rows[*i].window.is_empty()) {
+                    0
+                } else if l.items.iter().all(|i| of_windows(rows.rows[*i].cat)) {
+                    2
+                } else {
+                    1
+                };
                 three[kind].push(l);
             }
             three.into_iter().zip(["app", "bg", "windows"]).map(|(l, k)| (format!(":{k}"), tr(&format!("sections.{k}")).to_string(), l)).collect()
@@ -382,87 +411,152 @@ impl Ui {
         match self.tab {
             Procs => self.lines_procs(),
             Details => {
-                let list = self.chosen_rows().into_iter().map(|i| {
-                    let r = &self.st.rows[i];
-                    Line { name: r.name.to_string(), icon: r.path.clone(), leaf: true, ..self.single(i) }
-                }).collect();
+                let list = self
+                    .chosen_rows()
+                    .into_iter()
+                    .map(|i| {
+                        let r = &self.st.rows[i];
+                        Line { name: r.name.to_string(), icon: r.path.clone(), leaf: true, ..self.single(i) }
+                    })
+                    .collect();
                 sorted(self, list)
             }
             Boot => {
                 let Some(l) = self.lists.startup.clone() else { return vec![] };
-                let list = l.iter().enumerate().filter(|(_, x)| match which {
-                    "all" => true,
-                    "on" => x.enabled,
-                    "off" => !x.enabled,
-                    k => cat_key(x.cat) == k,
-                }).map(|(i, x)| {
-                    let called = x.file.as_ref().map_or("", |f| f.called());
-                    let (name, sub) = if called.is_empty() || x.from == "store" { (&*x.name, "") } else if called.eq_ignore_ascii_case(&x.name) { (called, "") } else { (called, &*x.name) };
-                    (Line { key: startup_key(x), name: name.into(), sub: sub.into(), icon: x.path.clone(), first: i, ..Default::default() }, x.enabled)
-                }).filter(|(l, _)| self.hits_query(&[&l.name, &l.sub, &self.startup_pub(l.first).0, &self.lists.startup.as_ref().unwrap()[l.first].command, &l.icon]));
+                let list = l
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| match which {
+                        "all" => true,
+                        "on" => x.enabled,
+                        "off" => !x.enabled,
+                        k => cat_key(x.cat) == k,
+                    })
+                    .map(|(i, x)| {
+                        let called = x.file.as_ref().map_or("", |f| f.called());
+                        let (name, sub) = if called.is_empty() || x.from == "store" {
+                            (&*x.name, "")
+                        } else if called.eq_ignore_ascii_case(&x.name) {
+                            (called, "")
+                        } else {
+                            (called, &*x.name)
+                        };
+                        (Line { key: startup_key(x), name: name.into(), sub: sub.into(), icon: x.path.clone(), first: i, ..Default::default() }, x.enabled)
+                    })
+                    .filter(|(l, _)| {
+                        self.hits_query(&[&l.name, &l.sub, &self.startup_pub(l.first).0, &self.lists.startup.as_ref().unwrap()[l.first].command, &l.icon])
+                    });
                 self.halves(Boot, list.collect())
             }
             Services => {
                 let Some(l) = self.lists.services.clone() else { return vec![] };
-                let list = l.iter().enumerate().filter(|(_, x)| match which {
-                    "all" => true,
-                    "running" => x.state == "running",
-                    "other" => !of_windows(x.cat),
-                    k => cat_key(x.cat) == k,
-                }).filter(|(_, x)| {
-                    let (pid, by) = (x.pid.to_string(), publisher_of(&x.path, &x.file).0);
-                    self.hits_query(&[&x.display, &x.name, &by, &x.path, &x.command, &x.about, if x.pid > 0 { &pid } else { "" }])
-                }).map(|(i, x)| {
-                    let name = if x.display.is_empty() { &x.name } else { &x.display };
-                    (Line { key: x.name.to_string(), name: name.to_string(), sub: x.name.to_string(), icon: x.path.clone(), first: i, ..Default::default() }, x.state != "stopped")
-                });
+                let list = l
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| match which {
+                        "all" => true,
+                        "running" => x.state == "running",
+                        "other" => !of_windows(x.cat),
+                        k => cat_key(x.cat) == k,
+                    })
+                    .filter(|(_, x)| {
+                        let (pid, by) = (x.pid.to_string(), publisher_of(&x.path, &x.file).0);
+                        self.hits_query(&[&x.display, &x.name, &by, &x.path, &x.command, &x.about, if x.pid > 0 { &pid } else { "" }])
+                    })
+                    .map(|(i, x)| {
+                        let name = if x.display.is_empty() { &x.name } else { &x.display };
+                        (
+                            Line {
+                                key: x.name.to_string(),
+                                name: name.to_string(),
+                                sub: x.name.to_string(),
+                                icon: x.path.clone(),
+                                first: i,
+                                ..Default::default()
+                            },
+                            x.state != "stopped",
+                        )
+                    });
                 self.halves(Services, list.collect())
             }
             Tasks => {
                 let Some(l) = self.lists.tasks.clone() else { return vec![] };
-                let list = l.iter().enumerate().filter(|(_, x)| match which {
-                    "all" => true,
-                    "on" => x.enabled,
-                    "off" => !x.enabled,
-                    "hidden" => x.hidden,
-                    "other" => !of_windows(x.main.cat),
-                    k => cat_key(x.main.cat) == k,
-                }).filter(|(_, x)| self.hits_query(&[&x.path, &publisher_of(&x.main.program, &x.main.file).0, &x.main.program, &x.main.command, &x.about])).map(|(i, x)| {
-                    let name = file_name(&x.path);
-                    let dir = &x.path[..x.path.len() - name.len()];
-                    (Line { key: x.path.to_string(), name: name.into(), sub: dir.trim_end_matches('\\').into(), icon: x.main.program.clone(), first: i, ..Default::default() }, x.enabled)
-                });
+                let list = l
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| match which {
+                        "all" => true,
+                        "on" => x.enabled,
+                        "off" => !x.enabled,
+                        "hidden" => x.hidden,
+                        "other" => !of_windows(x.main.cat),
+                        k => cat_key(x.main.cat) == k,
+                    })
+                    .filter(|(_, x)| self.hits_query(&[&x.path, &publisher_of(&x.main.program, &x.main.file).0, &x.main.program, &x.main.command, &x.about]))
+                    .map(|(i, x)| {
+                        let name = file_name(&x.path);
+                        let dir = &x.path[..x.path.len() - name.len()];
+                        (
+                            Line {
+                                key: x.path.to_string(),
+                                name: name.into(),
+                                sub: dir.trim_end_matches('\\').into(),
+                                icon: x.main.program.clone(),
+                                first: i,
+                                ..Default::default()
+                            },
+                            x.enabled,
+                        )
+                    });
                 self.halves(Tasks, list.collect())
             }
             Safety => {
                 let Some(s) = self.lists.safety.clone() else { return vec![] };
-                let list = s.items.iter().enumerate().filter(|(_, x)| {
-                    let r = x.risk.as_ref();
-                    match which {
-                        "danger" => level(&x.risk) == Level::Danger,
-                        "warn" => level(&x.risk) == Level::Warn,
-                        "trusted" => r.is_some_and(|r| r.trusted),
-                        _ => true,
-                    }
-                }).map(|(i, x)| {
-                    let signs = x.risk.iter().flat_map(|r| &r.signs).map(|s| tr(&format!("sign.{}", s.key))).collect::<Vec<_>>().join(". ");
-                    Line { key: finding_key(x), name: finding_name(x).into(), sub: signs, icon: x.path.clone(), first: i, ..Default::default() }
-                }).filter(|l| self.hits_query(&[&l.name, &l.sub, &l.icon])).collect();
+                let list = s
+                    .items
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| {
+                        let r = x.risk.as_ref();
+                        match which {
+                            "danger" => level(&x.risk) == Level::Danger,
+                            "warn" => level(&x.risk) == Level::Warn,
+                            "trusted" => r.is_some_and(|r| r.trusted),
+                            _ => true,
+                        }
+                    })
+                    .map(|(i, x)| {
+                        let signs = x.risk.iter().flat_map(|r| &r.signs).map(|s| tr(&format!("sign.{}", s.key))).collect::<Vec<_>>().join(". ");
+                        Line { key: finding_key(x), name: finding_name(x).into(), sub: signs, icon: x.path.clone(), first: i, ..Default::default() }
+                    })
+                    .filter(|l| self.hits_query(&[&l.name, &l.sub, &l.icon]))
+                    .collect();
                 sorted(self, list)
             }
             Hardware => {
                 let Some(h) = self.lists.hardware.clone() else { return vec![] };
-                let list = h.parts.iter().enumerate().filter(|(_, x)| which == "all" || matches!(x.state, "warn" | "bad")).map(|(i, x)| {
-                    let sub = if x.kind == "disk" { x.model.clone() } else { String::new() };
-                    Line { key: x.id.clone(), name: part_name(x), sub, first: i, ..Default::default() }
-                }).filter(|l| self.hits_query(&[&l.name, &l.sub, &part_note(&self.lists.hardware.as_ref().unwrap().parts[l.first])])).collect();
+                let list = h
+                    .parts
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| which == "all" || matches!(x.state, "warn" | "bad"))
+                    .map(|(i, x)| {
+                        let sub = if x.kind == "disk" { x.model.clone() } else { String::new() };
+                        Line { key: x.id.clone(), name: part_name(x), sub, first: i, ..Default::default() }
+                    })
+                    .filter(|l| self.hits_query(&[&l.name, &l.sub, &part_note(&self.lists.hardware.as_ref().unwrap().parts[l.first])]))
+                    .collect();
                 sorted(self, list)
             }
             History => {
                 let Some(l) = self.lists.history.clone() else { return vec![] };
-                let list = l.iter().enumerate().filter(|(_, x)| which == "all" || !x.undone).filter(|(_, x)| self.hits_query(&[&x.name, crate::lang::title(&x.title).as_str()])).map(|(i, x)| {
-                    Line { key: x.id.to_string(), name: x.name.clone(), first: i, ..Default::default() }
-                }).collect();
+                let list = l
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, x)| which == "all" || !x.undone)
+                    .filter(|(_, x)| self.hits_query(&[&x.name, crate::lang::title(&x.title).as_str()]))
+                    .map(|(i, x)| Line { key: x.id.to_string(), name: x.name.clone(), first: i, ..Default::default() })
+                    .collect();
                 sorted(self, list)
             }
             _ => vec![],
@@ -489,8 +583,9 @@ impl Ui {
         let path = x.path.to_lowercase();
         let dir = &path[..path.rfind('\\').map_or(0, |i| i + 1)];
         let signer = x.file.as_ref().filter(|f| f.valid() && !x.system).map_or("", |f| &f.sig.signer);
-        self.st.rows.iter().any(|r| {
-            r.path.eq_ignore_ascii_case(&x.path) || !signer.is_empty() && *r.signer == *signer && r.path.to_lowercase().starts_with(dir)
-        })
+        self.st
+            .rows
+            .iter()
+            .any(|r| r.path.eq_ignore_ascii_case(&x.path) || !signer.is_empty() && *r.signer == *signer && r.path.to_lowercase().starts_with(dir))
     }
 }

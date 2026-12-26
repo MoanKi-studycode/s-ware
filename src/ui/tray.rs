@@ -121,7 +121,7 @@ impl Glance {
                 "net" => add(format!("↓ {}   ↑ {}", bits(self.recv), bits(self.sent)), None),
                 "top" if !self.top.is_empty() => {
                     out.push(Entry { name: tr("say.heaviest").into(), value: String::new(), part: None, head: true });
-                    out.extend(self.top.iter().map(|(n, v)| Entry { name: crate::engine::text::clean(n).into(), value: percent(*v), part: None, head: false }));
+                    out.extend(self.top.iter().map(|(n, v)| Entry { name: crate::engine::text::clean(n), value: percent(*v), part: None, head: false }));
                 }
                 _ => {}
             }
@@ -677,7 +677,7 @@ mod tests {
 
     #[test]
     fn texts_fit() {
-        let g = Glance { cpu: 100.0, mem: 100.0, gpu: 100.0, disk: 100.0, recv: 1.2e10, sent: 1.2e10, top: vec![("a".into(), 3.14)], ..Default::default() };
+        let g = Glance { cpu: 100.0, mem: 100.0, gpu: 100.0, disk: 100.0, recv: 1.2e10, sent: 1.2e10, top: vec![("a".into(), 3.5)], ..Default::default() };
         let n = g.tip(&PARTS).encode_utf16().count();
         assert!(n <= 127, "chữ rê chuột dài {n}, Windows chỉ nhận 127");
         assert!(!g.lines(&PARTS).iter().any(|l| l.name == metric("temp")), "chưa biết nhiệt độ thì không hiện");
@@ -688,10 +688,23 @@ mod tests {
     /// Nhóm được gọi theo ứng dụng có cửa sổ, và chỉ ba nhóm nặng nhất được nêu.
     #[test]
     fn heaviest() {
-        let row = |root: u32, name: &str, window: &str, cpu: f64| Row { root: Id { pid: root, ..Default::default() }, name: name.into(), window: window.into(), cpu, gpu: 60.0, ..Default::default() };
-        let mut st = State::default();
-        st.rows = vec![row(1, "phụ", "", 3.0), row(1, "chính", "Tài liệu", 4.0), row(2, "b", "", 1.0), row(3, "c", "", 2.0), row(4, "d", "", 0.6), row(5, "e", "", 0.1)].into();
-        let g = Glance::of(&st);
+        let row = |root: u32, name: &str, window: &str, cpu: f64| Row {
+            root: Id { pid: root, ..Default::default() },
+            name: name.into(),
+            window: window.into(),
+            cpu,
+            gpu: 60.0,
+            ..Default::default()
+        };
+        let rows = vec![
+            row(1, "phụ", "", 3.0),
+            row(1, "chính", "Tài liệu", 4.0),
+            row(2, "b", "", 1.0),
+            row(3, "c", "", 2.0),
+            row(4, "d", "", 0.6),
+            row(5, "e", "", 0.1),
+        ];
+        let g = Glance::of(&State { rows, ..Default::default() });
         assert_eq!(g.top, [("chính".into(), 7.0), ("c".into(), 2.0), ("b".into(), 1.0)]);
         assert_eq!(g.gpu, 100.0);
     }

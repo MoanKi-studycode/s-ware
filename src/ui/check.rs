@@ -159,7 +159,9 @@ impl Ui {
         let does: f32 = rows.iter().map(|r| r.buttons.iter().map(|b| width(b) + 4.0).sum::<f32>()).fold(0.0, f32::max);
         let count = rows.iter().map(|r| r.facts.len()).max().unwrap_or(0);
         // Các con số xếp thẳng cột giữa các dòng.
-        let cols: Vec<f32> = (0..count).map(|i| rows.iter().filter_map(|r| r.facts.get(i)).map(|f| g.width(&f.0, Font::Small).max(g.width(&f.1, Font::Bold))).fold(48.0, f32::max) + 18.0).collect();
+        let cols: Vec<f32> = (0..count)
+            .map(|i| rows.iter().filter_map(|r| r.facts.get(i)).map(|f| g.width(&f.0, Font::Small).max(g.width(&f.1, Font::Bold))).fold(48.0, f32::max) + 18.0)
+            .collect();
         let facts: f32 = cols.iter().sum();
         let wide = w - 60.0 - facts - does > 300.0;
         for (i, e) in rows.into_iter().enumerate() {
@@ -206,7 +208,8 @@ impl Ui {
                     }
                 }
                 let total: f32 = e.buttons.iter().map(|b| width(b) + 4.0).sum::<f32>() - 4.0;
-                let (mut bx, by) = if wide { (x + w - total, mid - 16.0) } else { (left - if e.buttons.first().is_some_and(|b| b.main) { 0.0 } else { 14.0 }, y + h - 41.0) };
+                let (mut bx, by) =
+                    if wide { (x + w - total, mid - 16.0) } else { (left - if e.buttons.first().is_some_and(|b| b.main) { 0.0 } else { 14.0 }, y + h - 41.0) };
                 for b in e.buttons {
                     let go = b.go.clone();
                     let style = if b.main { Style::Line } else { Style::Plain };
@@ -267,7 +270,13 @@ impl Ui {
             }
             let cw = each - 40.0;
             self.c.text(tr(&format!("check.probe.{k}")), rect(cx + 28.0, cy, cw - 140.0, 30.0), Font::Body, p.ink, Align::Left);
-            self.c.text(&state, rect(cx + cw - 140.0, cy, 140.0, 30.0), if hits > 0 { Font::Bold } else { Font::Body }, if hits > 0 { p.danger } else { p.muted }, Align::Right);
+            self.c.text(
+                &state,
+                rect(cx + cw - 140.0, cy, 140.0, 30.0),
+                if hits > 0 { Font::Bold } else { Font::Body },
+                if hits > 0 { p.danger } else { p.muted },
+                Align::Right,
+            );
         }
         let y = y + rows as f32 * 30.0 + 12.0;
         if partial { self.fine(x, y - 6.0, w, tr("check.blind")) } else { y }
@@ -356,7 +365,9 @@ impl Ui {
         }
         if x.kind == "svc" {
             buttons.push(does(tr("check.stopNow"), x.start == "manual", change("halt", "run", "stopped")));
-        } else if let Some(g) = x.root.and_then(|r| self.group(r)) && !g.items.iter().any(|i| self.st.rows[*i].locked) {
+        } else if let Some(g) = x.root.and_then(|r| self.group(r))
+            && !g.items.iter().any(|i| self.st.rows[*i].locked)
+        {
             let (root, name) = (x.root.unwrap(), g.name);
             buttons.push(does(tr("check.stopNow"), false, move |ui| ui.stop_group(root, name.clone())));
         }
@@ -372,7 +383,16 @@ impl Ui {
                 ui.check.marked.insert(k.clone());
             }
         });
-        Entry1 { key: format!("{}{}", x.kind, x.id), path: x.path.clone(), name: x.name.to_string(), tag: None, text: text.join(" "), facts, buttons, pick: Some((on, flip)) }
+        Entry1 {
+            key: format!("{}{}", x.kind, x.id),
+            path: x.path.clone(),
+            name: x.name.to_string(),
+            tag: None,
+            text: text.join(" "),
+            facts,
+            buttons,
+            pick: Some((on, flip)),
+        }
     }
 
     fn spare_part(&mut self, x: f32, y: f32, w: f32, list: &[Spare]) -> f32 {
@@ -390,13 +410,17 @@ impl Ui {
         let items: Vec<(&'static str, Str)> = on.iter().map(|x| (x.kind, x.id.clone())).collect();
         let gain = total(&mut on.into_iter());
         let text = if n > 0 { tf!("batch.off", n) } else { tr("batch.none").into() };
-        let mut bx = x + self.button(&text, x, y + 6.0, Style::Solid, n > 0, "batch", move |ui| {
-            let items = items.clone();
-            ui.act(move |a| a.batch(&items), move |ui, _| {
-                ui.check.marked.clear();
-                tf!("batch.done", n)
-            });
-        }) + 8.0;
+        let mut bx =
+            x + self.button(&text, x, y + 6.0, Style::Solid, n > 0, "batch", move |ui| {
+                let items = items.clone();
+                ui.act(
+                    move |a| a.batch(&items),
+                    move |ui, _| {
+                        ui.check.marked.clear();
+                        tf!("batch.done", n)
+                    },
+                );
+            }) + 8.0;
         let all = n == list.len();
         let keys: Vec<_> = list.iter().map(|x| (x.kind, x.id.clone())).collect();
         bx += self.button(tr(if all { "batch.clear" } else { "batch.all" }), bx, y + 6.0, Style::Plain, true, "all", move |ui| {
@@ -418,11 +442,14 @@ impl Ui {
             _ => (Tasks, "task", "off", "disable"),
         };
         let (id, name) = (x.id.to_string(), x.name.to_string());
-        let (at, place) = (x.id.to_string(), match tab {
-            Boot => "startup",
-            Services => "svc",
-            _ => "tasks",
-        });
+        let (at, place) = (
+            x.id.to_string(),
+            match tab {
+                Boot => "startup",
+                Services => "svc",
+                _ => "tasks",
+            },
+        );
         Entry1 {
             key: format!("new{}{}", x.kind, x.id),
             path: x.path.clone(),
@@ -466,9 +493,12 @@ impl Ui {
     // ---- Chế độ chơi game ----
 
     fn play(&mut self, on: bool) {
-        self.act(move |a| a.set_game(on), move |_, left: Vec<String>| {
-            if left.is_empty() { tr(if on { "game.isOn" } else { "game.isOff" }).into() } else { tf!("game.left", left.join(", ")) }
-        });
+        self.act(
+            move |a| a.set_game(on),
+            move |_, left: Vec<String>| {
+                if left.is_empty() { tr(if on { "game.isOn" } else { "game.isOff" }).into() } else { tf!("game.left", left.join(", ")) }
+            },
+        );
     }
 
     fn game_part(&mut self, x: f32, y: f32, w: f32, g: &GameView) -> f32 {
@@ -530,15 +560,20 @@ impl Ui {
     }
 
     fn pick(&mut self, path: Str, on: bool) {
-        if let Some(r) = &mut self.lists.report && let Some(x) = Rc::make_mut(r).game.items.iter_mut().find(|x| x.0.path == path) {
+        if let Some(r) = &mut self.lists.report
+            && let Some(x) = Rc::make_mut(r).game.items.iter_mut().find(|x| x.0.path == path)
+        {
             x.1 = on;
         }
-        self.work(move |a| a.pick(&path, on), |ui, r| {
-            if let Err(e) = r {
-                ui.say(tr(&format!("errors.{}", e.code())));
-                ui.load_check();
-            }
-        });
+        self.work(
+            move |a| a.pick(&path, on),
+            |ui, r| {
+                if let Err(e) = r {
+                    ui.say(tr(&format!("errors.{}", e.code())));
+                    ui.load_check();
+                }
+            },
+        );
     }
 
     // ---- Nhật ký máy nặng ----
@@ -625,7 +660,13 @@ impl Ui {
         for e in on(self.check.day) {
             self.c.hline(x, y, w, p.line);
             let (a, b) = (hour(e.start), hour(e.end));
-            let span = if e.live { tf!("slow.live", a) } else if a == b { a } else { format!("{a}–{b}") };
+            let span = if e.live {
+                tf!("slow.live", a)
+            } else if a == b {
+                a
+            } else {
+                format!("{a}–{b}")
+            };
             self.c.text(&span, rect(cols[0], y, 120.0, 34.0), Font::Body, p.ink, Align::Left);
             self.c.round(rect(cols[1], y + 15.0, 14.0, 4.0), 2.0, tone(&e.kind));
             self.c.text(tr(&format!("slow.kind.{}", e.kind)), rect(cols[1] + 21.0, y, 116.0, 34.0), Font::Body, p.ink, Align::Left);

@@ -65,8 +65,7 @@ pub fn list(manager: &Sc) -> Result<Vec<Entry>, Fail> {
     for _ in 0..4 {
         let (mut need, mut count, mut resume) = (0, 0, 0);
         let room = buf.len();
-        let ok =
-            unsafe { EnumServicesStatusExW(manager.0, 0, WIN32, ALL, buf.ptr(), room as u32, &mut need, &mut count, &mut resume, std::ptr::null()) };
+        let ok = unsafe { EnumServicesStatusExW(manager.0, 0, WIN32, ALL, buf.ptr(), room as u32, &mut need, &mut count, &mut resume, std::ptr::null()) };
         if ok != 0 {
             let entry = |b: &[u8]| Entry { name: buf.text(u64at(b, 0)), display: buf.text(u64at(b, 8)), state: u32at(b, 20), pid: u32at(b, 44) };
             return Ok(buf.bytes().chunks_exact(ENTRY).take(count as usize).map(entry).collect());

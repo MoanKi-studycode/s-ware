@@ -363,8 +363,7 @@ fn traffic(pid: u32, i: &mut Info, buf: &mut Blob) {
         return;
     }
     let mut n = 0;
-    let ok = open_pid(pid, QUERY)
-        .is_some_and(|h| unsafe { NtQueryInformationProcess(h.0, CLASS_ENERGY, buf.ptr().cast(), buf.len() as u32, &mut n) } == 0);
+    let ok = open_pid(pid, QUERY).is_some_and(|h| unsafe { NtQueryInformationProcess(h.0, CLASS_ENERGY, buf.ptr().cast(), buf.len() as u32, &mut n) } == 0);
     if !ok || (n as usize) < OFF_MOBILE + 8 {
         i.no_net = true;
         return;

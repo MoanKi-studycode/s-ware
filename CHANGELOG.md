@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## Unreleased
 
+### Changed since the test versions up to v0.5.0-rc.1
+
+- Everything is rewritten in Rust and Win32, with no embedded browser. An open window takes about 26 MB of RAM instead of 97 MB, and the `.exe` is under 2 MB. Settings, the trust list and the undo history of the old version keep working.
+- S-ware no longer makes any network connection. WebView2 used to send its own diagnostic data to Microsoft.
+- The `--in-url` option is gone, because there is no web page left to open in another browser.
+- Screen readers cannot read the contents of the new window yet.
+
 ### Added
 
 - Interface laid out like Task Manager with eleven tabs: PC check, Scan and clean, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
@@ -38,11 +45,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - GPU column for each process.
 - Hardware tab: health of drives, battery, RAM and graphics cards, with the hardware errors Windows logged in the last 30 days.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
-- Interface in Vietnamese (default) and English, with light and dark themes. The language and theme buttons show the current choice. Your choices are kept after S-ware closes. Served by a local server that listens only on `127.0.0.1`.
+- Interface in Vietnamese (default) and English, with light and dark themes. The language and theme buttons show the current choice. Your choices are kept after S-ware closes.
 - Icon in the notification area that can show the CPU, RAM or GPU percentage. Click it for a quick view; you choose which numbers it shows.
 - Seamless window with no separate title bar. The top always shows CPU, RAM, disk and network use.
 - Remaining life of SSDs, as a percentage.
 - Installer with its own window. It lets you choose the folder, locks that folder so other programs cannot change S-ware, and adds a Start menu shortcut and an uninstaller. A version that runs without installing is also available.
-- Packaging command `go run ./scripts/dong-goi`: creates `S-ware.exe` with its icon and version information, plus `SHA256SUMS.txt`.
+- Packaging command `bash scripts/package.sh`: creates `S-ware.exe` with its icon and version information, plus `SHA256SUMS.txt`.
 - Simulated machine: `--demo`, plus `--sach` to leave out the unusual programs.
 - Design, roadmap and release process documents, in Vietnamese and English.

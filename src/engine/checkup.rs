@@ -2,8 +2,8 @@
 //! từ số đo trên máy này, không gửi gì ra ngoài.
 
 use super::family::within;
-use super::rules::service_base;
 use super::round1;
+use super::rules::service_base;
 use super::text::among;
 use crate::model::*;
 use std::collections::{HashMap, HashSet};
@@ -136,7 +136,11 @@ fn heavy(root: Id, g: &Group, mem_total: u64) -> Option<Heavy> {
         ("mem", mem_total > 0 && 100.0 * g.mem as f64 / mem_total as f64 >= HEAVY_MEM),
         ("io", g.use_.io >= HEAVY_IO),
         ("net", g.use_.net >= HEAVY_NET),
-    ].iter().filter(|x| x.1).map(|x| x.0).collect();
+    ]
+    .iter()
+    .filter(|x| x.1)
+    .map(|x| x.0)
+    .collect();
     if why.is_empty() {
         return None;
     }
@@ -246,7 +250,7 @@ fn spare_startup(s: &Startup, groups: &Groups) -> Option<Spare> {
 /// Ứng dụng của dịch vụ này có đang mở cửa sổ không.
 fn open_near(path: &str, f: Option<&FileInfo>, groups: &Groups) -> bool {
     let Some(f) = f.filter(|f| !path.is_empty() && !f.sig.signer.is_empty()) else { return false };
-    groups.values().any(|g| {
-        g.window && g.signers.contains(&f.sig.signer) && !g.head.path.is_empty() && (within(path, &g.head.path) || within(&g.head.path, path))
-    })
+    groups
+        .values()
+        .any(|g| g.window && g.signers.contains(&f.sig.signer) && !g.head.path.is_empty() && (within(path, &g.head.path) || within(&g.head.path, path)))
 }

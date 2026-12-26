@@ -4,44 +4,44 @@
 
 This document records decisions and the reasons behind them. Coding rules are in [CLAUDE.md](../CLAUDE.md) (Vietnamese), and scoring is in the [README](../README.md#scoring).
 
-## Why Go
+## Why Rust and Win32
 
-| | Go | Rust |
+Versions up to v0.5.0 were written in Go, with a web page inside WebView2 as the interface. From v0.6.0 the whole program is rewritten in Rust and draws its own interface.
+
+| | Go and WebView2 | Rust and Win32 |
 |---|---|---|
-| RAM | Higher, because of garbage collection | Lower |
-| CPU | Good enough: S-ware samples only every 2 to 5 seconds | Good enough |
-| Dependencies | The standard library has an HTTP server and can call Win32 | Needs external libraries for both |
-| Memory errors | Safe, except where Win32 is called through `unsafe` | Safe, except where Win32 is called through `unsafe` |
+| RAM with the window open | About 97 MB, mostly WebView2 | About 26 MB |
+| Network | WebView2 sends its own diagnostic data to Microsoft and cannot be told not to | No connections at all |
+| Attack surface | A local server and a web page | No network port, no JavaScript |
+| The `.exe` | About 9 MB, and needs WebView2 on the machine | Under 2 MB, needs nothing else |
+| Dependencies | Standard library only | Standard library only |
+| Screen readers | Work because it is a web page | Not yet, S-ware has to provide this itself |
 
-Go was chosen because a security tool with fewer dependencies is easier to audit. The extra RAM is kept in check by the targets below.
+The main reason is RAM: with its window open, the old version used more than Task Manager, and there was nothing left to save as long as WebView2 stayed. In return, S-ware has to do everything a browser did for it: text, tables, scrolling, keyboard.
 
-**When to reconsider:** if v0.1.0 has been optimized and still misses the RAM or CPU targets, consider moving the sampling part to Rust.
+Win32 functions are declared by hand instead of using the `windows` library, because a security tool with fewer dependencies is easier to audit. JSON, XML and Base64 are written by hand too, with only what is needed.
 
 ## Performance targets
 
 | Metric | In the background | With the interface open |
 |---|---|---|
-| CPU target, average across the whole machine | below 0.5% | below 2% |
-| Measured | 0.02% | 0.15%, including WebView2 |
-| Private RAM target for `S-ware.exe` | below 40 MB | below 80 MB |
-| Measured | 17.1 MB | 21.5 MB |
+| CPU target, average across the whole machine | below 0.5% | below 1% |
+| Measured | 0.006% | 0.07% |
+| Private RAM target | below 20 MB | below 40 MB |
+| Measured | 13 MB | 26 MB, about 31 MB right after visiting every tab |
 | Sampling interval | 5 seconds | 2 seconds |
 
-Measured on 26 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 270 processes) with the v0.5.0 code, over 14 to 25 seconds in each case, after the first round of signature checks was done. That round costs about 5 seconds of CPU on one thread, spread over less than a minute, because it covers services, tasks and startup items too. Every version must be measured again.
+Measured on 26 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 260 processes) with the v0.6.0 code, over 15 to 20 seconds in each case, after the first round of signature checks was done. That round costs about 4 seconds of CPU on one thread, spread over less than a minute, because it covers services, tasks and startup items too. Every version must be measured again.
 
-Go's standard library reserves a 32 MB buffer for FIPS mode. S-ware never uses it, but antivirus software reads through it when it scans a new `.exe`, and from then on it takes up RAM until S-ware quits. S-ware therefore gives it back to Windows once a minute.
-
-RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. The "Commit size" column is much higher, about 55 MB, because it counts the buffer above even though it is never used.
-
-The part that draws the page (WebView2) is measured separately and is not in the table. With the window open it takes about 75 MB, so S-ware as a whole is at about 97 MB, compared with 92 MB for Task Manager on the same computer. Right after visiting every tab it can reach 120 MB before it drops again. A minimized window takes less, and a closed window takes nothing.
-
-Before this work the total was 199 MB. Most of the savings are in the interface, not in the Go code: tables build only the rows in view, tabs you leave are dropped, the page is drawn by the CPU instead of the graphics card, and WebView2 is reminded to return RAM it has not used for a while. A rewrite in Rust that still used WebView2 would not change this part.
+RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. On the same computer Task Manager uses about 80 MB.
 
 How to stay within the targets:
 
 - Check each file's signature once and remember the result by path, size and modified time.
 - Reuse memory between samples instead of allocating again.
-- Send only what changed to the interface.
+- Draw with the CPU instead of the graphics card, because loading the driver alone costs tens of MB. Each repaint takes about 6 ms and only happens when there is new data or you do something.
+- Tables draw only the rows in view.
+- Closing the window drops everything needed for drawing. Every 30 to 75 seconds S-ware returns memory it has finished with to Windows.
 - Run memory inspection and signature checks in the background, with a limit on concurrent work.
 - While nobody has the interface open, check signatures in Windows background mode so other apps always get the CPU and disk first. The service list is read less often too, and nothing is computed for the interface.
 
@@ -57,11 +57,15 @@ Uninstalling keeps `%LOCALAPPDATA%\S-ware`, because the history there records wh
 
 ## Window and notification area
 
-The window belongs to S-ware, and the page inside is drawn by WebView2. Windows 11 includes WebView2, so no browser has to ship inside the `.exe`. Without WebView2, S-ware opens in Edge as before. Windows itself draws the minimize, maximize and close buttons, so the Windows 11 snap layouts still work.
+S-ware draws the whole window with Direct2D and DirectWrite, two libraries that come with Windows. There is no separate title bar, but moving, resizing, shadows and the Windows 11 snap layouts are still handled by Windows itself.
 
-The quick view in the notification area is drawn with Win32 instead of a web page, so it appears at once and uses no extra RAM. The graphics card temperature is only read while the quick view is open, because reading it all the time could wake the separate graphics card of a laptop.
+The search box is a standard Windows text box, so Vietnamese input tools work as in any other app.
 
-About the network: S-ware turns off component downloads, DNS probing and SmartScreen in WebView2, and points every address other than `127.0.0.1` at a proxy that does not exist. Measured on 26 December 2026 (WebView2 159), one connection to Microsoft remains while the window is open. It carries WebView2's own diagnostic data, and no setting turns it off. Closing the window ends WebView2 completely. To avoid this connection, run `S-ware.exe --in-url` and open the printed address in another browser.
+The quick view in the notification area is drawn with GDI and does not load Direct2D, so it appears at once and uses no extra RAM in the background. The graphics card temperature is only read while the quick view is open, because reading it all the time could wake the separate graphics card of a laptop.
+
+S-ware opens no network port and makes no outside connection. It accepts only two messages from other programs of the same account: show the window, and quit. The installer needs them to replace a running copy.
+
+Text that comes from other programs, such as process names and command lines, is always cleaned before it is drawn. Characters that reverse the text direction are replaced with the `�` symbol, so a file name cannot fake its extension.
 
 ## Process groups and the PC check
 
@@ -101,7 +105,7 @@ S-ware does not open files that exist only in OneDrive, because that would make 
 
 A wrong deletion cannot be undone, so this part prefers to miss things:
 
-- Only a few fixed folders are cleaned, with paths taken from Windows. The page can only send the name of a kind, never a path.
+- Only a few fixed folders are cleaned, with paths taken from Windows. The interface can only choose the name of a kind, never a path.
 - Each item in the temporary folder is removed whole or kept whole. It is removed only when everything inside is older than 7 days, by both creation and modified date, and no file in it is open.
 - Links are not followed. A folder that contains a link pointing elsewhere is left alone.
 - Browsers lose only their cache, and only while they are closed.
@@ -225,6 +229,7 @@ Every rule needs tests for both the "How it is recognized" and the "Likely false
 
 ## Limits
 
+- Screen readers cannot read the window contents yet, because S-ware draws them itself and does not provide UI Automation information. The confirmation dialogs and the search box belong to Windows and can be read.
 - S-ware has no kernel driver, so it can't know for certain which process is reading a given file, such as a browser's password store. These cases are only reported as possible.
 - Malware running in the kernel can hide from any user-level tool, including S-ware.
 - Without administrator rights, some processes and services show only part of their information.

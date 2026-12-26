@@ -136,7 +136,17 @@ pub fn missing(f: &FileInfo) -> bool {
 /// Chữ ở cột Nhà phát hành, và có đáng để ý không: None là chữ mờ, Some(true) là cảnh báo.
 pub fn publisher(path: &str, locked: bool, sig: Option<(SigState, &str, bool)>) -> (String, Option<bool>) {
     if path.is_empty() {
-        return (if locked { tr("kernel") } else if sig.is_some() { tr("noFile") } else { "" }.into(), None);
+        return (
+            if locked {
+                tr("kernel")
+            } else if sig.is_some() {
+                tr("noFile")
+            } else {
+                ""
+            }
+            .into(),
+            None,
+        );
     }
     match sig {
         None => (tr("checking").into(), None),

@@ -226,7 +226,8 @@ fn service_groups() {
 fn task_groups() {
     const SCAN: &str = r"\Microsoft\Windows\UpdateOrchestrator\Scan";
     const DEFRAG: &str = r"\Microsoft\Windows\Defrag\ScheduledDefrag";
-    let win = |n: &str| Step { command: n.into(), program: format!(r"C:\Windows\System32\{n}").into(), system: true, file: sig(Valid, true), ..Default::default() };
+    let win =
+        |n: &str| Step { command: n.into(), program: format!(r"C:\Windows\System32\{n}").into(), system: true, file: sig(Valid, true), ..Default::default() };
     let hidden = Step { command: "ẩn".into(), program: r"C:\Users\a\x.exe".into(), file: sig(None, false), ..Default::default() };
     let inline = Step { inline: true, ..win("powershell.exe") };
     for (name, path, steps, want) in [
@@ -263,11 +264,16 @@ fn no_file_is_not_pending() {
 fn score_table_matches_readme() {
     for name in ["README.md", "README-vi.md"] {
         let text = std::fs::read_to_string(name).unwrap();
-        let rows: Vec<(i32, bool)> = text.lines().filter_map(|l| {
-            let cells: Vec<&str> = l.strip_prefix("| ")?.strip_suffix('|')?.split('|').map(str::trim).collect();
-            if cells.len() != 3 { return Option::None; }
-            Some((cells[1].parse().ok()?, !cells[2].is_empty()))
-        }).collect();
+        let rows: Vec<(i32, bool)> = text
+            .lines()
+            .filter_map(|l| {
+                let cells: Vec<&str> = l.strip_prefix("| ")?.strip_suffix('|')?.split('|').map(str::trim).collect();
+                if cells.len() != 3 {
+                    return Option::None;
+                }
+                Some((cells[1].parse().ok()?, !cells[2].is_empty()))
+            })
+            .collect();
         assert_eq!(rows, RULES.map(|r| (r.1, r.2)), "{name}");
     }
 }
@@ -338,9 +344,19 @@ fn fetching_cases() {
         assert!(fetching(cmd), "bỏ sót: {cmd}");
     }
     for cmd in [
-        "powershell", "cmd", "https://example.com", "chrome https://example.com", r"\\may-chu\chia-se", r"notepad C:\ghi-chu.txt",
-        r"msiexec /i C:\setup.msi", r"powershell -ExecutionPolicy Bypass -File C:\Tools\backup.ps1", "regedit", r"C:\Users\a\Downloads",
-        "services.msc", "", r"rundll32.exe C:\Windows\System32\shell32.dll,Control_RunDLL",
+        "powershell",
+        "cmd",
+        "https://example.com",
+        "chrome https://example.com",
+        r"\\may-chu\chia-se",
+        r"notepad C:\ghi-chu.txt",
+        r"msiexec /i C:\setup.msi",
+        r"powershell -ExecutionPolicy Bypass -File C:\Tools\backup.ps1",
+        "regedit",
+        r"C:\Users\a\Downloads",
+        "services.msc",
+        "",
+        r"rundll32.exe C:\Windows\System32\shell32.dll,Control_RunDLL",
         "powershell -Command Get-Service -ErrorAction SilentlyContinueAlwaysPlease",
     ] {
         assert!(!fetching(cmd), "báo nhầm: {cmd}");
@@ -394,7 +410,17 @@ fn findings() {
     ] {
         let has = |c| flags.contains(c);
         let via = if has('v') { "cmd.exe" } else { "" };
-        let mut x = Finding { kind, name: name.into(), value: value.into(), path: path.into(), via: via.into(), system: has('s'), shadows: has('d'), file: f, ..Default::default() };
+        let mut x = Finding {
+            kind,
+            name: name.into(),
+            value: value.into(),
+            path: path.into(),
+            via: via.into(),
+            system: has('s'),
+            shadows: has('d'),
+            file: f,
+            ..Default::default()
+        };
         finding_risk(&mut x, NO);
         assert_eq!(keys(&x.risk), want, "{kind} {name:?} {value:?}");
     }
@@ -406,11 +432,19 @@ fn findings() {
 
 #[test]
 fn task_risk_looks_at_every_step() {
-    let step = |command: &str, program: &str, inline| Step { command: command.into(), program: program.into(), system: true, inline, file: sig(Valid, true), ..Default::default() };
-    let mut t = Task { path: r"\a".into(), steps: vec![
-        step("defrag", r"C:\Windows\System32\defrag.exe", false),
-        step("mshta https://example.com/a", r"C:\Windows\System32\mshta.exe", true),
-    ], ..Default::default() };
+    let step = |command: &str, program: &str, inline| Step {
+        command: command.into(),
+        program: program.into(),
+        system: true,
+        inline,
+        file: sig(Valid, true),
+        ..Default::default()
+    };
+    let mut t = Task {
+        path: r"\a".into(),
+        steps: vec![step("defrag", r"C:\Windows\System32\defrag.exe", false), step("mshta https://example.com/a", r"C:\Windows\System32\mshta.exe", true)],
+        ..Default::default()
+    };
     task_risk(&mut t, NO);
     assert!(keys(&t.risk) == "fetch" && level(&t.risk) == Level::Warn);
 }
@@ -458,11 +492,14 @@ impl Machine4 {
     fn step(&mut self, times: usize, runs: &[(&Proc, f64)]) {
         for _ in 0..times {
             self.n += 2;
-            let list = runs.iter().map(|(p, load)| {
-                let t = self.spent.entry(p.id.pid).or_default();
-                *t += (load / 100.0 * (8 * SECOND) as f64) as Ticks;
-                Proc { cpu_time: *t, ..(*p).clone() }
-            }).collect();
+            let list = runs
+                .iter()
+                .map(|(p, load)| {
+                    let t = self.spent.entry(p.id.pid).or_default();
+                    *t += (load / 100.0 * (8 * SECOND) as f64) as Ticks;
+                    Proc { cpu_time: *t, ..(*p).clone() }
+                })
+                .collect();
             self.st = self.e.feed(&sample(self.n, 0, list));
         }
     }
@@ -594,11 +631,9 @@ fn steady_traffic() {
     let r = &m.st.rows[0];
     assert!((r.net as i64 - (50 << 10)).abs() <= 1 && level(&r.risk) == Level::Calm, "{} byte mỗi giây", r.net);
     let seen = Proc { window: "Đang tải phim".into(), ..loose() };
-    for (name, mut p, rate) in [
-        ("đồng bộ có ký", named(51, r"C:\x\sync.exe", sig(Valid, false)), 50 << 10),
-        ("có cửa sổ", seen, 50 << 10),
-        ("lưu lượng nhỏ", loose(), 2 << 10),
-    ] {
+    for (name, mut p, rate) in
+        [("đồng bộ có ký", named(51, r"C:\x\sync.exe", sig(Valid, false)), 50 << 10), ("có cửa sổ", seen, 50 << 10), ("lưu lượng nhỏ", loose(), 2 << 10)]
+    {
         assert!(!feed(&mut Machine4::new(), &mut p, 15 * MIN, rate).contains("relay"), "{name}");
     }
 }
@@ -634,15 +669,27 @@ fn rows_of(e: &mut Engine, n: i64, list: &[Proc]) -> HashMap<u32, Row> {
 fn family_follows_who_opened_it() {
     let mut d = desktop();
     for (pid, parent, at, name) in [
-        (10, 3100, 110, "chat.exe"), (11, 10, 111, "helper.exe"), (12, 11, 900, "powershell.exe"), (20, 3100, 5000, "editor.exe"),
-        (30, 850, 13, "database.exe"), (40, 1000, 200, "updater.exe"), (50, 1040, 200, "store.exe"), (60, 9999, 300, "orphan.exe"),
+        (10, 3100, 110, "chat.exe"),
+        (11, 10, 111, "helper.exe"),
+        (12, 11, 900, "powershell.exe"),
+        (20, 3100, 5000, "editor.exe"),
+        (30, 850, 13, "database.exe"),
+        (40, 1000, 200, "updater.exe"),
+        (50, 1040, 200, "store.exe"),
+        (60, 9999, 300, "orphan.exe"),
     ] {
         add(&mut d, pid, parent, at, name, keep);
     }
     let got = rows_of(&mut engine(), 100, &d);
     for (pid, root, by) in [
-        (10, 10, By::Logon), (11, 10, By::Logon), (12, 10, By::Logon), (20, 20, By::You), (30, 30, By::Service), (40, 40, By::Task),
-        (50, 50, By::Windows), (60, 60, By::Gone),
+        (10, 10, By::Logon),
+        (11, 10, By::Logon),
+        (12, 10, By::Logon),
+        (20, 20, By::You),
+        (30, 30, By::Service),
+        (40, 40, By::Task),
+        (50, 50, By::Windows),
+        (60, 60, By::Gone),
     ] {
         assert_eq!((got[&pid].root.pid, got[&pid].by), (root, by), "PID {pid}");
     }
@@ -764,8 +811,14 @@ fn spare_never_suggests_what_protects_the_machine() {
         Row { id: id(10), mem: 50 << 20, locked: true, services: "DiagTrack, Themes, Dhcp".into(), ..row("svchost.exe", Cat::Core) },
     ]);
     let list = [
-        running("Database", Cat::App, 9), running("DiagTrack", Cat::Windows, 10), running("Themes", Cat::Windows, 10), running("Dhcp", Cat::Core, 10),
-        running("Antivirus", Cat::Security, 0), running("Mystery", Cat::Unknown, 0), running("AnyDesk", Cat::Remote, 0), running("New", Cat::Pending, 0),
+        running("Database", Cat::App, 9),
+        running("DiagTrack", Cat::Windows, 10),
+        running("Themes", Cat::Windows, 10),
+        running("Dhcp", Cat::Core, 10),
+        running("Antivirus", Cat::Security, 0),
+        running("Mystery", Cat::Unknown, 0),
+        running("AnyDesk", Cat::Remote, 0),
+        running("New", Cat::Pending, 0),
         Service { state: "stopped", ..running("Stopped", Cat::App, 0) },
         Service { protected: true, ..running("Guarded", Cat::App, 0) },
         Service { risk: Some(Arc::new(Risk { level: Level::Warn, ..Default::default() })), ..running("Odd", Cat::App, 0) },
@@ -786,12 +839,27 @@ fn spare_startup_finds_the_real_app() {
         Row { path: r"E:\S-ware\S-ware.exe".into(), locked: true, ..row("S-ware.exe", Cat::App) },
     ]);
     let item = |id: &str, path: &str, enabled| Startup {
-        id: id.into(), name: id.into(), path: path.into(), from: "user", enabled, cat: Cat::App, file: Some(f.clone()), ..Default::default()
+        id: id.into(),
+        name: id.into(),
+        path: path.into(),
+        from: "user",
+        enabled,
+        cat: Cat::App,
+        file: Some(f.clone()),
+        ..Default::default()
     };
     let up = format!("{DIR}Update.exe");
-    let got = check(&st, &[], &[
-        item("chat", &up, true), item("không chạy", r"C:\Program Files\Khac\k.exe", true), item("chính mình", r"E:\S-ware\S-ware.exe", true), item("tắt", &up, false),
-    ]).spare;
+    let got = check(
+        &st,
+        &[],
+        &[
+            item("chat", &up, true),
+            item("không chạy", r"C:\Program Files\Khac\k.exe", true),
+            item("chính mình", r"E:\S-ware\S-ware.exe", true),
+            item("tắt", &up, false),
+        ],
+    )
+    .spare;
     assert!(got.len() == 1 && &*got[0].id == "chat" && got[0].mem == 400 << 20 && got[0].root.unwrap().pid == 100, "{got:?}");
 }
 
@@ -815,7 +883,8 @@ fn spare_service_counts_only_what_it_would_free() {
         svc(4, "chat-svc.exe", 30, "Chat"),
         Row { root: id(4), window: "Trò chuyện".into(), ..svc(5, "chat.exe", 1024, "") },
     ]);
-    let got = check(&st, &[running("Game", Cat::App, 1), running("GameNet", Cat::App, 2), running("Tiny", Cat::App, 3), running("Chat", Cat::App, 4)], &[]).spare;
+    let got =
+        check(&st, &[running("Game", Cat::App, 1), running("GameNet", Cat::App, 2), running("Tiny", Cat::App, 3), running("Chat", Cat::App, 4)], &[]).spare;
     assert!(got.len() == 2 && &*got[0].id == "Game" && got[0].mem == 60 << 20 && got[1].mem == 20 << 20, "{got:?}");
 }
 
@@ -845,9 +914,9 @@ fn virtual_machine_names_its_user() {
         Row { microsoft: false, ..ms(4, "Docker Desktop.exe", 4) },
         ms(5, "wsl.exe", 4),
         ms(6, "wsl.exe", 4),
-        Row { microsoft: false, cat: Cat::Unknown, ..ms(7, "wsl.exe", 7) },                                         // mượn tên
-        Row { id: id(8), parent: Some(id(7)), ..row("vmmemWSL", Cat::Pending) },                                    // không do Windows mở
-        Row { id: id(9), parent: Some(id(2)), path: "x".into(), ..row("vmmemWSL", Cat::Unknown) },                  // có file, nên không phải máy ảo
+        Row { microsoft: false, cat: Cat::Unknown, ..ms(7, "wsl.exe", 7) },      // mượn tên
+        Row { id: id(8), parent: Some(id(7)), ..row("vmmemWSL", Cat::Pending) }, // không do Windows mở
+        Row { id: id(9), parent: Some(id(2)), path: "x".into(), ..row("vmmemWSL", Cat::Unknown) }, // có file, nên không phải máy ảo
     ]);
     vm_users(&mut st.rows);
     let got = check(&st, &[], &[]).heavy;
@@ -902,7 +971,8 @@ fn autorun_counts_only_what_runs_by_itself() {
     assert!(of_startup(&Startup { id: "user|A".into(), ..Default::default() }).is_none(), "mục đã tắt không tự chạy");
     assert!(of_service(&Service { name: "A".into(), start: "manual", ..Default::default() }).is_none(), "dịch vụ thủ công không tự chạy");
     assert!(of_task(&Task { path: r"\A".into(), enabled: true, ..Default::default() }).is_none(), "tác vụ không có lịch thì không tự chạy");
-    let ps = |cmd: &str| of_startup(&Startup { path: r"C:\Windows\powershell.exe".into(), command: cmd.into(), inline: true, enabled: true, ..Default::default() });
+    let ps =
+        |cmd: &str| of_startup(&Startup { path: r"C:\Windows\powershell.exe".into(), command: cmd.into(), inline: true, enabled: true, ..Default::default() });
     assert_ne!(ps("powershell a").unwrap().mark, ps("powershell b").unwrap().mark, "lệnh viết thẳng đổi nội dung mà không nhận ra");
 }
 
@@ -910,7 +980,14 @@ fn autorun_counts_only_what_runs_by_itself() {
 
 #[test]
 fn sleeping_programs() {
-    let r = |n: u32, root: u32, name: &str, cat| Row { id: id(n), root: id(root), path: format!(r"C:\{name}").into(), user: "An".into(), mem: 10, ..row(name, cat) };
+    let r = |n: u32, root: u32, name: &str, cat| Row {
+        id: id(n),
+        root: id(root),
+        path: format!(r"C:\{name}").into(),
+        user: "An".into(),
+        mem: 10,
+        ..row(name, cat)
+    };
     let got = game::sleepers(&[
         r(1, 1, "dongbo.exe", Cat::App),
         r(2, 1, "phu.exe", Cat::Background),
@@ -1009,7 +1086,10 @@ const AT: i64 = 1_800_000_000_000;
 fn slow_episode() {
     let cpu = [&[95.0; 10][..], &[99.0, 75.0, 60.0], &[20.0; 6]].concat();
     let got = strained(&mut engine(), AT, &cpu);
-    assert!(got.len() == 2 && got[0].live && !got[1].live && got[0].start == AT && got[1].start == AT, "phải có lúc bắt đầu và lúc kết thúc của cùng một đợt: {got:?}");
+    assert!(
+        got.len() == 2 && got[0].live && !got[1].live && got[0].start == AT && got[1].start == AT,
+        "phải có lúc bắt đầu và lúc kết thúc của cùng một đợt: {got:?}"
+    );
     assert!(got[1].peak == 99.0 && got[1].end == AT + 55_000, "đỉnh hoặc lúc kết thúc sai: {:?}", got[1]);
     let top = &got[1].top;
     assert!(top.len() == 1 && top[0].name == "game.exe" && top[0].value >= 80.0, "phải gộp cả nhóm và bỏ thứ không đáng kể: {top:?}");
@@ -1035,7 +1115,12 @@ fn slow_saves_long_episode() {
 #[test]
 fn face_of_group() {
     let r = |n, root, name: &str, title: &str, signer: &str, window: &str| Row {
-        id: id(n), root: id(root), title: title.into(), signer: signer.into(), window: window.into(), ..row(name, Cat::App)
+        id: id(n),
+        root: id(root),
+        title: title.into(),
+        signer: signer.into(),
+        window: window.into(),
+        ..row(name, Cat::App)
     };
     let rows = [
         r(1, 1, "Docker Desktop.exe", "Docker Desktop Launcher", "Docker Inc", ""),

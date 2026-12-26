@@ -14,7 +14,7 @@ use super::ffi::*;
 use super::identity::inspect;
 use super::paths::*;
 use super::sys::*;
-use crate::engine::text::{among, file_name};
+use crate::engine::text::among;
 use crate::model::{Fail, Junk, Stray};
 use std::collections::HashSet;
 use std::fs::{DirEntry, Metadata};
@@ -231,7 +231,7 @@ impl Machine {
     }
 }
 
-fn bin_size() -> (u64, usize) {
+pub(super) fn bin_size() -> (u64, usize) {
     let mut q = BinInfo { size: size_of::<BinInfo>() as u32, ..Default::default() };
     if unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut q) } != 0 { (0, 0) } else { (q.bytes as u64, q.count as usize) }
 }
@@ -451,11 +451,6 @@ pub fn settings(page: &str) -> Result<(), Fail> {
     let none = std::ptr::null();
     let r = unsafe { ShellExecuteW(0, wide("open").as_ptr(), wide(url).as_ptr(), none, none, SHOW_NORMAL) };
     if r <= 32 { Err(os_fail("ShellExecute")) } else { Ok(()) }
-}
-
-/// Tên file đứng một mình.
-pub fn short(path: &str) -> &str {
-    file_name(path)
 }
 
 #[cfg(test)]

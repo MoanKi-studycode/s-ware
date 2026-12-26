@@ -205,8 +205,7 @@ pub fn wmi(space: &str, query: &str, names: &[&'static str]) -> Result<Vec<Recor
     unsafe {
         let locator = create(&CLSID_LOCATOR, &IID_LOCATOR)?;
         let ns = Bstr::new(space);
-        let service =
-            child!(locator, CONNECT_SERVER, ns.0 => *mut u16, 0 => usize, 0 => usize, 0 => usize, CONNECT_MAX_WAIT => i32, 0 => usize, 0 => usize)?;
+        let service = child!(locator, CONNECT_SERVER, ns.0 => *mut u16, 0 => usize, 0 => usize, 0 => usize, CONNECT_MAX_WAIT => i32, 0 => usize, 0 => usize)?;
         blanket(&service);
         let (lang, text) = (Bstr::new("WQL"), Bstr::new(query));
         let rows = child!(service, EXEC_QUERY, lang.0 => *mut u16, text.0 => *mut u16, FORWARD_ONLY_NOW => i32, 0 => usize)?;

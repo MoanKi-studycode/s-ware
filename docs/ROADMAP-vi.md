@@ -6,7 +6,7 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 
 ## v0.1.0: Nền móng
 
-- Khung mã Go, kiểu dữ liệu chung và chế độ mô phỏng `--demo`.
+- Khung mã, kiểu dữ liệu chung và chế độ mô phỏng `--demo`.
 - Tab Tiến trình, Hiệu năng và Chi tiết, bố trí giống Task Manager.
 - Xem dịch vụ và mục khởi động, gồm cả DLL bên trong `svchost.exe`, có phân loại.
 - Kiểm tra chữ ký, danh mục chữ ký và chứng chỉ gốc của từng file.
@@ -49,8 +49,17 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 - Báo khi có mục mới tự chạy, nhật ký máy nặng 7 ngày, chế độ chơi game, tắt nhiều mục một lần, đoán ngày ổ SSD hết tuổi thọ.
 - Tab Quét và dọn.
 
+## v0.6.0: Nhẹ hơn hẳn
+
+- Viết lại toàn bộ bằng Rust và Win32, bỏ Go và WebView2.
+- Không còn máy chủ nội bộ và không có kết nối mạng nào.
+- Giữ nguyên mọi chức năng, câu chữ và dữ liệu đã lưu của bản cũ.
+
+**Hoàn thành khi:** số liệu khớp với bản cũ trên cùng một máy, và dùng ít RAM hơn Task Manager.
+
 ## v1.0.0: Ổn định
 
 - Ký số cho file `.exe`.
 - Đạt mục tiêu hiệu năng, đã thử trên Windows 10 và Windows 11 thật.
 - Đưa lên winget.
+- Trình đọc màn hình đọc được nội dung cửa sổ.

@@ -97,7 +97,15 @@ impl App {
         for r in &st.rows {
             out.pending |= r.sig.is_none() && !r.path.is_empty();
             if worth(&r.risk) && once.insert(r.risk.as_ref().unwrap().key.clone()) {
-                out.items.push(Finding { kind: "proc", name: r.name.clone(), place: r.id.to_string().into(), path: r.path.clone(), risk: r.risk.clone(), system: r.system, ..Default::default() });
+                out.items.push(Finding {
+                    kind: "proc",
+                    name: r.name.clone(),
+                    place: r.id.to_string().into(),
+                    path: r.path.clone(),
+                    risk: r.risk.clone(),
+                    system: r.system,
+                    ..Default::default()
+                });
             }
         }
         for mut f in audit.findings {

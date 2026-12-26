@@ -6,11 +6,10 @@
 
 use super::der;
 use super::identity::verify_file;
-use super::sys::{Handle, open_nt};
+use super::sys::{Handle, fast_sha256, open_nt};
 use super::xml::{Event, Node, Reader};
 use crate::codec::base64;
 use crate::model::{SigState, Signature};
-use crate::sha::sha256;
 
 const BLOCK: usize = 64 << 10;
 
@@ -43,7 +42,7 @@ fn try_package(dir: &str, inside: &str, h: &Handle) -> Option<Signature> {
     let broken = Signature { state: SigState::Broken, signer: sig.signer.clone(), ..Default::default() };
     let want = map_digest(&raw)?;
     let list = read_nt(&format!(r"{dir}\AppxBlockMap.xml"), 64 << 20)?;
-    if sha256(&list) != want {
+    if fast_sha256(&list)? != want {
         return Some(broken);
     }
     let list = String::from_utf8(list).ok()?;
@@ -106,7 +105,7 @@ fn matches(list: &str, inside: &str, mut read: impl FnMut(&mut [u8]) -> Option<u
             Event::Open { name, attrs, closed } if found => {
                 if name == "Block" && depth == 0 {
                     let n = read(&mut buf)?;
-                    if n == 0 || base64(&sha256(&buf[..n])) != attr(&attrs, "Hash") {
+                    if n == 0 || base64(&fast_sha256(&buf[..n])?) != attr(&attrs, "Hash") {
                         return Some(false);
                     }
                 }
@@ -145,7 +144,7 @@ mod tests {
     #[test]
     fn block_map() {
         let content = vec![b's'; BLOCK + 10];
-        let hash = |b: &[u8]| base64(&sha256(b));
+        let hash = |b: &[u8]| base64(&crate::sha::sha256(b));
         let list = format!(
             r#"<BlockMap xmlns="x" HashMethod="http://www.w3.org/2001/04/xmlenc#sha256"><File Name="a.txt" Size="0"/><File Name="app\X.exe" Size="1"><Block Hash="{}"><Extra/></Block><Block Hash="{}" Size="9"/></File><File Name="b"><Block Hash="x"/></File></BlockMap>"#,
             hash(&content[..BLOCK]),

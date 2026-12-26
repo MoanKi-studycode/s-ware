@@ -26,7 +26,7 @@ Pull request được gộp thành một commit, nhánh tự xóa sau khi gộp.
 ## Gửi thay đổi
 
 1. Mỗi pull request chỉ làm một việc.
-2. Chạy các lệnh kiểm tra trong [CLAUDE.md](CLAUDE.md). Không chạy `go test ./...` trên máy đang dùng, vì một số test sửa cài đặt thật của Windows.
+2. Chạy các lệnh kiểm tra trong [CLAUDE.md](CLAUDE.md). Đừng chạy các test được đánh dấu `#[ignore]` trên máy đang dùng, vì chúng sửa cài đặt thật của Windows.
 3. Ghi rõ phần nào đã thử trên Windows thật và phần nào chưa.
 4. Viết mô tả bằng một thứ tiếng, Việt hoặc Anh. Muốn dùng mẫu tiếng Việt, thêm `?expand=1&template=vi.md` vào cuối địa chỉ trang tạo pull request.
 5. Chờ CI xanh.

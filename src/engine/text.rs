@@ -69,7 +69,8 @@ fn encoded(text: &str) -> bool {
 }
 
 const RUNNERS: &str = "powershell pwsh mshta cmd curl certutil bitsadmin msiexec rundll32 regsvr32 wscript cscript conhost forfiles wmic ssh finger hh";
-const FETCHES: &str = "iwr irm curl wget invoke-webrequest invoke-restmethod downloadstring downloadfile downloaddata start-bitstransfer frombase64string net.webclient";
+const FETCHES: &str =
+    "iwr irm curl wget invoke-webrequest invoke-restmethod downloadstring downloadfile downloaddata start-bitstransfer frombase64string net.webclient";
 
 fn pulls(text: &str) -> bool {
     text.contains("http:") || text.contains("https:") || FETCHES.split(' ').any(|w| has_word(text, w)) || encoded(text)

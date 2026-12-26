@@ -56,11 +56,7 @@ pub fn totals(out: &mut Sample, cores: &mut Blob) -> Result<(), Fail> {
     out.cores.clear();
     if unsafe { NtQuerySystemInformation(CLASS_CORES, cores.ptr().cast(), cores.len() as u32, &mut n) } == 0 {
         let used = cores.len().min(n as usize);
-        out.cores.extend(
-            cores.bytes()[..used]
-                .chunks_exact(ENTRY)
-                .map(|b| CoreTime { idle: u64at(b, 0) as i64, total: (u64at(b, 8) + u64at(b, 16)) as i64 }),
-        );
+        out.cores.extend(cores.bytes()[..used].chunks_exact(ENTRY).map(|b| CoreTime { idle: u64at(b, 0) as i64, total: (u64at(b, 8) + u64at(b, 16)) as i64 }));
     }
     out.hw.threads = out.cores.len();
     Ok(())
@@ -231,9 +227,7 @@ fn read_counter(query: H, counter: H, buf: &mut Blob) -> Option<Vec<(String, f64
     const MORE_DATA: u32 = 0x8000_07D2;
     let (mut size, mut count) = (0, 0);
     unsafe {
-        if PdhCollectQueryData(query) != 0
-            || PdhGetFormattedCounterArrayW(counter, DOUBLE_NO_CAP, &mut size, &mut count, std::ptr::null_mut()) != MORE_DATA
-        {
+        if PdhCollectQueryData(query) != 0 || PdhGetFormattedCounterArrayW(counter, DOUBLE_NO_CAP, &mut size, &mut count, std::ptr::null_mut()) != MORE_DATA {
             return None;
         }
         if size as usize > buf.len() {

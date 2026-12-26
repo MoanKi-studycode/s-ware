@@ -206,6 +206,23 @@ pub fn harden() {
     unsafe { SetDefaultDllDirectories(SEARCH_SYSTEM32) };
 }
 
+/// SHA-256 của Windows, dùng lệnh băm có sẵn của CPU nên nhanh gấp nhiều lần `crate::sha`. Một ứng dụng Store có thể nặng
+/// hàng trăm MB, băm chậm là máy nóng lên mỗi lần mở S-ware. Băm không được thì là None, không phải là "không khớp".
+pub fn fast_sha256(data: &[u8]) -> Option<[u8; 32]> {
+    const SHA256: H = 0x41;
+    let mut out = [0; 32];
+    let r = unsafe { BCryptHash(SHA256, std::ptr::null_mut(), 0, data.as_ptr(), data.len().try_into().ok()?, out.as_mut_ptr(), 32) };
+    (r == 0).then_some(out)
+}
+
+#[test]
+fn both_hashes_agree() {
+    for n in [0, 1, 55, 56, 64, 1000, 64 << 10] {
+        let b: Vec<u8> = (0..n).map(|i| (i * 7 % 251) as u8).collect();
+        assert_eq!(fast_sha256(&b), Some(crate::sha::sha256(&b)), "{n}");
+    }
+}
+
 /// Trả lại cho Windows phần bộ nhớ đã dùng xong mà bộ cấp phát còn giữ.
 pub fn give_back_memory() {
     const OPTIMIZE: u32 = 3;
@@ -275,9 +292,19 @@ pub fn cut_prefix<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
 /// Thư mục con của Windows mà người dùng thường không ghi được. Không lấy cả C:\Windows, vì bên trong có những chỗ ai cũng
 /// ghi được như Temp và Tasks.
 const EXACT_DIRS: [&str; 13] = [
-    r"", r"\System32", r"\SysWOW64", r"\System32\wbem", r"\System32\oobe", r"\System32\OpenSSH", r"\SysWOW64\wbem", r"\servicing",
-    r"\System32\spool\drivers\x64\3", r"\Microsoft.NET\Framework64\v3.0\WPF", r"\Microsoft.NET\Framework\v3.0\WPF",
-    r"\Microsoft.NET\Framework64\v4.0.30319", r"\Microsoft.NET\Framework\v4.0.30319",
+    r"",
+    r"\System32",
+    r"\SysWOW64",
+    r"\System32\wbem",
+    r"\System32\oobe",
+    r"\System32\OpenSSH",
+    r"\SysWOW64\wbem",
+    r"\servicing",
+    r"\System32\spool\drivers\x64\3",
+    r"\Microsoft.NET\Framework64\v3.0\WPF",
+    r"\Microsoft.NET\Framework\v3.0\WPF",
+    r"\Microsoft.NET\Framework64\v4.0.30319",
+    r"\Microsoft.NET\Framework\v4.0.30319",
 ];
 const TREE_DIRS: [&str; 4] = [r"\SystemApps\", r"\ImmersiveControlPanel\", r"\WinSxS\", r"\System32\DriverStore\FileRepository\"];
 

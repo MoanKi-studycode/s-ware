@@ -99,10 +99,8 @@ impl Paths {
             // Không có dấu ngoặc thì tên thư mục có thể chứa khoảng trắng, nên cắt ở phần đuôi file.
             let lower = s.to_ascii_lowercase();
             let ends = |at: &usize| matches!(s.as_bytes().get(*at), None | Some(b' ' | b','));
-            let end = [".exe", ".cmd", ".bat", ".sys", ".dll", ".com"]
-                .iter()
-                .filter_map(|ext| lower.match_indices(ext).map(|(i, _)| i + ext.len()).find(ends))
-                .min();
+            let end =
+                [".exe", ".cmd", ".bat", ".sys", ".dll", ".com"].iter().filter_map(|ext| lower.match_indices(ext).map(|(i, _)| i + ext.len()).find(ends)).min();
             s = match end {
                 Some(end) => &s[..end],
                 None => s.split(' ').next().unwrap_or(""),

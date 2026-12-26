@@ -89,8 +89,18 @@ pub enum Font {
 }
 
 const FONTS: [(f32, u32, bool); 12] = [
-    (13.5, 400, false), (13.5, 600, false), (12.0, 400, false), (12.0, 600, false), (14.5, 600, false), (14.0, 600, false),
-    (16.0, 600, false), (17.0, 600, false), (19.0, 400, false), (20.0, 600, true), (26.0, 600, true), (28.0, 600, true),
+    (13.5, 400, false),
+    (13.5, 600, false),
+    (12.0, 400, false),
+    (12.0, 600, false),
+    (14.5, 600, false),
+    (14.0, 600, false),
+    (16.0, 600, false),
+    (17.0, 600, false),
+    (19.0, 400, false),
+    (20.0, 600, true),
+    (26.0, 600, true),
+    (28.0, 600, true),
 ];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -330,7 +340,7 @@ fn draw_svg(to: &mut Sink, d: &str) {
         for (n, x) in v.chunks_exact(size).enumerate() {
             let o = base(at);
             let end = |i: usize| pt(o.x + x[i], o.y + x[i + 1]);
-            if !to.open && c.to_ascii_lowercase() != 'm' {
+            if !to.open && !c.eq_ignore_ascii_case(&'m') {
                 to.start(at, false);
             }
             match c.to_ascii_lowercase() {
@@ -384,7 +394,9 @@ impl Canvas {
     pub fn begin(&mut self, hwnd: H, size: [u32; 2], scale: f32, back: Color) -> bool {
         self.scale = scale;
         let size = size.map(|v| v.max(1));
-        if let Some((t, _, now)) = &mut self.target && *now != size {
+        if let Some((t, _, now)) = &mut self.target
+            && *now != size
+        {
             if unsafe { com!(t, 58, &size => *const [u32; 2]) }.is_ok() {
                 *now = size;
             } else {
@@ -492,7 +504,9 @@ impl Canvas {
         }
     }
     pub fn unclip(&mut self) {
-        if let Some((t, ..)) = &self.target && self.clips > 0 {
+        if let Some((t, ..)) = &self.target
+            && self.clips > 0
+        {
             unsafe { call!(t, 46) };
             self.clips -= 1;
         }

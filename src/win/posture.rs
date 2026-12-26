@@ -198,7 +198,8 @@ impl Auditor<'_> {
                 continue;
             }
             let value = k.text("ImagePath");
-            let mut f = Finding { kind: "service", place: format!(r"HKLM\{SERVICES}\{name}").into(), path: service_file(&self.p, &name).into(), ..Default::default() };
+            let mut f =
+                Finding { kind: "service", place: format!(r"HKLM\{SERVICES}\{name}").into(), path: service_file(&self.p, &name).into(), ..Default::default() };
             if f.path.is_empty() {
                 let t = self.p.target(&value);
                 (f.path, f.via) = (t.path.into(), t.via.into());

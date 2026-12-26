@@ -364,8 +364,7 @@ fn display_drivers() -> HashMap<String, Part> {
     const CLASS: &str = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
     let Some(root) = Key::open(HKLM, CLASS) else { return HashMap::new() };
     let one = |k: Key| {
-        let part =
-            Part { driver: k.text("DriverVersion"), maker: k.text("ProviderName"), driver_date: iso_date(&k.text("DriverDate")), ..Default::default() };
+        let part = Part { driver: k.text("DriverVersion"), maker: k.text("ProviderName"), driver_date: iso_date(&k.text("DriverDate")), ..Default::default() };
         (k.text("DriverDesc"), part)
     };
     root.keys().iter().filter_map(|n| Key::open(root.0, n)).map(one).filter(|(n, _)| !n.is_empty()).collect()

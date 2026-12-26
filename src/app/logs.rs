@@ -21,14 +21,23 @@ const SLOW_MOST: usize = 300;
 impl SlowLog {
     /// S-ware vừa mở lại thì mọi đợt cũ đều đã kết thúc.
     pub fn open(file: Option<PathBuf>) -> SlowLog {
-        let all = read_json(&file).list().iter().map(|e| Episode {
-            kind: e.get("kind").str().into(),
-            start: e.get("start").int(),
-            end: e.get("end").int(),
-            peak: e.get("peak").num(),
-            live: false,
-            top: e.get("top").list().iter().map(|c| Culprit { name: c.get("name").str().into(), path: c.get("path").str().into(), value: c.get("value").num() }).collect(),
-        }).collect();
+        let all = read_json(&file)
+            .list()
+            .iter()
+            .map(|e| Episode {
+                kind: e.get("kind").str().into(),
+                start: e.get("start").int(),
+                end: e.get("end").int(),
+                peak: e.get("peak").num(),
+                live: false,
+                top: e
+                    .get("top")
+                    .list()
+                    .iter()
+                    .map(|c| Culprit { name: c.get("name").str().into(), path: c.get("path").str().into(), value: c.get("value").num() })
+                    .collect(),
+            })
+            .collect();
         SlowLog { file, all: Mutex::new(all) }
     }
 
@@ -41,7 +50,14 @@ impl SlowLog {
         all.drain(..extra);
         let list = all.iter().map(|e| {
             let top = e.top.iter().map(|c| obj([("name", (&*c.name).into()), ("path", (&*c.path).into()), ("value", c.value.into())])).collect();
-            obj([("kind", (&*e.kind).into()), ("start", e.start.into()), ("end", e.end.into()), ("peak", e.peak.into()), ("live", e.live.into()), ("top", Json::List(top))])
+            obj([
+                ("kind", (&*e.kind).into()),
+                ("start", e.start.into()),
+                ("end", e.end.into()),
+                ("peak", e.peak.into()),
+                ("live", e.live.into()),
+                ("top", Json::List(top)),
+            ])
         });
         _ = save(&self.file, Json::List(list.collect()));
     }
@@ -115,21 +131,37 @@ mod tests {
     #[test]
     fn slow_log_keeps_a_week() {
         let file = Some(scratch("slow").join("may-nang.json"));
-        let ep = |start: i64, end: i64, live| Episode { kind: "cpu".into(), start: NOW - start * 60_000, end: NOW - end * 60_000, live, top: vec![Culprit { name: "a".into(), value: 1.5, ..Default::default() }], ..Default::default() };
+        let ep = |start: i64, end: i64, live| Episode {
+            kind: "cpu".into(),
+            start: NOW - start * 60_000,
+            end: NOW - end * 60_000,
+            live,
+            top: vec![Culprit { name: "a".into(), value: 1.5, ..Default::default() }],
+            ..Default::default()
+        };
         let l = SlowLog::open(file.clone());
         l.add(ep(200 * 60, 199 * 60, false), NOW);
         l.add(ep(60, 50, true), NOW);
         l.add(ep(60, 40, true), NOW);
         let l = SlowLog::open(file);
         let got = l.list(NOW);
-        assert_eq!((got.len(), got[0].end, got[0].live, got[0].top[0].value), (1, NOW - 40 * 60_000, false, 1.5), "một đợt chỉ có một dòng, và S-ware mở lại thì nó đã kết thúc");
+        assert_eq!(
+            (got.len(), got[0].end, got[0].live, got[0].top[0].value),
+            (1, NOW - 40 * 60_000, false, 1.5),
+            "một đợt chỉ có một dòng, và S-ware mở lại thì nó đã kết thúc"
+        );
         assert!(l.list(NOW + 8 * DAY).is_empty());
     }
 
     #[test]
     fn wear_is_read_once_a_day() {
         let file = Some(scratch("wear").join("o-dia.json"));
-        let disk = |written| vec![Part { kind: "disk", model: "A".into(), size: 1, wear: Some(50), written, hours: 100, ..Default::default() }, Part { kind: "gpu", ..Default::default() }];
+        let disk = |written| {
+            vec![
+                Part { kind: "disk", model: "A".into(), size: 1, wear: Some(50), written, hours: 100, ..Default::default() },
+                Part { kind: "gpu", ..Default::default() },
+            ]
+        };
         let l = WearLog::open(file.clone());
         for i in 0..11 {
             l.add(&disk(1000 + i as u64 * 10), NOW + i * DAY);

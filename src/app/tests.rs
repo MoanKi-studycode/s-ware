@@ -19,8 +19,8 @@ struct Data {
     junk: Vec<Junk>,
     strays: Vec<Stray>,
     linux: Vec<String>,
-    needs: Vec<&'static str>, // dịch vụ bị kéo theo khi dừng
-    refuse: Option<Fail>,     // plan từ chối
+    needs: Vec<&'static str>,       // dịch vụ bị kéo theo khi dừng
+    refuse: Option<Fail>,           // plan từ chối
     fail_at: Option<(usize, Fail)>, // apply hỏng ở bước này
     no_sleep: Vec<Id>,
     history: Option<PathBuf>, // đếm số file nhật ký đã có khi apply được gọi
@@ -195,7 +195,15 @@ fn manage(dir: Option<PathBuf>) -> Fixture {
         file: signed(true),
         ..Default::default()
     };
-    let guard = |name: &str, protected, ms| Service { name: name.into(), display: name.into(), path: r"C:\AV\av.exe".into(), guard: true, protected, file: signed(ms), ..Default::default() };
+    let guard = |name: &str, protected, ms| Service {
+        name: name.into(),
+        display: name.into(),
+        path: r"C:\AV\av.exe".into(),
+        guard: true,
+        protected,
+        file: signed(ms),
+        ..Default::default()
+    };
     f.data().services = vec![
         sys("Spooler", "Print Spooler", "spoolsv.exe"),
         sys("RpcSs", "Remote Procedure Call", "rpcss.dll"),
@@ -204,7 +212,8 @@ fn manage(dir: Option<PathBuf>) -> Fixture {
         guard("AV", false, false),
         sys("Fax", "Fax", "fxssvc.exe"),
     ];
-    f.data().startup = vec![Startup { id: "user|Zalo".into(), name: "Zalo".into(), path: r"C:\Zalo.exe".into(), from: "user", file: signed(false), ..Default::default() }];
+    f.data().startup =
+        vec![Startup { id: "user|Zalo".into(), name: "Zalo".into(), path: r"C:\Zalo.exe".into(), from: "user", file: signed(false), ..Default::default() }];
     f
 }
 
@@ -216,7 +225,10 @@ fn change_asks_then_records() {
     f.data().history = Some(dir.join("thay-doi.json"));
     assert_eq!(f.app.change("run", "Spooler", "stopped"), Ok(()));
     let q = f.asked();
-    assert!(q.len() == 1 && ["Print Spooler (Spooler)", "Fax", "spoolsv.exe"].iter().all(|w| q[0].contains(w)), "hộp thoại phải nêu dịch vụ và phần bị kéo theo: {q:?}");
+    assert!(
+        q.len() == 1 && ["Print Spooler (Spooler)", "Fax", "spoolsv.exe"].iter().all(|w| q[0].contains(w)),
+        "hộp thoại phải nêu dịch vụ và phần bị kéo theo: {q:?}"
+    );
     assert!(f.data().saved_first, "trạng thái cũ phải được lưu trước khi thay đổi");
     assert_eq!(f.did(), ["run Fax stopped", "run Spooler stopped"]);
     assert_eq!(f.app.undo(1), Ok(()));
@@ -305,7 +317,9 @@ fn batch_is_one_question_and_one_undo() {
     let did = f.did();
     assert!(did.len() == 5 && did[4] == "startup user|Zalo cũ", "{did:?}");
     f.asked();
-    for (l, want) in [(vec![("startup", "user|Zalo"), ("svc", "RpcSs")], Fail::Core), (vec![("svc", "WinDefend")], Fail::Protected), (vec![("svc", "KhongCo")], Fail::Same)] {
+    for (l, want) in
+        [(vec![("startup", "user|Zalo"), ("svc", "RpcSs")], Fail::Core), (vec![("svc", "WinDefend")], Fail::Protected), (vec![("svc", "KhongCo")], Fail::Same)]
+    {
         assert_eq!(f.app.batch(&items(&l)), Err(want));
     }
     assert!(f.asked().is_empty() && f.did().is_empty());
@@ -341,7 +355,8 @@ fn one_question_at_a_time() {
 fn player(dir: Option<PathBuf>) -> (Fixture, Id, Id) {
     let f = Fixture::new(dir);
     let (one, two) = (Id { pid: 31, start: 1 }, Id { pid: 32, start: 2 });
-    let row = |id: Id, name: &str, cat| Row { id, root: id, name: name.into(), path: format!(r"C:\{name}").into(), cat, user: "An".into(), ..Default::default() };
+    let row =
+        |id: Id, name: &str, cat| Row { id, root: id, name: name.into(), path: format!(r"C:\{name}").into(), cat, user: "An".into(), ..Default::default() };
     f.rows(vec![row(one, "dongbo.exe", Cat::App), row(two, "Tai.exe", Cat::App), row(Id { pid: 9, start: 1 }, "explorer.exe", Cat::Windows)]);
     (f, one, two)
 }
@@ -421,7 +436,14 @@ fn safety_and_trust() {
     let f = manage(Some(dir.clone()));
     let run = |v: &str| Finding { kind: "run", place: "HKCU".into(), value: v.into(), ..Default::default() };
     f.data().findings = vec![run("mshta https://example.com/\u{202e}a"), run("notepad")];
-    let item = |n: &str, exe: &str| Startup { id: format!("user|{n}").into(), name: n.into(), command: exe.into(), path: exe.into(), file: unsigned(), ..Default::default() };
+    let item = |n: &str, exe: &str| Startup {
+        id: format!("user|{n}").into(),
+        name: n.into(),
+        command: exe.into(),
+        path: exe.into(),
+        file: unsigned(),
+        ..Default::default()
+    };
     f.data().startup = vec![item("a", r"C:\x\lsass.exe"), item("b", r"C:\x\b.exe")];
     let got = f.app.safety().unwrap();
     assert_eq!((got.items.len(), got.blind[0]), (2, "exclusions"), "chỉ hai mục đáng xem, và phải nói chỗ chưa kiểm tra được: {got:?}");
@@ -454,9 +476,12 @@ fn telling_about_new_things() {
     let f = Fixture::new(None);
     let bad = rules::Autorun { kind: "startup", name: "a\u{202e}b".to_string() + &"x".repeat(200), cat: Cat::Unknown, ..Default::default() };
     f.app.tell_new(&[]);
-    f.app.tell_new(&[bad.clone()]);
+    f.app.tell_new(std::slice::from_ref(&bad));
     let told = f.told.lock().unwrap().clone();
-    assert!(told.len() == 1 && told[0].starts_with("check: ") && !told[0].contains('\u{202e}') && told[0].contains("...") && told[0].contains("chưa xác nhận"), "{told:?}");
+    assert!(
+        told.len() == 1 && told[0].starts_with("check: ") && !told[0].contains('\u{202e}') && told[0].contains("...") && told[0].contains("chưa xác nhận"),
+        "{told:?}"
+    );
     f.app.prefs.set("tell.new", "off");
     f.app.tell_new(&[bad]);
     assert_eq!(f.told.lock().unwrap().len(), 1, "đã tắt thông báo mà vẫn báo");
@@ -466,7 +491,16 @@ fn telling_about_new_things() {
 fn report_offers_only_what_runs() {
     let f = manage(None);
     let path = r"C:\Program Files\A\a.exe";
-    let svc = |name: &str, state, pid| Service { name: name.into(), display: name.into(), state, start: "auto", path: path.into(), pid, file: signed(false), ..Default::default() };
+    let svc = |name: &str, state, pid| Service {
+        name: name.into(),
+        display: name.into(),
+        state,
+        start: "auto",
+        path: path.into(),
+        pid,
+        file: signed(false),
+        ..Default::default()
+    };
     f.data().services = vec![svc("Kho", "running", 50), svc("Tat", "stopped", 0)];
     let id = Id { pid: 50, start: 1 };
     f.rows(vec![Row { id, root: id, name: "a.exe".into(), services: "Kho".into(), mem: 300 << 20, ..Default::default() }]);

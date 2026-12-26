@@ -239,17 +239,26 @@ impl Engine {
                 p.mem = round1(100.0 * s.mem_used as f64 / s.mem_total as f64);
             }
             if same {
-                p.cores = s.cores.iter().zip(&last.cores).map(|(c, o)| {
-                    let total = c.total - o.total;
-                    round1(percent(total - (c.idle - o.idle), total)) as f32
-                }).collect();
-                p.disks = s.disks.iter().zip(&last.disks).map(|(d, o)| {
-                    let clock = d.clock - o.clock;
-                    let busy = if clock > 0 { round1((100.0 - 100.0 * (d.idle - o.idle) as f64 / clock as f64).clamp(0.0, 100.0)) } else { 0.0 };
-                    [busy, rate(d.read, o.read, seconds).round(), rate(d.write, o.write, seconds).round()]
-                }).collect();
-                p.nets = s.nets.iter().zip(&last.nets)
-                    .map(|(n, o)| [rate(n.recv, o.recv, seconds).round(), rate(n.sent, o.sent, seconds).round()]).collect();
+                p.cores = s
+                    .cores
+                    .iter()
+                    .zip(&last.cores)
+                    .map(|(c, o)| {
+                        let total = c.total - o.total;
+                        round1(percent(total - (c.idle - o.idle), total)) as f32
+                    })
+                    .collect();
+                p.disks = s
+                    .disks
+                    .iter()
+                    .zip(&last.disks)
+                    .map(|(d, o)| {
+                        let clock = d.clock - o.clock;
+                        let busy = if clock > 0 { round1((100.0 - 100.0 * (d.idle - o.idle) as f64 / clock as f64).clamp(0.0, 100.0)) } else { 0.0 };
+                        [busy, rate(d.read, o.read, seconds).round(), rate(d.write, o.write, seconds).round()]
+                    })
+                    .collect();
+                p.nets = s.nets.iter().zip(&last.nets).map(|(n, o)| [rate(n.recv, o.recv, seconds).round(), rate(n.sent, o.sent, seconds).round()]).collect();
             }
             st.now = Arc::new(p);
             if same {

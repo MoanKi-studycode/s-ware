@@ -53,10 +53,21 @@ impl Autoruns {
     /// File hỏng thì học lại từ đầu, tối đa là lỡ một lần báo.
     pub fn open(file: Option<PathBuf>) -> Autoruns {
         let v = read_json(&file);
-        let known = v.get("known").map().iter().map(|(k, s)| (k.clone(), Seen { mark: s.get("m").str().into(), signer: s.get("s").str().into(), gone: s.get("g").int() }));
+        let known = v
+            .get("known")
+            .map()
+            .iter()
+            .map(|(k, s)| (k.clone(), Seen { mark: s.get("m").str().into(), signer: s.get("s").str().into(), gone: s.get("g").int() }));
         let news = v.get("news").list().iter().filter_map(|n| {
             let cat = CATS.iter().find(|(_, c)| *c == n.get("cat").str()).map_or(Cat::Unknown, |c| c.0);
-            let item = Autorun { kind: kind_of(n.get("kind").str())?, id: n.get("id").str().into(), name: n.get("name").str().into(), path: n.get("path").str().into(), cat, ..Default::default() };
+            let item = Autorun {
+                kind: kind_of(n.get("kind").str())?,
+                id: n.get("id").str().into(),
+                name: n.get("name").str().into(),
+                path: n.get("path").str().into(),
+                cat,
+                ..Default::default()
+            };
             Some(News { item, at: n.get("at").int() })
         });
         let ready = v.get("ready").map().iter().filter(|(_, on)| on.bool()).filter_map(|(k, _)| kind_of(k));
@@ -70,7 +81,14 @@ impl Autoruns {
         let known = known.into_iter().map(|(k, s)| (k.clone(), obj([("m", (&s.mark).into()), ("s", (&s.signer).into()), ("g", s.gone.into())])));
         let news = m.news.iter().map(|n| {
             let cat = CATS.iter().find(|c| c.0 == n.item.cat).map_or("unknown", |c| c.1);
-            obj([("kind", n.item.kind.into()), ("id", (&*n.item.id).into()), ("name", (&n.item.name).into()), ("path", (&*n.item.path).into()), ("cat", cat.into()), ("at", n.at.into())])
+            obj([
+                ("kind", n.item.kind.into()),
+                ("id", (&*n.item.id).into()),
+                ("name", (&n.item.name).into()),
+                ("path", (&*n.item.path).into()),
+                ("cat", cat.into()),
+                ("at", n.at.into()),
+            ])
         });
         let ready = KINDS.iter().filter(|k| m.ready.contains(*k)).map(|k| (k.to_string(), true.into()));
         _ = save(&self.file, obj([("known", Json::Map(known.collect())), ("ready", Json::Map(ready.collect())), ("news", Json::List(news.collect()))]));
@@ -165,7 +183,11 @@ mod tests {
     fn only_new_things_are_news() {
         let file = Some(scratch("autoruns").join("tu-chay.json"));
         const AT: i64 = 1_800_000_000_000;
-        let items = |ids: &[&str]| -> Vec<Autorun> { ids.iter().map(|id| Autorun { kind: "startup", id: (*id).into(), name: id.to_string(), mark: id.to_string(), cat: Cat::App, ..Default::default() }).collect() };
+        let items = |ids: &[&str]| -> Vec<Autorun> {
+            ids.iter()
+                .map(|id| Autorun { kind: "startup", id: (*id).into(), name: id.to_string(), mark: id.to_string(), cat: Cat::App, ..Default::default() })
+                .collect()
+        };
         let names = |l: Vec<Autorun>| l.iter().map(|a| a.id.to_string()).collect::<Vec<_>>();
         let change = |kind: &str, id: &str| [Change { kind: kind.into(), id: id.into(), from: "off".into(), to: "on".into() }];
         assert!(Autoruns::open(file.clone()).learn("startup", &items(&["cũ"]), AT).is_empty(), "lần đầu chỉ được ghi nhớ");
@@ -177,7 +199,11 @@ mod tests {
         assert!(a.learn("service", &[], AT).is_empty());
         a.handled(&change("task", "mới"));
         let again = Autoruns::open(file).news();
-        assert_eq!((again.len(), &*again[0].item.id, again[0].item.cat, again[0].at), (1, "mới", Cat::App, AT), "đọc hay xử lý loại khác không được làm mất tin");
+        assert_eq!(
+            (again.len(), &*again[0].item.id, again[0].item.cat, again[0].at),
+            (1, "mới", Cat::App, AT),
+            "đọc hay xử lý loại khác không được làm mất tin"
+        );
         a.learn("startup", &items(&["cũ"]), AT);
         assert!(a.news().is_empty(), "mục đã tắt thì không còn là tin");
         assert_eq!(names(a.learn("startup", &items(&["cũ", "mới"]), AT + 3_600_000)), ["mới"], "tự bật lại sau khi bị tắt phải được báo");

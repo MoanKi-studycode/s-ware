@@ -59,13 +59,13 @@ pub struct Proc {
     pub suspended: bool,
     pub user: Str, // trống khi không có quyền hỏi
     pub arch: &'static str,
-    pub elevated: bool,               // chạy bằng quyền quản trị
-    pub window: Str,                  // tiêu đề cửa sổ chính, trống khi chạy nền
-    pub hung: bool,                   // cửa sổ không phản hồi
-    pub services: Str,                // tên các dịch vụ chạy bên trong, cách nhau bằng dấu phẩy
-    pub file: Option<Arc<FileInfo>>,  // None khi còn đang kiểm tra
-    pub side: Arc<Vec<Module>>,       // DLL đã nạp từ chính thư mục của chương trình, khi thư mục đó người dùng ghi được
-    pub swapped: bool,                // phần đang chạy không khớp với file trên đĩa
+    pub elevated: bool,              // chạy bằng quyền quản trị
+    pub window: Str,                 // tiêu đề cửa sổ chính, trống khi chạy nền
+    pub hung: bool,                  // cửa sổ không phản hồi
+    pub services: Str,               // tên các dịch vụ chạy bên trong, cách nhau bằng dấu phẩy
+    pub file: Option<Arc<FileInfo>>, // None khi còn đang kiểm tra
+    pub side: Arc<Vec<Module>>,      // DLL đã nạp từ chính thư mục của chương trình, khi thư mục đó người dùng ghi được
+    pub swapped: bool,               // phần đang chạy không khớp với file trên đĩa
 }
 
 /// Một DLL mà tiến trình đã nạp.

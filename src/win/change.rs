@@ -17,20 +17,20 @@ use crate::model::{Change, Fail};
 use crate::sha::hex;
 use std::time::{Duration, Instant};
 
-const ABSENT: &str = "-"; // giá trị registry chưa có
+pub(super) const ABSENT: &str = "-"; // giá trị registry chưa có
 
 // ---- Mục khởi động ----
 
 /// Nơi Windows ghi một mục khởi động đang bật hay tắt.
 #[derive(Debug, Default)]
-struct Slot {
+pub(super) struct Slot {
     root: H,
     path: String,
     name: String,
     store: bool,
 }
 
-fn slot(id: &str) -> Result<Slot, Fail> {
+pub(super) fn slot(id: &str) -> Result<Slot, Fail> {
     let (from, name) = id.split_once('|').filter(|(_, n)| !n.is_empty()).ok_or(Fail::Gone)?;
     let (root, list) = match from {
         "user" => (HKCU, "Run"),
@@ -49,7 +49,7 @@ fn slot(id: &str) -> Result<Slot, Fail> {
 
 impl Slot {
     /// Nguyên các byte đang có, để hoàn tác trả lại đúng từng byte.
-    fn get(&self) -> String {
+    pub(super) fn get(&self) -> String {
         match Key::open(self.root, &self.path).and_then(|k| k.raw(&self.name)) {
             Some((REG_BINARY | REG_DWORD, b)) if !b.is_empty() => hex(&b),
             _ => ABSENT.into(),
@@ -125,20 +125,20 @@ const STOP: u32 = 0x20;
 const STOPPED: u32 = 1;
 const RUNNING: u32 = 4;
 
-fn service(name: &str, access: u32) -> Result<Sc, Fail> {
+pub(super) fn service(name: &str, access: u32) -> Result<Sc, Fail> {
     manager()?.open(name, access)
 }
 
-fn state_of(h: &Sc) -> Result<u32, Fail> {
+pub(super) fn state_of(h: &Sc) -> Result<u32, Fail> {
     let mut st = ServiceStatus::default();
     if unsafe { QueryServiceStatus(h.0, &mut st) } == 0 { Err(os_fail("QueryServiceStatus")) } else { Ok(st.state) }
 }
 
-fn is_running(name: &str) -> Result<bool, Fail> {
+pub(super) fn is_running(name: &str) -> Result<bool, Fail> {
     Ok(state_of(&service(name, QUERY_STATUS)?)? != STOPPED)
 }
 
-fn set_running(name: &str, run: bool) -> Result<(), Fail> {
+pub(super) fn set_running(name: &str, run: bool) -> Result<(), Fail> {
     const CONTROL_STOP: u32 = 1;
     const NOT_ACTIVE: u32 = 1062;
     const ALREADY_RUNNING: u32 = 1056;
@@ -168,7 +168,7 @@ fn start_code(mode: &str) -> Option<u32> {
     }
 }
 
-fn mode_of(name: &str) -> Result<&'static str, Fail> {
+pub(super) fn mode_of(name: &str) -> Result<&'static str, Fail> {
     let h = service(name, QUERY_CONFIG)?;
     match Config::read(&h)?.start() {
         0 | 1 => Err(Fail::ViewOnly), // driver nạp trước khi Windows chạy
@@ -177,7 +177,7 @@ fn mode_of(name: &str) -> Result<&'static str, Fail> {
     }
 }
 
-fn set_mode(name: &str, mode: &str) -> Result<(), Fail> {
+pub(super) fn set_mode(name: &str, mode: &str) -> Result<(), Fail> {
     const NO_CHANGE: u32 = u32::MAX;
     const DELAYED: u32 = 3;
     let start = start_code(mode).ok_or(Fail::Gone)?;
@@ -205,7 +205,7 @@ fn set_mode(name: &str, mode: &str) -> Result<(), Fail> {
 }
 
 /// Các dịch vụ đang chạy mà cần tới name, theo đúng thứ tự phải dừng.
-fn dependents(name: &str) -> Result<Vec<String>, Fail> {
+pub(super) fn dependents(name: &str) -> Result<Vec<String>, Fail> {
     const ACTIVE: u32 = 1;
     const ENTRY: usize = 48;
     let h = service(name, DEPENDENTS)?;
@@ -416,14 +416,9 @@ mod tests {
             assert_eq!(s.want(now, on), Err(want), "{now} {on}");
         }
         assert_eq!(store.want("01000000", true).unwrap(), "02000000");
-        for (id, want) in [
-            ("", Fail::Gone),
-            ("user", Fail::Gone),
-            ("user|", Fail::Gone),
-            ("wmi|x", Fail::ViewOnly),
-            (r"store|a!..\b", Fail::Gone),
-            ("store|a", Fail::Gone),
-        ] {
+        for (id, want) in
+            [("", Fail::Gone), ("user", Fail::Gone), ("user|", Fail::Gone), ("wmi|x", Fail::ViewOnly), (r"store|a!..\b", Fail::Gone), ("store|a", Fail::Gone)]
+        {
             assert_eq!(slot(id).unwrap_err(), want, "{id}");
         }
     }

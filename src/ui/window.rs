@@ -39,9 +39,9 @@ struct Shell {
     brush: Cell<H>,
     edit_proc: Cell<isize>, // hàm xử lý gốc của ô tìm kiếm
     muted: Cell<u32>,
-    colors: Cell<(u32, u32)>, // chữ và nền của ô tìm kiếm
+    colors: Cell<(u32, u32)>,   // chữ và nền của ô tìm kiếm
     place: Cell<Option<RectI>>, // chỗ đang đặt ô tìm kiếm
-    hot: Cell<Option<usize>>, // nút thu nhỏ, phóng to, đóng đang được chỉ vào
+    hot: Cell<Option<usize>>,   // nút thu nhỏ, phóng to, đóng đang được chỉ vào
     held: Cell<Option<usize>>,
     hand: Cell<bool>,
     watching: Cell<bool>,
@@ -379,7 +379,20 @@ pub fn open(o: Open) -> Result<H, Fail> {
         _ => false,
     };
     unsafe {
-        let h = CreateWindowExW(0, wide(FRAME).as_ptr(), wide("S-ware").as_ptr(), 0x02CF0000, at.left, at.top, at.right - at.left, at.bottom - at.top, 0, 0, instance(), 0);
+        let h = CreateWindowExW(
+            0,
+            wide(FRAME).as_ptr(),
+            wide("S-ware").as_ptr(),
+            0x02CF0000,
+            at.left,
+            at.top,
+            at.right - at.left,
+            at.bottom - at.top,
+            0,
+            0,
+            instance(),
+            0,
+        );
         if h == 0 {
             return Err(os_fail("CreateWindowEx"));
         }
@@ -416,7 +429,11 @@ fn search_key(m: &Msg) -> bool {
     match m.w {
         27 => {
             let empty = with(|ui| ui.query.is_empty()).unwrap_or(true);
-            if empty { unsafe { _ = SetFocus(h) } } else { set_search(h, "") }
+            if empty {
+                unsafe { _ = SetFocus(h) }
+            } else {
+                set_search(h, "")
+            }
             true
         }
         9 | 40 | 13 => {
@@ -466,7 +483,9 @@ fn local(h: H, l: isize, screen: bool) -> Pt {
 /// Chỉ lấy mẫu nhanh khi có người nhìn thấy cửa sổ.
 fn watch(on: bool) {
     SHELL.with(|s| {
-        if s.watching.replace(on) != on && let Some(a) = &*s.app.borrow() {
+        if s.watching.replace(on) != on
+            && let Some(a) = &*s.app.borrow()
+        {
             a.watch(on);
         }
     });

@@ -64,18 +64,33 @@ impl<'a> Catalog<'a> {
         if !self.lists.contains_key(kind) {
             let src = &self.app.src;
             let list = match kind {
-                "startup" => src.startup()?.iter_mut().map(|v| {
-                    sort::startup(v);
-                    (v.id.to_string(), Target { name: v.name.to_string(), path: v.path.clone(), cat: v.cat, ..Default::default() })
-                }).collect(),
-                "task" => src.tasks()?.iter_mut().map(|v| {
-                    sort::task(v);
-                    (v.path.to_string(), Target { name: v.path.to_string(), path: v.main.program.clone(), cat: v.main.cat, locked: v.locked, protected: false })
-                }).collect(),
-                _ => src.services()?.iter_mut().map(|v| {
-                    sort::service(v);
-                    (v.name.to_string(), Target::service(v))
-                }).collect(),
+                "startup" => src
+                    .startup()?
+                    .iter_mut()
+                    .map(|v| {
+                        sort::startup(v);
+                        (v.id.to_string(), Target { name: v.name.to_string(), path: v.path.clone(), cat: v.cat, ..Default::default() })
+                    })
+                    .collect(),
+                "task" => src
+                    .tasks()?
+                    .iter_mut()
+                    .map(|v| {
+                        sort::task(v);
+                        (
+                            v.path.to_string(),
+                            Target { name: v.path.to_string(), path: v.main.program.clone(), cat: v.main.cat, locked: v.locked, protected: false },
+                        )
+                    })
+                    .collect(),
+                _ => src
+                    .services()?
+                    .iter_mut()
+                    .map(|v| {
+                        sort::service(v);
+                        (v.name.to_string(), Target::service(v))
+                    })
+                    .collect(),
             };
             self.lists.insert(kind, list);
         }

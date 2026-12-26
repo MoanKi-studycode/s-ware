@@ -68,9 +68,10 @@ impl Blocklist {
     pub fn blocks(&self, d: &Facts) -> bool {
         d.hashes.iter().any(|h| self.hashes.contains(h))
             || self.files.iter().any(|f| f.matches(d))
-            || self.signers.iter().any(|s| {
-                same(&s.publisher, &d.signer) && d.certs.contains(&s.root) && (s.files.is_empty() || s.files.iter().any(|f| f.matches(d)))
-            })
+            || self
+                .signers
+                .iter()
+                .any(|s| same(&s.publisher, &d.signer) && d.certs.contains(&s.root) && (s.files.is_empty() || s.files.iter().any(|f| f.matches(d))))
     }
 }
 
@@ -166,11 +167,7 @@ fn parse(raw: &[u8]) -> Option<Blocklist> {
         r.data();
     }
     let mut rules: Vec<Rule> = (0..rules)
-        .map(|_| Rule {
-            kind: r.number(),
-            file: FileRule { original: r.text(), min: r.version(), ..Default::default() },
-            hash: hex(r.data()),
-        })
+        .map(|_| Rule { kind: r.number(), file: FileRule { original: r.text(), min: r.version(), ..Default::default() }, hash: hex(r.data()) })
         .collect();
     let signers: Vec<Signer> = (0..signers)
         .map(|_| {

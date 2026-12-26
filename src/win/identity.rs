@@ -266,11 +266,7 @@ pub fn inspect(nt: &str, old: Option<Arc<FileInfo>>) -> Arc<FileInfo> {
     }
     let Some(h) = open_nt(nt) else { return unknown(last_error()) };
     let Some(st) = h.stat() else { return unknown(last_error()) };
-    let mut f = FileInfo {
-        size: (st.size_high as i64) << 32 | st.size_low as i64,
-        modified: unix_ms(st.written.get()),
-        ..Default::default()
-    };
+    let mut f = FileInfo { size: (st.size_high as i64) << 32 | st.size_low as i64, modified: unix_ms(st.written.get()), ..Default::default() };
     if let Some(old) = old
         && old.size == f.size
         && old.modified == f.modified

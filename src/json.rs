@@ -283,7 +283,8 @@ impl Parser<'_> {
 
 #[test]
 fn round_trip() {
-    let v = obj([("tên", "a\"b\\c\n\u{1}đ😀".into()), ("số", 1735689600123i64.into()), ("lẻ", 0.25.into()), ("rỗng", Null), ("mảng", vec![true, false].into())]);
+    let v =
+        obj([("tên", "a\"b\\c\n\u{1}đ😀".into()), ("số", 1735689600123i64.into()), ("lẻ", 0.25.into()), ("rỗng", Null), ("mảng", vec![true, false].into())]);
     assert_eq!(Json::parse(&v.to_string()), Some(v));
     let v = Json::parse(r#" { "a" : [ 1 , -2.5e3 , "\u0111\ud83d\ude00\u003c" , {} , [] ] , "b":null } "#).unwrap();
     assert_eq!(v.get("a").list()[1].num(), -2500.0);

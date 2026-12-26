@@ -154,18 +154,33 @@ impl App {
     /// Đọc các mục tự chạy của một loại. Giá trị thứ hai là còn file chưa kiểm tra xong chữ ký.
     fn autoruns_of(&self, kind: &str) -> Result<(Vec<rules::Autorun>, bool), Fail> {
         let out: Vec<_> = match kind {
-            "startup" => self.src.startup()?.iter_mut().filter_map(|s| {
-                sort::startup(s);
-                rules::of_startup(s)
-            }).collect(),
-            "service" => self.src.services()?.iter_mut().filter_map(|s| {
-                sort::service(s);
-                rules::of_service(s)
-            }).collect(),
-            _ => self.src.tasks()?.iter_mut().filter_map(|t| {
-                sort::task(t);
-                rules::of_task(t)
-            }).collect(),
+            "startup" => self
+                .src
+                .startup()?
+                .iter_mut()
+                .filter_map(|s| {
+                    sort::startup(s);
+                    rules::of_startup(s)
+                })
+                .collect(),
+            "service" => self
+                .src
+                .services()?
+                .iter_mut()
+                .filter_map(|s| {
+                    sort::service(s);
+                    rules::of_service(s)
+                })
+                .collect(),
+            _ => self
+                .src
+                .tasks()?
+                .iter_mut()
+                .filter_map(|t| {
+                    sort::task(t);
+                    rules::of_task(t)
+                })
+                .collect(),
         };
         let pending = out.iter().any(|a| a.cat == Cat::Pending);
         Ok((out, pending))

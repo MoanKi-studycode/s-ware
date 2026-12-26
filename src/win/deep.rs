@@ -84,7 +84,7 @@ fn mapped_file(h: &Handle, at: usize, buf: &mut Blob) -> String {
     if st != 0 { String::new() } else { b.get(16..16 + n).map_or(String::new(), decode) } // tên nằm ngay sau UNICODE_STRING
 }
 
-fn read_memory(h: &Handle, at: usize, buf: &mut [u8]) -> bool {
+pub(super) fn read_memory(h: &Handle, at: usize, buf: &mut [u8]) -> bool {
     let mut n = 0;
     unsafe { NtReadVirtualMemory(h.0, at, buf.as_mut_ptr().cast(), buf.len(), &mut n) == 0 && n == buf.len() }
 }
@@ -108,7 +108,7 @@ fn replaced_image(h: &Handle, id: Id, nt: &str) -> bool {
 }
 
 /// Hỏi Windows xem chương trình chính nằm ở đâu trong bộ nhớ của nó.
-fn image_base(h: &Handle) -> Option<usize> {
+pub(super) fn image_base(h: &Handle) -> Option<usize> {
     const CLASS_BASIC: u32 = 0;
     const OFF_PEB: usize = 8;
     const OFF_IMAGE_BASE: usize = 16;

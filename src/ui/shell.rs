@@ -2,7 +2,6 @@
 
 use super::Tab::*;
 use super::lines::*;
-use super::theme::Tone;
 use super::*;
 use crate::app::act::Act;
 use crate::engine::checkup::is_wsl;
@@ -183,7 +182,13 @@ impl Ui {
         self.c.round(r, 5.0, if listed { p.surface } else { mix(p.surface, p.bg, 0.5) });
         self.c.frame(r, 5.0, 1.0, p.line);
         self.c.hline(r.x + 3.0, r.bottom() - 1.0, r.w - 6.0, alpha(p.muted, if listed { 1.0 } else { 0.4 }));
-        self.c.glyph("M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.3 11.3 15 15", r.x + 10.0, r.y + 8.0, 16.0, alpha(p.muted, if listed { 1.0 } else { 0.5 }));
+        self.c.glyph(
+            "M8 3.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.3 11.3 15 15",
+            r.x + 10.0,
+            r.y + 8.0,
+            16.0,
+            alpha(p.muted, if listed { 1.0 } else { 0.5 }),
+        );
         if listed {
             self.search = r;
         } else {
@@ -372,16 +377,20 @@ impl Ui {
         let h = self.push(r, "filter", move |ui| {
             let tab = ui.tab;
             let now = ui.filter_of(tab);
-            let items = tab.filters().iter().map(|k| MenuItem {
-                text: tr(&format!("filters.{}.{k}", tab.key())).into(),
-                on: true,
-                ticked: Some(*k == now),
-                go: Rc::new(move |ui| {
-                    ui.filter.insert(tab, k);
-                    ui.scroll_to(VIEW, 0.0);
-                    ui.stale();
-                }),
-            }).collect();
+            let items = tab
+                .filters()
+                .iter()
+                .map(|k| MenuItem {
+                    text: tr(&format!("filters.{}.{k}", tab.key())).into(),
+                    on: true,
+                    ticked: Some(*k == now),
+                    go: Rc::new(move |ui| {
+                        ui.filter.insert(tab, k);
+                        ui.scroll_to(VIEW, 0.0);
+                        ui.stale();
+                    }),
+                })
+                .collect();
             ui.show_menu(pt(r.x, r.bottom() + 4.0), items);
         });
         h.name = format!("{show}: {which}");
@@ -541,7 +550,8 @@ impl Ui {
             list.push((GoDetails, true));
         }
         let asking = self.asking;
-        let items = list.into_iter().map(|(c, on)| MenuItem { text: tr(c.parts().0).into(), on: on && !asking, ticked: None, go: Rc::new(move |ui| ui.run(c)) });
+        let items =
+            list.into_iter().map(|(c, on)| MenuItem { text: tr(c.parts().0).into(), on: on && !asking, ticked: None, go: Rc::new(move |ui| ui.run(c)) });
         self.show_menu(self.mouse, items.collect());
     }
 
@@ -622,11 +632,14 @@ impl Ui {
     }
 
     pub fn reveal(&mut self, path: Str) {
-        self.work(move |a| a.src.reveal(&path), |ui, r| {
-            if let Err(e) = r {
-                ui.say(tr(&format!("errors.{}", e.code())));
-            }
-        });
+        self.work(
+            move |a| a.src.reveal(&path),
+            |ui, r| {
+                if let Err(e) = r {
+                    ui.say(tr(&format!("errors.{}", e.code())));
+                }
+            },
+        );
     }
 
     /// Tới đúng mục ở tab có nút dừng hoặc tắt nó.
@@ -678,10 +691,13 @@ impl Ui {
 
     /// still: dịch vụ đang chạy mà bị vô hiệu hóa thì vẫn còn chạy, phải nói rõ.
     fn change_mode(&mut self, id: String, to: &'static str, name: String, still: bool) {
-        self.act(move |a| a.change("mode", &id, to), move |_, _| {
-            let done = tf!("did.mode", name);
-            if still { format!("{done}. {}", tr("stillRuns")) } else { done }
-        });
+        self.act(
+            move |a| a.change("mode", &id, to),
+            move |_, _| {
+                let done = tf!("did.mode", name);
+                if still { format!("{done}. {}", tr("stillRuns")) } else { done }
+            },
+        );
     }
 }
 
@@ -700,10 +716,6 @@ fn home_of(kind: &str) -> Option<Tab> {
         "tasks" => Tasks,
         _ => return None,
     })
-}
-
-pub fn tone_of(kind: &str) -> Tone {
-    if kind == "unknown" { Tone::Warn } else { Tone::Off }
 }
 
 /// Đổi biểu tượng của Windows thành ảnh vẽ được. Trả về cạnh và dữ liệu.

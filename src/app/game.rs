@@ -31,7 +31,7 @@ const MOST_PICKS: usize = 100;
 #[derive(Clone, Debug, Default)]
 pub struct GameView {
     pub since: i64,
-    pub names: Vec<String>, // đang tạm dừng
+    pub names: Vec<String>,          // đang tạm dừng
     pub items: Vec<(Sleeper, bool)>, // chương trình và đã được chọn hay chưa
 }
 

@@ -75,9 +75,8 @@ fn parse<'a>(buf: &'a [u8], base: u64, mut each: impl FnMut(Raw<'a>)) -> Result<
         }
         // Chỉ coi là tạm dừng khi mọi luồng đều đứng yên.
         p.suspended = p.threads > 0
-            && b.get(PROC_SIZE..PROC_SIZE + p.threads as usize * THREAD_SIZE).is_some_and(|all| {
-                all.chunks_exact(THREAD_SIZE).all(|t| u32at(t, OFF_THREAD_STATE) == WAITING && u32at(t, OFF_THREAD_WAIT) == WAIT_SUSPENDED)
-            });
+            && b.get(PROC_SIZE..PROC_SIZE + p.threads as usize * THREAD_SIZE)
+                .is_some_and(|all| all.chunks_exact(THREAD_SIZE).all(|t| u32at(t, OFF_THREAD_STATE) == WAITING && u32at(t, OFF_THREAD_WAIT) == WAIT_SUSPENDED));
         each(p);
         match u32at(b, 0) {
             0 => return Ok(()),

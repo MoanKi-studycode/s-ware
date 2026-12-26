@@ -24,8 +24,17 @@ const SAFETY_SERVICES: &str = "WinDefend WdNisSvc MDCoreSvc Sense SecurityHealth
 
 /// Các thư mục tác vụ giữ cho Windows cập nhật và khởi động được.
 const CORE_TASKS: [&str; 11] = [
-    r"updateorchestrator\", r"windowsupdate\", r"waasmedic\", r"servicing\", r"tpm\", r"bitlocker\", r"certificateservicesclient\", r"pi\",
-    r"registry\", r"staterepository\", r"windows filtering platform\",
+    r"updateorchestrator\",
+    r"windowsupdate\",
+    r"waasmedic\",
+    r"servicing\",
+    r"tpm\",
+    r"bitlocker\",
+    r"certificateservicesclient\",
+    r"pi\",
+    r"registry\",
+    r"staterepository\",
+    r"windows filtering platform\",
 ];
 
 /// Những gì cần biết để xếp nhóm một mục bất kỳ.

@@ -22,9 +22,9 @@ Nothing has been released yet. Later, only the latest version will receive secur
 
 These count:
 
-- A website or another program can control S-ware through its local server.
+- Another program makes S-ware change the computer without the user confirming it.
 - S-ware can be used to gain higher privileges.
-- A process name or command line can inject code into the interface.
+- A process name, command line or file content crashes S-ware, runs foreign code or makes it show something false.
 - S-ware accepts an impostor program as coming from Microsoft.
 - S-ware sends data out without the user clicking.
 

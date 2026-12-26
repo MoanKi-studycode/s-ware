@@ -236,23 +236,6 @@ pub struct FileBasic {
     pub attributes: u32,
 }
 
-/// STARTUPINFOW.
-#[repr(C)]
-pub struct StartupInfo {
-    pub size: u32,
-    pub reserved: usize,
-    pub desktop: W,
-    pub title: W,
-    pub pos: [u32; 7],
-    pub flags: u32,
-    pub show: u16,
-    pub reserved2: u16,
-    pub reserved3: usize,
-    pub input: H,
-    pub output: H,
-    pub error: H,
-}
-
 #[repr(C)]
 #[derive(Default)]
 pub struct SystemTime {
@@ -312,7 +295,10 @@ dll!("kernel32" {
     pub fn TzSpecificLocalTimeToSystemTime(zone: usize, local: *const SystemTime, utc: *mut SystemTime) -> i32;
     pub fn GetModuleHandleW(name: W) -> H;
     pub fn CreateMutexW(security: usize, owner: i32, name: W) -> H;
-    pub fn SetProcessWorkingSetSize(h: H, min: usize, max: usize) -> i32;
+});
+
+dll!("bcrypt" {
+    pub fn BCryptHash(alg: H, key: P, key_len: u32, data: *const u8, n: u32, out: *mut u8, out_len: u32) -> u32;
 });
 
 dll!("ntdll" {
@@ -524,7 +510,6 @@ pub struct AdapterQuery {
 
 dll!("kernel32" {
     pub fn CreateEventW(security: usize, manual: i32, initial: i32, name: W) -> H;
-    pub fn SetEvent(h: H) -> i32;
     pub fn WaitForMultipleObjects(n: u32, list: *const H, all: i32, ms: u32) -> u32;
     pub fn FindFirstChangeNotificationW(path: W, subtree: i32, filter: u32) -> H;
     pub fn FindNextChangeNotification(h: H) -> i32;
@@ -597,7 +582,6 @@ fn struct_sizes() {
     assert_eq!(size_of::<CatalogInfo>(), 524);
     assert_eq!(size_of::<CounterItem>(), 24);
     assert_eq!(size_of::<FileBasic>(), 40);
-    assert_eq!(size_of::<StartupInfo>(), 104);
     assert_eq!(size_of::<SystemTime>(), 16);
 }
 
@@ -753,7 +737,6 @@ dll!("user32" {
     pub fn RegisterWindowMessageW(name: W) -> u32;
     pub fn FindWindowW(class: W, title: W) -> H;
     pub fn ShowWindow(h: H, how: i32) -> i32;
-    pub fn UpdateWindow(h: H) -> i32;
     pub fn SetForegroundWindow(h: H) -> i32;
     pub fn SetFocus(h: H) -> H;
     pub fn GetFocus() -> H;
