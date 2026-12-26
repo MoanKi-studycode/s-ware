@@ -6,6 +6,7 @@
 mod lang; // đứng đầu để các phần sau dùng được tf!
 mod app;
 mod codec;
+mod demo;
 mod engine;
 mod json;
 mod model;
