@@ -68,6 +68,7 @@ Mục Kiểm tra máy là các luật chạy ngay trên máy, không phải mô 
 
 - **Đang làm máy nặng** xét trung bình 5 phút của cả nhóm: CPU từ 5% cả máy, GPU từ 30%, RAM từ 8%, đọc ghi từ 10 MB/s, mạng từ khoảng 5 Mbps. Đo chưa đủ 20 giây thì chưa kết luận.
 - **Có thể tắt** chỉ gồm phần mềm đã cài và một danh sách ngắn dịch vụ của Windows mà máy gia đình ít cần. Không bao giờ gợi ý phần lõi, phần mềm bảo vệ, mục đáng ngờ, hay dịch vụ của ứng dụng đang mở.
+- **Máy ảo WSL** do dịch vụ của Windows mở, nên tiến trình cha không cho biết ai đang dùng nó. S-ware gọi tên những nhóm đang giữ một `wsl.exe` do Microsoft ký. Bộ nhớ của máy ảo (`vmmemWSL`) không có file để kiểm tra chữ ký, nên chỉ được nhận khi chính `vmwp.exe` của Windows đã mở ra nó. Không thấy ai dùng thì nói là chưa thấy, không đoán.
 
 ## Quản lý ứng dụng và dịch vụ
 
@@ -109,6 +110,7 @@ Nhiều ứng dụng Store không ký từng file `.exe`. Chữ ký nằm ở `A
 Quy tắc chung:
 
 - Mọi thao tác phải qua bước xác nhận.
+- Công tắc trên từng dòng chỉ đổi sau khi đọc lại trạng thái từ Windows, không đổi ngay lúc bấm. Mục không đổi được có viền chấm và cho biết lý do.
 - Trước khi dừng dịch vụ, liệt kê các dịch vụ khác phụ thuộc vào nó.
 - Lưu trạng thái cũ trước khi đổi, để hoàn tác được từng mục.
 - Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị. S-ware mở lại chính nó với đúng các bước cần làm, làm xong thì thoát.

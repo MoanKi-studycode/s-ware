@@ -166,6 +166,7 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 	}
 
 	e.families(s, st.Rows)
+	vmUsers(st.Rows)
 	if valid {
 		e.after(s.At, loads)
 	}

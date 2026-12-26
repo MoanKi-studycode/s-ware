@@ -143,3 +143,36 @@ func TestHeavyVirtualMachine(t *testing.T) {
 		}
 	}
 }
+
+func TestVirtualMachineNamesItsUser(t *testing.T) {
+	// Đúng như trên máy thật: vmmemWSL không có file nên không có chữ ký, và chưa bao giờ được xét xong.
+	st := state(
+		model.Row{ID: model.ID{PID: 1, Start: 1}, Name: "vmcompute.exe", Path: "x", Category: CatWindows, System: true, Microsoft: true},
+		model.Row{ID: model.ID{PID: 2, Start: 2}, Name: "vmwp.exe", Path: "x", Category: CatWindows, System: true, Microsoft: true, Parent: "1-1", Root: "1-1"},
+		model.Row{ID: model.ID{PID: 3, Start: 3}, Name: "vmmemWSL", Mem: 8 << 30, Category: CatPending, Parent: "2-2", Root: "1-1"},
+		model.Row{ID: model.ID{PID: 4, Start: 4}, Name: "Docker Desktop.exe", Path: "x", Category: CatApp},
+		model.Row{ID: model.ID{PID: 5, Start: 5}, Name: "wsl.exe", Path: "x", Category: CatApp, Microsoft: true, Root: "4-4"},
+		model.Row{ID: model.ID{PID: 6, Start: 6}, Name: "wsl.exe", Path: "x", Category: CatApp, Microsoft: true, Root: "4-4"},
+		model.Row{ID: model.ID{PID: 7, Start: 7}, Name: "wsl.exe", Path: "x", Category: CatUnknown},                 // mượn tên
+		model.Row{ID: model.ID{PID: 8, Start: 8}, Name: "vmmemWSL", Category: CatPending, Parent: "7-7"},            // không do Windows mở
+		model.Row{ID: model.ID{PID: 9, Start: 9}, Name: "vmmemWSL", Path: "x", Category: CatUnknown, Parent: "2-2"}, // có file, nên không phải máy ảo
+	)
+	vmUsers(st.Rows)
+	got := Check(st, nil, nil).Heavy
+	if len(got) != 1 || got[0].Say != "vm" || !slices.Equal(got[0].Users, []string{"4-4"}) {
+		t.Fatalf("phải chỉ ra đúng Docker, một lần: %+v", got)
+	}
+	if st.Rows[2].Category != CatWindows {
+		t.Errorf("máy ảo thật vẫn ở nhóm %q", st.Rows[2].Category)
+	}
+	for _, r := range st.Rows[7:] {
+		if r.VMFor != "" || r.Category == CatWindows {
+			t.Errorf("kẻ mượn tên được coi là máy ảo của Windows: %+v", r)
+		}
+	}
+	st.Rows[4].Microsoft, st.Rows[5].Microsoft = false, false
+	vmUsers(st.Rows)
+	if got := Check(st, nil, nil).Heavy; len(got) != 1 || len(got[0].Users) != 0 {
+		t.Fatalf("không có bằng chứng thì không được đoán: %+v", got)
+	}
+}

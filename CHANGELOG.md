@@ -9,13 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Interface laid out like Task Manager with ten tabs: PC check, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
-- PC check tab: which programs are slowing the computer, based on averages over a few minutes, which services and startup items can be turned off and what you lose, and the results of looking for signs of malware.
+- PC check tab: which programs are slowing the computer, based on averages over a few minutes, which services and startup items can be turned off and what you lose, and the results of looking for signs of malware. A WSL virtual machine is named after the app that uses it.
 - The Processes tab groups each program with everything it started and shows who opened it. Switch to "By start time" to see what started together.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.
 - Details panel: command line, signature, account, administrator rights, hosted services, network connections.
 - View services, scheduled tasks, startup items and WMI event consumers.
 - Turn startup items and tasks on and off without deleting them. Stop, start and change the startup type of services, naming the other services that stop with them.
+- On/off switches on every row, with what is on and what is off in separate sections. Groups, startup types and states have coloured labels that always include text.
+- Startup items show whether the app is running right now.
 - Changes tab: undo each change back to the exact previous state, even after restarting the computer.
 - Ask for administrator rights only for the one action Windows requires them for. The main window never runs as administrator.
 - Seven groups for every item, with an explanation of what happens if you turn it off. Running remote control software is always pointed out.

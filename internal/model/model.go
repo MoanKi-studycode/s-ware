@@ -418,10 +418,11 @@ type Row struct {
 	Microsoft bool    `json:"ms,omitempty"`
 	Sig       string  `json:"sig,omitempty"` // trống khi còn đang kiểm tra
 	Category  string  `json:"cat"`
-	Started   int64   `json:"at,omitempty"`   // mili giây Unix
-	Risk      *Risk   `json:"risk,omitempty"` // engine trả lại đúng con trỏ cũ khi không có gì đổi
-	Root      string  `json:"root"`           // mã của tiến trình đứng đầu nhóm, có thể đã đóng
-	By        string  `json:"by"`             // ai mở nhóm này: you, logon, service, task, windows, gone
+	Started   int64   `json:"at,omitempty"`    // mili giây Unix
+	Risk      *Risk   `json:"risk,omitempty"`  // engine trả lại đúng con trỏ cũ khi không có gì đổi
+	Root      string  `json:"root"`            // mã của tiến trình đứng đầu nhóm, có thể đã đóng
+	VMFor     string  `json:"vmfor,omitempty"` // chỉ có ở máy ảo WSL: Root của các nhóm đang dùng nó, cách nhau bằng dấu cách
+	By        string  `json:"by"`              // ai mở nhóm này: you, logon, service, task, windows, gone
 }
 
 // Usage là mức dùng trung bình trong vài phút gần nhất, để không kết luận từ một khoảnh khắc.
@@ -484,14 +485,15 @@ type State struct {
 
 // Heavy là một nhóm chương trình đang chiếm nhiều tài nguyên.
 type Heavy struct {
-	Root string   `json:"root"`
-	Why  []string `json:"why"` // cpu, gpu, mem, io, net; thứ tự này cũng là thứ tự hiển thị
-	Say  string   `json:"say"` // nên làm gì, giải thích trong web/vi.js
-	CPU  float64  `json:"cpu"` // các số dưới là trung bình vài phút gần nhất, trừ Mem là lúc này
-	GPU  float64  `json:"gpu"`
-	Mem  uint64   `json:"mem"`
-	IO   float64  `json:"io"`
-	Net  float64  `json:"net"`
+	Root  string   `json:"root"`
+	Why   []string `json:"why"`             // cpu, gpu, mem, io, net; thứ tự này cũng là thứ tự hiển thị
+	Users []string `json:"users,omitempty"` // Root của các nhóm đang dùng máy ảo này
+	Say   string   `json:"say"`             // nên làm gì, giải thích trong web/vi.js
+	CPU   float64  `json:"cpu"`             // các số dưới là trung bình vài phút gần nhất, trừ Mem là lúc này
+	GPU   float64  `json:"gpu"`
+	Mem   uint64   `json:"mem"`
+	IO    float64  `json:"io"`
+	Net   float64  `json:"net"`
 }
 
 // Spare là một thứ đang chạy nền mà người dùng tắt được.
