@@ -423,8 +423,162 @@ dll!("shlwapi" {
     pub fn SHLoadIndirectString(source: W, out: *mut u16, n: u32, reserved: usize) -> i32;
 });
 
+/// SHELLEXECUTEINFOW.
+#[repr(C)]
+pub struct ShellExec {
+    pub size: u32,
+    pub mask: u32,
+    pub hwnd: H,
+    pub verb: W,
+    pub file: W,
+    pub params: W,
+    pub directory: W,
+    pub show: i32,
+    pub instance: H,
+    pub id_list: usize,
+    pub class: W,
+    pub class_key: usize,
+    pub hot_key: u32,
+    pub icon: usize,
+    pub process: H,
+}
+
+/// SERVICE_STATUS.
+#[repr(C)]
+#[derive(Default)]
+pub struct ServiceStatus {
+    pub kind: u32,
+    pub state: u32,
+    pub accepted: u32,
+    pub exit: u32,
+    pub service_exit: u32,
+    pub checkpoint: u32,
+    pub wait: u32,
+}
+
+/// SHQUERYRBINFO.
+#[repr(C)]
+#[derive(Default)]
+pub struct BinInfo {
+    pub size: u32,
+    pub bytes: i64,
+    pub count: i64,
+}
+
+/// SHFILEOPSTRUCTW.
+#[repr(C)]
+pub struct FileOp {
+    pub hwnd: H,
+    pub action: u32,
+    pub from: W,
+    pub to: W,
+    pub flags: u16,
+    pub aborted: i32,
+    pub names: usize,
+    pub title: W,
+}
+
+/// D3DKMT_ADAPTERINFO.
+#[repr(C)]
+#[derive(Default, Clone, Copy)]
+pub struct AdapterInfo {
+    pub handle: u32,
+    pub luid: [u32; 2],
+    pub sources: u32,
+    pub present: i32,
+}
+
+/// D3DKMT_ENUMADAPTERS2.
+#[repr(C)]
+pub struct AdapterList {
+    pub count: u32,
+    pub list: *mut AdapterInfo,
+}
+
+/// D3DKMT_ADAPTER_PERFDATA.
+#[repr(C)]
+#[derive(Default)]
+pub struct AdapterPerf {
+    pub index: u32,
+    pub clock: u64,
+    pub max_clock: u64,
+    pub max_clock_oc: u64,
+    pub bandwidth: u64,
+    pub pcie: u64,
+    pub fan: u32,
+    pub power: u32,
+    pub temperature: u32,
+    pub over: u8,
+}
+
+/// D3DKMT_QUERYADAPTERINFO.
+#[repr(C)]
+pub struct AdapterQuery {
+    pub handle: u32,
+    pub kind: u32,
+    pub data: P,
+    pub size: u32,
+}
+
+dll!("kernel32" {
+    pub fn CreateEventW(security: usize, manual: i32, initial: i32, name: W) -> H;
+    pub fn SetEvent(h: H) -> i32;
+    pub fn WaitForMultipleObjects(n: u32, list: *const H, all: i32, ms: u32) -> u32;
+    pub fn FindFirstChangeNotificationW(path: W, subtree: i32, filter: u32) -> H;
+    pub fn FindNextChangeNotification(h: H) -> i32;
+    pub fn GetExitCodeProcess(h: H, code: *mut u32) -> i32;
+    pub fn SetFileInformationByHandle(h: H, class: u32, info: *const c_void, n: u32) -> i32;
+    pub fn GetSystemFirmwareTable(provider: u32, id: u32, buf: *mut u8, n: u32) -> u32;
+});
+
+dll!("advapi32" {
+    pub fn RegNotifyChangeKeyValue(k: H, subtree: i32, filter: u32, event: H, later: i32) -> u32;
+    pub fn RegSetValueExW(k: H, name: W, reserved: u32, kind: u32, data: *const u8, n: u32) -> u32;
+    pub fn RegDeleteValueW(k: H, name: W) -> u32;
+    pub fn RegCreateKeyExW(root: H, path: W, reserved: u32, class: W, options: u32, access: u32, security: usize, out: *mut H, how: *mut u32) -> u32;
+    pub fn ChangeServiceConfigW(h: H, kind: u32, start: u32, error: u32, path: W, group: W, tag: *mut u32, needs: W, user: W, password: W, display: W) -> i32;
+    pub fn ChangeServiceConfig2W(h: H, level: u32, info: *const c_void) -> i32;
+    pub fn StartServiceW(h: H, n: u32, args: usize) -> i32;
+    pub fn ControlService(h: H, control: u32, st: *mut ServiceStatus) -> i32;
+    pub fn QueryServiceStatus(h: H, st: *mut ServiceStatus) -> i32;
+    pub fn EnumDependentServicesW(h: H, state: u32, buf: *mut u8, n: u32, need: *mut u32, count: *mut u32) -> i32;
+});
+
+dll!("shell32" {
+    pub fn ShellExecuteExW(info: *mut ShellExec) -> i32;
+    pub fn ShellExecuteW(hwnd: H, verb: W, file: W, params: W, dir: W, show: i32) -> H;
+    pub fn SHQueryRecycleBinW(root: W, info: *mut BinInfo) -> i32;
+    pub fn SHEmptyRecycleBinW(hwnd: H, root: W, flags: u32) -> i32;
+    pub fn SHFileOperationW(op: *mut FileOp) -> i32;
+});
+
+dll!("gdi32" {
+    pub fn D3DKMTEnumAdapters2(list: *mut AdapterList) -> u32;
+    pub fn D3DKMTQueryAdapterInfo(q: *mut AdapterQuery) -> u32;
+    pub fn D3DKMTCloseAdapter(handle: *const u32) -> u32;
+});
+
+dll!("cfgmgr32" {
+    pub fn CM_Get_Device_Interface_List_SizeW(n: *mut u32, class: *const Guid, device: W, flags: u32) -> u32;
+    pub fn CM_Get_Device_Interface_ListW(class: *const Guid, device: W, buf: *mut u16, n: u32, flags: u32) -> u32;
+});
+
+dll!("wevtapi" {
+    pub fn EvtQuery(session: H, path: W, query: W, flags: u32) -> H;
+    pub fn EvtNext(q: H, n: u32, list: *mut H, ms: u32, flags: u32, got: *mut u32) -> i32;
+    pub fn EvtRender(context: H, event: H, flags: u32, n: u32, buf: *mut u8, used: *mut u32, props: *mut u32) -> i32;
+    pub fn EvtClose(h: H) -> i32;
+});
+
 #[test]
 fn struct_sizes() {
+    assert_eq!(size_of::<ShellExec>(), 112);
+    assert_eq!(size_of::<ServiceStatus>(), 28);
+    assert_eq!(size_of::<BinInfo>(), 24);
+    assert_eq!(size_of::<FileOp>(), 56);
+    assert_eq!(size_of::<AdapterInfo>(), 20);
+    assert_eq!(size_of::<AdapterPerf>(), 64);
+    assert_eq!(size_of::<AdapterQuery>(), 24);
     assert_eq!(size_of::<MemoryStatus>(), 64);
     assert_eq!(size_of::<ImageName>(), 24);
     assert_eq!(size_of::<PerfInfo>(), 104);

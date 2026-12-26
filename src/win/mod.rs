@@ -16,6 +16,14 @@ pub mod reg;
 pub mod services;
 pub mod sys;
 pub mod window;
+pub mod change;
+pub mod clean;
+pub mod hw;
+pub mod linux;
+pub mod posture;
+pub mod startup;
+pub mod tasks;
+pub mod watch;
 pub mod xml;
 
 pub use machine::{Machine, Sampler};

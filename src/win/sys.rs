@@ -141,11 +141,7 @@ pub fn win_dir() -> &'static str {
 /// C:\Windows. Liên kết \SystemRoot do nhân tạo nên không sửa được.
 pub static WINDOWS_NT: LazyLock<String> = LazyLock::new(|| {
     const BACKUP_SEMANTICS: u32 = 0x0200_0000; // cần có để mở thư mục
-    const VOLUME_NAME_NT: u32 = 2;
-    let Some(h) = open_file(r"\\?\GLOBALROOT\SystemRoot", 0, BACKUP_SEMANTICS) else { return String::new() };
-    let mut buf = [0u16; 600];
-    let n = unsafe { GetFinalPathNameByHandleW(h.0, buf.as_mut_ptr(), buf.len() as u32, VOLUME_NAME_NT) } as usize;
-    if n == 0 || n >= buf.len() { String::new() } else { from_wide(&buf[..n]) }
+    open_file(r"\\?\GLOBALROOT\SystemRoot", 0, BACKUP_SEMANTICS).map_or(String::new(), |h| final_path(&h))
 });
 
 /// Mở một file hay thư mục có sẵn mà không cản chương trình khác đọc, ghi hay xóa nó.
@@ -377,6 +373,49 @@ pub fn unix_ms(filetime: u64) -> i64 {
     (filetime / 10_000) as i64 - 11_644_473_600_000
 }
 
+/// Mốc thời gian quốc tế sang mili giây Unix. None nếu ngày giờ không có thật.
+pub fn utc_ms(year: u16, month: u16, day: u16, hour: u16, minute: u16, second: u16, ms: u16) -> Option<i64> {
+    let s = SystemTime { year, month, day, hour, minute, second, ms, weekday: 0 };
+    let mut f = FileTime::default();
+    (unsafe { SystemTimeToFileTime(&s, &mut f) } != 0).then(|| unix_ms(f.get()))
+}
+
+fn from_unix(ms: i64) -> SystemTime {
+    let ft = (ms.max(0) as u64 + 11_644_473_600_000) * 10_000;
+    let mut s = SystemTime::default();
+    unsafe { FileTimeToSystemTime(&FileTime { low: ft as u32, high: (ft >> 32) as u32 }, &mut s) };
+    s
+}
+
+/// Ngày giờ ở nơi người dùng đang ở.
+pub fn local_time(ms: i64) -> SystemTime {
+    let mut out = SystemTime::default();
+    unsafe { SystemTimeToTzSpecificLocalTime(0, &from_unix(ms), &mut out) };
+    out
+}
+
+/// Số mili giây tính theo giờ địa phương sang mốc Unix thật.
+pub fn from_local(ms: i64) -> i64 {
+    let (local, mut u) = (from_unix(ms), SystemTime::default());
+    if unsafe { TzSpecificLocalTimeToSystemTime(0, &local, &mut u) } == 0 {
+        return 0;
+    }
+    utc_ms(u.year, u.month, u.day, u.hour, u.minute, u.second, u.ms).unwrap_or(0)
+}
+
+/// Đường dẫn thật của một file hay thư mục đang mở, dạng thiết bị, sau khi đi hết mọi liên kết.
+pub fn final_path(h: &Handle) -> String {
+    const VOLUME_NAME_NT: u32 = 2;
+    let mut buf = vec![0u16; 600];
+    loop {
+        let n = unsafe { GetFinalPathNameByHandleW(h.0, buf.as_mut_ptr(), buf.len() as u32, VOLUME_NAME_NT) } as usize;
+        if n < buf.len() {
+            return from_wide(&buf[..n]);
+        }
+        buf.resize(n + 1, 0);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -426,6 +465,16 @@ mod tests {
         assert!(WINDOWS_NT.starts_with(r"\Device\"), "{}", *WINDOWS_NT);
         let nt = Drives::load().nt(&format!(r"{}\kernel32.dll", *SYS_DIR));
         assert!(in_system(&WINDOWS_NT, &nt) && open_nt(&nt).is_some(), "{nt}");
+    }
+
+    #[test]
+    fn dates() {
+        let at = utc_ms(2026, 12, 26, 3, 4, 5, 678).unwrap();
+        assert_eq!(at, 1_798_254_245_678);
+        assert_eq!(utc_ms(2026, 13, 1, 0, 0, 0, 0), None);
+        let l = local_time(at);
+        let local = utc_ms(l.year, l.month, l.day, l.hour, l.minute, l.second, l.ms).unwrap();
+        assert_eq!(from_local(local), at);
     }
 
     #[test]

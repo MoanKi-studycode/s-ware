@@ -1,5 +1,6 @@
 //! Kiểu dữ liệu chung giữa phần lấy mẫu, phần chấm điểm và giao diện.
 
+use crate::json::{Json, obj};
 use std::fmt;
 use std::sync::Arc;
 
@@ -408,6 +409,16 @@ pub struct Change {
     pub id: String,
     pub from: String,
     pub to: String,
+}
+
+impl Change {
+    pub fn to_json(&self) -> Json {
+        obj([("kind", (&self.kind).into()), ("id", (&self.id).into()), ("from", (&self.from).into()), ("to", (&self.to).into())])
+    }
+    pub fn from_json(v: &Json) -> Change {
+        let t = |k| v.get(k).str().to_string();
+        Change { kind: t("kind"), id: t("id"), from: t("from"), to: t("to") }
+    }
 }
 
 /// Một loại file thừa.
