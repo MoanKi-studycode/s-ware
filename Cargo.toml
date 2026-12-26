@@ -1,0 +1,17 @@
+[package]
+name = "s-ware"
+version = "0.6.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "S-ware"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
