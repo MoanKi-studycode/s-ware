@@ -6,7 +6,7 @@ use crate::model::{Place, Space};
 
 /// Mẫu đường dẫn viết thường, tính từ gốc ổ. `*` là một tên bất kỳ, `**` ở đầu là nằm đâu cũng được. Mẫu đứng trước thắng.
 /// Tên có dấu `!` chỉ đúng trên ổ chứa Windows.
-const KNOWN: [(&str, &str); 72] = [
+const KNOWN: [(&str, &str); 73] = [
     ("winsxs", "!windows/winsxs"),
     ("installer", "!windows/installer"),
     ("updates", "!windows/softwaredistribution"),
@@ -25,6 +25,7 @@ const KNOWN: [(&str, &str); 72] = [
     ("hiberfil", "hiberfil.sys"),
     ("bin", "$recycle.bin"),
     ("restore", "system volume information"),
+    ("shared", "!users/public"),
     ("profile", "!users/*"),
     ("users", "!users"),
     ("downloads", "!users/*/downloads"),
@@ -189,6 +190,7 @@ mod tests {
             (r"Windows", Some("windows")),
             (r"Windows\WinSxS", Some("winsxs")),
             (r"Users\An", Some("profile")),
+            (r"Users\Public", Some("shared")),
             (r"Users\An\Downloads", Some("downloads")),
             (r"Users\An\AppData\Local\Temp", Some("temp")),
             (r"Users\An\code\web\node_modules", Some("jsdeps")),

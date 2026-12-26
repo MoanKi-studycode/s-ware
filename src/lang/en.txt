@@ -509,6 +509,7 @@ place.pagefile = Windows virtual memory. It grows and shrinks as needed
 place.restore = System restore points
 place.users = A folder for each account on this PC
 place.profile = Documents, pictures and app data of this account
+place.shared = Files shared by every account on this PC
 place.onedrive = Files synced with OneDrive. Deleting here also deletes them online
 place.appdata = Data of installed software
 place.appstore = Data of Store apps

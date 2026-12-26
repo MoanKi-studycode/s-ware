@@ -504,6 +504,7 @@ place.pagefile = Bộ nhớ ảo của Windows, tự co giãn theo nhu cầu
 place.restore = Điểm khôi phục hệ thống
 place.users = Thư mục của từng tài khoản trên máy
 place.profile = Tài liệu, ảnh và dữ liệu phần mềm của tài khoản này
+place.shared = File dùng chung cho mọi tài khoản trên máy
 place.onedrive = File đồng bộ với OneDrive. Xóa ở đây là xóa cả trên mạng
 place.appdata = Dữ liệu của phần mềm đã cài
 place.appstore = Dữ liệu của ứng dụng Store
