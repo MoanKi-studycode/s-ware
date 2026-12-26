@@ -977,3 +977,17 @@ say.declined = You did not grant administrator rights, so nothing was changed.
 say.remove = Uninstall S-ware
 say.removeAsk = Uninstall S-ware from this computer?\n\nEverything you turned on or off stays that way. To put it back, select No, then undo it in the Changes tab before uninstalling.\n\nYour settings and history stay in this folder, which you can delete yourself:\n{0}
 say.removeDone = S-ware was uninstalled.
+
+monthYear = {0}/{1}
+weekday.0 = Sunday
+weekday.1 = Monday
+weekday.2 = Tuesday
+weekday.3 = Wednesday
+weekday.4 = Thursday
+weekday.5 = Friday
+weekday.6 = Saturday
+copyValue = Click to copy
+copiedValue = Copied
+minimize = Minimize
+maximize = Maximize
+restore = Restore

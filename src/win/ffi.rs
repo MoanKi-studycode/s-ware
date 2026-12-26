@@ -17,6 +17,8 @@ macro_rules! dll {
     };
 }
 
+pub(crate) use dll;
+
 #[repr(C)]
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Guid(pub u32, pub u16, pub u16, pub [u8; 8]);
@@ -597,4 +599,250 @@ fn struct_sizes() {
     assert_eq!(size_of::<FileBasic>(), 40);
     assert_eq!(size_of::<StartupInfo>(), 104);
     assert_eq!(size_of::<SystemTime>(), 16);
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct PointI {
+    pub x: i32,
+    pub y: i32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct RectI {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+/// Hàm xử lý thông điệp của một cửa sổ.
+pub type WndProc = unsafe extern "system" fn(H, u32, usize, isize) -> isize;
+
+/// WNDCLASSEXW.
+#[repr(C)]
+pub struct WndClass {
+    pub size: u32,
+    pub style: u32,
+    pub proc: WndProc,
+    pub extra: [i32; 2],
+    pub instance: H,
+    pub icon: H,
+    pub cursor: H,
+    pub brush: H,
+    pub menu: usize,
+    pub name: W,
+    pub icon_small: H,
+}
+
+/// MSG.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct Msg {
+    pub hwnd: H,
+    pub id: u32,
+    pub w: usize,
+    pub l: isize,
+    pub time: u32,
+    pub at: PointI,
+    pub private: u32,
+}
+
+/// PAINTSTRUCT.
+#[repr(C)]
+#[derive(Default)]
+pub struct Paint {
+    pub dc: H,
+    pub erase: i32,
+    pub area: RectI,
+    pub reserved: [u32; 10],
+}
+
+/// MONITORINFO.
+#[repr(C)]
+#[derive(Default)]
+pub struct MonitorInfo {
+    pub size: u32,
+    pub all: RectI,
+    pub work: RectI,
+    pub flags: u32,
+}
+
+/// TRACKMOUSEEVENT.
+#[repr(C)]
+pub struct TrackMouse {
+    pub size: u32,
+    pub flags: u32,
+    pub hwnd: H,
+    pub time: u32,
+}
+
+/// ICONINFO.
+#[repr(C)]
+pub struct IconInfo {
+    pub icon: i32,
+    pub at: [u32; 2],
+    pub mask: H,
+    pub color: H,
+}
+
+/// BITMAP.
+#[repr(C)]
+pub struct BitmapSize {
+    pub kind: i32,
+    pub w: i32,
+    pub h: i32,
+    pub stride: i32,
+    pub planes: u16,
+    pub bits: u16,
+    pub data: P,
+}
+
+/// BITMAPINFOHEADER.
+#[repr(C)]
+#[derive(Default)]
+pub struct BitmapHeader {
+    pub size: u32,
+    pub w: i32,
+    pub h: i32,
+    pub planes: u16,
+    pub bits: u16,
+    pub rest: [u32; 6],
+}
+
+/// NOTIFYICONDATAW.
+#[repr(C)]
+pub struct NotifyIcon {
+    pub size: u32,
+    pub hwnd: H,
+    pub id: u32,
+    pub flags: u32,
+    pub message: u32,
+    pub icon: H,
+    pub tip: [u16; 128],
+    pub state: [u32; 2],
+    pub info: [u16; 256],
+    pub version: u32,
+    pub title: [u16; 64],
+    pub info_flags: u32,
+    pub guid: Guid,
+    pub balloon: H,
+}
+
+/// NOTIFYICONIDENTIFIER.
+#[repr(C)]
+pub struct NotifyPlace {
+    pub size: u32,
+    pub hwnd: H,
+    pub id: u32,
+    pub guid: Guid,
+}
+
+dll!("user32" {
+    pub fn RegisterClassExW(c: *const WndClass) -> u16;
+    pub fn CreateWindowExW(ex: u32, class: W, title: W, style: u32, x: i32, y: i32, w: i32, h: i32, parent: H, menu: H, instance: H, arg: usize) -> H;
+    pub fn DestroyWindow(h: H) -> i32;
+    pub fn DefWindowProcW(h: H, id: u32, w: usize, l: isize) -> isize;
+    pub fn GetMessageW(m: *mut Msg, h: H, from: u32, to: u32) -> i32;
+    pub fn TranslateMessage(m: *const Msg) -> i32;
+    pub fn DispatchMessageW(m: *const Msg) -> isize;
+    pub fn PostMessageW(h: H, id: u32, w: usize, l: isize) -> i32;
+    pub fn SendMessageW(h: H, id: u32, w: usize, l: isize) -> isize;
+    pub fn PostQuitMessage(code: i32);
+    pub fn RegisterWindowMessageW(name: W) -> u32;
+    pub fn FindWindowW(class: W, title: W) -> H;
+    pub fn ShowWindow(h: H, how: i32) -> i32;
+    pub fn UpdateWindow(h: H) -> i32;
+    pub fn SetForegroundWindow(h: H) -> i32;
+    pub fn SetFocus(h: H) -> H;
+    pub fn GetFocus() -> H;
+    pub fn SetWindowPos(h: H, after: H, x: i32, y: i32, w: i32, h2: i32, flags: u32) -> i32;
+    pub fn GetClientRect(h: H, r: *mut RectI) -> i32;
+    pub fn GetWindowRect(h: H, r: *mut RectI) -> i32;
+    pub fn ScreenToClient(h: H, p: *mut PointI) -> i32;
+    pub fn InvalidateRect(h: H, r: *const RectI, erase: i32) -> i32;
+    pub fn BeginPaint(h: H, p: *mut Paint) -> H;
+    pub fn EndPaint(h: H, p: *const Paint) -> i32;
+    pub fn GetDpiForWindow(h: H) -> u32;
+    pub fn GetDpiForSystem() -> u32;
+    pub fn GetSystemMetrics(which: i32) -> i32;
+    pub fn GetSystemMetricsForDpi(which: i32, dpi: u32) -> i32;
+    pub fn IsIconic(h: H) -> i32;
+    pub fn IsZoomed(h: H) -> i32;
+    pub fn SetTimer(h: H, id: usize, ms: u32, f: usize) -> usize;
+    pub fn KillTimer(h: H, id: usize) -> i32;
+    pub fn SetCapture(h: H) -> H;
+    pub fn ReleaseCapture() -> i32;
+    pub fn GetKeyState(vk: i32) -> i16;
+    pub fn TrackMouseEvent(t: *mut TrackMouse) -> i32;
+    pub fn LoadCursorW(instance: H, id: usize) -> H;
+    pub fn SetCursor(h: H) -> H;
+    pub fn LoadImageW(instance: H, id: usize, kind: u32, w: i32, h: i32, flags: u32) -> H;
+    pub fn GetDC(h: H) -> H;
+    pub fn ReleaseDC(h: H, dc: H) -> i32;
+    pub fn GetIconInfo(icon: H, out: *mut IconInfo) -> i32;
+    pub fn CreateIconIndirect(info: *const IconInfo) -> H;
+    pub fn MonitorFromRect(r: *const RectI, how: u32) -> H;
+    pub fn GetMonitorInfoW(m: H, out: *mut MonitorInfo) -> i32;
+    pub fn SetWindowTextW(h: H, s: W) -> i32;
+    pub fn MessageBoxW(h: H, text: W, title: W, flags: u32) -> i32;
+    pub fn OpenClipboard(h: H) -> i32;
+    pub fn EmptyClipboard() -> i32;
+    pub fn SetClipboardData(kind: u32, data: H) -> H;
+    pub fn CloseClipboard() -> i32;
+    pub fn CreatePopupMenu() -> H;
+    pub fn DestroyMenu(m: H) -> i32;
+    pub fn AppendMenuW(m: H, flags: u32, id: usize, text: W) -> i32;
+    pub fn CheckMenuRadioItem(m: H, first: u32, last: u32, on: u32, flags: u32) -> i32;
+    pub fn SetMenuDefaultItem(m: H, id: u32, by_place: u32) -> i32;
+    pub fn TrackPopupMenu(m: H, flags: u32, x: i32, y: i32, reserved: i32, h: H, r: usize) -> i32;
+    pub fn SetWindowLongPtrW(h: H, which: i32, v: isize) -> isize;
+    pub fn CallWindowProcW(f: isize, h: H, id: u32, w: usize, l: isize) -> isize;
+    pub fn GetCursorPos(p: *mut PointI) -> i32;
+    pub fn DrawTextW(dc: H, s: W, n: i32, r: *mut RectI, flags: u32) -> i32;
+});
+
+dll!("gdi32" {
+    pub fn GetObjectW(h: H, n: i32, out: *mut BitmapSize) -> i32;
+    pub fn GetDIBits(dc: H, bitmap: H, start: u32, lines: u32, out: *mut u8, info: *mut BitmapHeader, usage: u32) -> i32;
+    pub fn DeleteObject(h: H) -> i32;
+    pub fn CreateSolidBrush(color: u32) -> H;
+    pub fn SetTextColor(dc: H, color: u32) -> u32;
+    pub fn SetBkColor(dc: H, color: u32) -> u32;
+    pub fn SetBkMode(dc: H, mode: i32) -> i32;
+    pub fn CreateFontW(h: i32, w: i32, slant: i32, turn: i32, weight: i32, italic: u32, under: u32, strike: u32, set: u32, out: u32, clip: u32, quality: u32, pitch: u32, face: W) -> H;
+    pub fn CreateCompatibleDC(dc: H) -> H;
+    pub fn DeleteDC(dc: H) -> i32;
+    pub fn SelectObject(dc: H, h: H) -> H;
+    pub fn CreateDIBSection(dc: H, info: *const BitmapHeader, usage: u32, bits: *mut *mut u32, section: H, at: u32) -> H;
+    pub fn CreateBitmap(w: i32, h: i32, planes: u32, bits: u32, data: usize) -> H;
+    pub fn GdiFlush() -> i32;
+});
+
+dll!("shell32" {
+    pub fn Shell_NotifyIconW(op: u32, d: *const NotifyIcon) -> i32;
+    pub fn Shell_NotifyIconGetRect(id: *const NotifyPlace, out: *mut RectI) -> i32;
+});
+
+dll!("kernel32" {
+    pub fn GlobalAlloc(flags: u32, n: usize) -> H;
+    pub fn GlobalLock(h: H) -> *mut u8;
+    pub fn GlobalUnlock(h: H) -> i32;
+    pub fn GlobalFree(h: H) -> H;
+    pub fn CompareStringEx(locale: W, flags: u32, a: *const u16, n: i32, b: *const u16, m: i32, version: usize, reserved: usize, arg: isize) -> i32;
+});
+
+#[test]
+fn gui_struct_sizes() {
+    assert_eq!(size_of::<WndClass>(), 80);
+    assert_eq!(size_of::<Msg>(), 48);
+    assert_eq!(size_of::<Paint>(), 72);
+    assert_eq!(size_of::<MonitorInfo>(), 40);
+    assert_eq!(size_of::<TrackMouse>(), 24);
+    assert_eq!(size_of::<IconInfo>(), 32);
+    assert_eq!(size_of::<BitmapSize>(), 32);
+    assert_eq!(size_of::<BitmapHeader>(), 40);
+    assert_eq!(size_of::<NotifyIcon>(), 976);
+    assert_eq!(size_of::<NotifyPlace>(), 40);
 }

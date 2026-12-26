@@ -970,3 +970,17 @@ say.declined = Bạn chưa cấp quyền quản trị nên chưa có gì thay đ
 say.remove = Gỡ S-ware
 say.removeAsk = Gỡ S-ware khỏi máy này?\n\nNhững gì bạn đã bật hoặc tắt vẫn giữ nguyên. Muốn trả lại như cũ thì chọn Không, rồi hoàn tác trong tab Đã thay đổi trước khi gỡ.\n\nCài đặt và nhật ký vẫn nằm trong thư mục sau, bạn có thể tự xóa:\n{0}
 say.removeDone = Đã gỡ S-ware.
+
+monthYear = tháng {0} năm {1}
+weekday.0 = Chủ nhật
+weekday.1 = Thứ hai
+weekday.2 = Thứ ba
+weekday.3 = Thứ tư
+weekday.4 = Thứ năm
+weekday.5 = Thứ sáu
+weekday.6 = Thứ bảy
+copyValue = Bấm để sao chép
+copiedValue = Đã sao chép
+minimize = Thu nhỏ
+maximize = Phóng to
+restore = Thu lại

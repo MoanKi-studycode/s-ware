@@ -193,6 +193,13 @@ mod tests {
                     assert!(find(0, key).is_some(), "{file}: không có câu {key:?}");
                 }
             }
+            // Khóa ghép lúc chạy thì ít nhất phần đầu phải có thật.
+            for open in ["tr(&format!(\"", "maybe(&format!(\""] {
+                for (at, _) in text.match_indices(open) {
+                    let start = text[at + open.len()..].split(['{', '"']).next().unwrap();
+                    assert!(table(0).iter().any(|(k, _)| k.starts_with(start)), "{file}: không có câu nào bắt đầu bằng {start:?}");
+                }
+            }
         }
     }
 
