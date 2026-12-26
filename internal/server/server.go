@@ -47,6 +47,8 @@ type Options struct {
 	Confirm func(title, text string) bool
 	// Changed được gọi sau khi người dùng đổi một lựa chọn trong giao diện. Có thể trống.
 	Changed func(key, value string)
+	// Tell hiện một thông báo cạnh đồng hồ; bấm vào thì mở tab đã nêu. Có thể trống.
+	Tell func(title, text, tab string)
 	// Dir là thư mục giữ nhật ký hoàn tác và danh sách tin cậy. Trống thì chỉ giữ trong RAM.
 	Dir string
 }
@@ -69,10 +71,18 @@ type Server struct {
 	trust   *trust
 	prefs   *prefs
 
+	autoruns *autoruns
+	slow     *slowLog
+	wear     *wearLog
+	game     *game
+	sweeping sync.Mutex // mỗi lúc chỉ quét hoặc dọn một việc
+
 	mu       sync.Mutex
 	logins   map[string]time.Time
 	sessions []session
-	labels   map[string]string            // mã trong tab An toàn -> mô tả để hỏi người dùng
+	labels   map[string]map[string]string // danh sách -> mã của mục bị chấm điểm -> mô tả để hỏi người dùng
+	found    []model.Junk                 // kết quả đo file thừa gần nhất
+	strays   map[string]model.Stray       // file lạ tìm thấy lần quét gần nhất
 	paths    map[string]map[string]string // danh sách -> đường dẫn đã hiện -> đường dẫn thật
 }
 
@@ -98,7 +108,7 @@ func listen(opt Options) (*Server, error) {
 		// Trình duyệt dùng chung cookie giữa các cổng của 127.0.0.1. Có số cổng trong tên
 		// thì bản mô phỏng và bản thật chạy cùng lúc không ghi đè cookie của nhau.
 		cookie: "sware_" + strconv.Itoa(port),
-		logins: map[string]time.Time{}, paths: map[string]map[string]string{},
+		logins: map[string]time.Time{}, paths: map[string]map[string]string{}, labels: map[string]map[string]string{},
 	}
 	return s, nil
 }
@@ -118,6 +128,8 @@ func New(opt Options) (*Server, error) {
 		return nil, err
 	}
 	s.history, s.trust = past, known
+	s.autoruns, s.slow = openAutoruns(opt.file("tu-chay.json")), openSlow(opt.file("may-nang.json"))
+	s.wear, s.game = openWear(opt.file("o-dia.json")), openGame(opt.file("choi-game.json"))
 	s.hub.init()
 
 	mux := http.NewServeMux()
@@ -136,6 +148,15 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/history", s.auth(s.changes))
 	mux.HandleFunc("POST /api/change", s.auth(s.change))
 	mux.HandleFunc("POST /api/undo", s.auth(s.undo))
+	mux.HandleFunc("POST /api/batch", s.auth(s.batch))
+	mux.HandleFunc("POST /api/news", s.auth(s.seenNews))
+	mux.HandleFunc("POST /api/pick", s.auth(s.pick))
+	mux.HandleFunc("POST /api/game", s.auth(s.setGame))
+	mux.HandleFunc("GET /api/junk", s.auth(s.junk))
+	mux.HandleFunc("GET /api/hunt", s.auth(s.hunt))
+	mux.HandleFunc("POST /api/clean", s.auth(s.clean))
+	mux.HandleFunc("POST /api/trash", s.auth(s.trash))
+	mux.HandleFunc("POST /api/settings", s.auth(s.settings))
 	s.route(mux)
 	return s, nil
 }
@@ -412,30 +433,46 @@ func fail(w http.ResponseWriter, status int, code string) {
 var conflicts = map[error]string{
 	model.ErrCore: "core", model.ErrNeeded: "needed", model.ErrProtected: "protected", model.ErrViewOnly: "viewonly", model.ErrSame: "same",
 	model.ErrChanged: "changed", model.ErrRefused: "refused", model.ErrSlow: "slow", model.ErrOff: "off", model.ErrDeclined: "declined",
-	model.ErrNoDelay: "nodelay",
+	model.ErrNoDelay: "nodelay", model.ErrInUse: "inuse",
 }
 
 func failWith(w http.ResponseWriter, err error) {
+	status, code := codeOf(err)
+	fail(w, status, code)
+}
+
+func codeOf(err error) (int, string) {
 	for e, code := range conflicts {
 		if errors.Is(err, e) {
-			fail(w, http.StatusConflict, code)
-			return
+			return http.StatusConflict, code
 		}
 	}
 	switch {
 	case errors.Is(err, model.ErrGone):
-		fail(w, http.StatusNotFound, "gone")
+		return http.StatusNotFound, "gone"
 	case errors.Is(err, model.ErrLocked):
-		fail(w, http.StatusForbidden, "locked")
+		return http.StatusForbidden, "locked"
 	case errors.Is(err, model.ErrDenied):
-		fail(w, http.StatusForbidden, "denied")
-	default:
-		fail(w, http.StatusInternalServerError, "failed")
+		return http.StatusForbidden, "denied"
 	}
+	return http.StatusInternalServerError, "failed"
 }
 
 // Run lấy mẫu cho tới khi ctx đóng: 2 giây một lần khi có người xem, 5 giây khi chạy nền.
 func (s *Server) Run(ctx context.Context, feed func(*model.Sample) *model.State) error {
+	s.wake() // lần trước S-ware có thể đã bị tắt khi đang ở chế độ chơi game
+	go s.watchAutoruns(ctx)
+	go s.watchWear(ctx)
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case e := <-s.slow.in:
+				s.slow.add(e, s.now())
+			}
+		}
+	}()
 	wait := time.NewTimer(0)
 	defer wait.Stop()
 	for n := 0; ; n++ {
@@ -449,7 +486,9 @@ func (s *Server) Run(ctx context.Context, feed func(*model.Sample) *model.State)
 		if err != nil {
 			return err
 		}
-		s.hub.publish(feed(sample))
+		st := feed(sample)
+		s.slow.note(st.Slow)
+		s.hub.publish(st)
 		switch {
 		case n == 0:
 			wait.Reset(500 * time.Millisecond) // CPU cần hai lần chụp mới tính được

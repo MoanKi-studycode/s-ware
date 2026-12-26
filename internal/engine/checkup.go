@@ -61,14 +61,15 @@ var optional = names("DiagTrack dmwappushservice MapsBroker RetailDemo Fax Remot
 type group struct {
 	head *model.Row
 	model.Usage
-	mem    uint64
-	window bool
-	locked bool
-	vm     bool // có máy ảo
-	users  []string
-	hosts  int // số tiến trình là dịch vụ
-	cats   map[string]bool
-	signer map[string]bool
+	mem     uint64
+	window  bool
+	locked  bool
+	vm      bool // có máy ảo
+	users   []string
+	hosts   int // số tiến trình là dịch vụ
+	cats    map[string]bool
+	signer  map[string]bool
+	strange bool // có file chưa rõ nguồn gốc
 }
 
 // Check xét trạng thái gần nhất cùng danh sách dịch vụ và mục khởi động đã xếp nhóm.
@@ -132,6 +133,7 @@ func gather(st *model.State) (map[string]*group, map[uint32]*model.Row, map[uint
 		if r.Services != "" {
 			g.hosts++
 		}
+		g.strange = g.strange || r.Category == CatUnknown && r.Path != ""
 		g.cats[r.Category], g.signer[r.Signer] = true, true
 	}
 	return groups, byPID, own
@@ -155,10 +157,12 @@ func heavy(root string, g *group, memTotal uint64) (model.Heavy, bool) {
 	}
 	// Xét từ điều phải cẩn thận nhất. Một nhóm có lẫn thứ chưa rõ nguồn gốc thì nói về thứ đó trước.
 	switch {
-	case g.cats[CatUnknown]:
+	case g.strange:
 		h.Say = "unknown"
 	case g.vm:
 		h.Say, h.Users = "vm", g.users
+	case g.cats[CatUnknown]:
+		h.Say = "blank" // không có file nào để nói là tốt hay xấu
 	case g.locked || g.cats[CatCore]:
 		h.Say = "core"
 	case g.cats[CatSecurity]:

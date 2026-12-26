@@ -39,6 +39,7 @@ Các test này chạm vào máy thật. **Hỏi người dùng trước khi ch�
 - `TestLiveAudit` tạo rồi giấu một dịch vụ thật, cũng chỉ chạy trên máy ảo của GitHub.
 - `TestLiveInstall` cài, chuyển chỗ rồi gỡ S-ware thật. Chỉ chạy trên máy ảo của GitHub.
 - `TestLiveUndo...` đổi mục khởi động, tác vụ và dịch vụ thật rồi hoàn tác. Tự bỏ qua nếu không chạy trên máy ảo của GitHub.
+- `TestLiveAutoruns` thêm mục khởi động, dịch vụ và tác vụ thật; `TestLiveTrash` xóa sạch Thùng rác thật. Cả hai tự bỏ qua ngoài máy ảo của GitHub.
 
 Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
 
@@ -48,7 +49,7 @@ Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
 Test chỉ phân tích dữ liệu, chạy được thoải mái:
 
 ```
-go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts|GPU|Shell|Driver|Glance"
+go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts|GPU|Shell|Driver|Glance|Sweep|HuntFiles"
 ```
 
 ## Cấu trúc
@@ -66,6 +67,10 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/engine/health.go` | Ngưỡng cảnh báo và đánh giá phần cứng (`HealthOf`) |
 | `internal/engine/family.go` | Gom tiến trình thành nhóm theo chương trình đã mở chúng |
 | `internal/engine/checkup.go` | Mức dùng trung bình, thứ đang làm máy nặng, thứ tắt được (`Check`) |
+| `internal/engine/autorun.go` | Mục tự chạy nào là mới, đáng báo |
+| `internal/engine/slow.go` | Nhận ra một đợt máy nặng và do ai (`strains`) |
+| `internal/engine/game.go` | Chương trình nào tạm dừng được khi chơi game (`Sleepers`) |
+| `internal/engine/wear.go` | Đoán ngày ổ SSD hết tuổi thọ (`Lifespan`) |
 | `internal/engine/engine.go` | Tính số liệu và gộp điểm (`Feed`) |
 | `internal/win/sys_windows.go` | `dll()`, thư mục hệ thống, đổi đường dẫn thiết bị thành tên ổ |
 | `internal/win/proc_windows.go` | Danh sách tiến trình, kết nối, dừng và tạm dừng |
@@ -89,9 +94,16 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/gpu_windows.go` | GPU theo từng tiến trình |
 | `internal/win/startup_windows.go` | Mục khởi động, dịch vụ, tìm file thật trong dòng lệnh (`target`) |
 | `internal/win/install_windows.go` | Cài vào thư mục người dùng chọn, khóa quyền ghi, gỡ cài đặt |
+| `internal/win/watch_windows.go` | Nhờ Windows báo khi có mục tự chạy mới (`Autoruns`) |
+| `internal/win/clean_windows.go` | Đo và dọn file thừa, quét file lạ, đưa vào Thùng rác |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/server/checkup.go` | Tab Kiểm tra máy, và số liệu cho khay hệ thống |
+| `internal/server/autorun.go` | Nhớ các mục tự chạy đã biết, báo mục mới |
+| `internal/server/slow.go`, `internal/server/wear.go` | Nhật ký máy nặng 7 ngày, nhật ký lượng ghi của ổ đĩa |
+| `internal/server/game.go` | Chế độ chơi game, và cho chạy lại sau khi bị tắt ngang |
+| `internal/server/batch.go` | Tắt nhiều mục một lần |
+| `internal/server/clean.go` | Tab Quét và dọn, gửi tiến độ từng dòng |
 | `internal/server/safety.go` | Tab An toàn và danh sách tin cậy |
 | `internal/server/prefs.go` | Lựa chọn của người dùng (ngôn ngữ, nền, cột đang xếp) |
 | `internal/server/setup.go` | Máy chủ của cửa sổ cài đặt |
@@ -102,6 +114,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `scripts/dong-goi` | Đóng gói bản phát hành, tự tạo biểu tượng, thông tin phiên bản và manifest cho `.exe` |
 | `web` | HTML, CSS, JS thuần, không có bước build |
 | `web/base.js` | Phần dùng chung của `app.js` và `setup.js` |
+| `web/care.js` | Mục mới tự chạy, tắt nhiều mục, chơi game, nhật ký máy nặng, tab Quét và dọn |
 | `web/setup.html`, `web/setup.js` | Cửa sổ cài đặt |
 | `web/vi.js`, `web/en.js` | Mọi câu chữ của giao diện |
 
@@ -152,7 +165,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: mười tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: mười một tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, báo mục mới tự chạy, nhật ký máy nặng, chế độ chơi game, quét file lạ và dọn máy, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

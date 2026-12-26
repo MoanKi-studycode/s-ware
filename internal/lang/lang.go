@@ -25,6 +25,16 @@ type Text struct {
 
 	Trust, TrustAsk string
 
+	NewTitle, NewMany, NewUnknown string
+	NewKinds                      map[string]string // loại mục -> câu báo, có %s là tên
+
+	MoreItems, AlsoStops, BatchAsk string
+
+	GameMode, GameOn, GameOnAsk, GameNote, GameOff, GameOffAsk, GameNoPick, GameLeft string
+
+	Clean, CleanAsk, CleanNote, Bin, BinAsk string
+	Junk                                    map[string]string
+
 	Setup, PickFolder, InstallAsk, UpdateAsk, InstallFailed, Declined string
 	Remove, RemoveAsk, RemoveDone                                     string
 }

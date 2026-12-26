@@ -34,6 +34,7 @@ var vi = Text{
 		"task on": "Bật tác vụ", "task off": "Tắt tác vụ",
 		"run running": "Chạy dịch vụ", "run stopped": "Dừng dịch vụ",
 		"mode auto": "Đặt dịch vụ tự động chạy", "mode delayed": "Đặt dịch vụ tự động chạy trễ",
+		"batch off":   "Tắt nhiều mục",
 		"mode manual": "Đặt dịch vụ chạy thủ công", "mode disabled": "Vô hiệu hóa dịch vụ",
 	},
 	Notes: map[string]string{
@@ -60,6 +61,37 @@ var vi = Text{
 
 	Trust:    "Tin cậy",
 	TrustAsk: "Tin cậy mục này?\n\n%s\n\nS-ware sẽ không cảnh báo về nó nữa, trừ khi có bằng chứng nặng hoặc file bị thay đổi. Chỉ bấm Có nếu bạn biết chắc nó là gì.",
+
+	NewTitle:   "Có thứ mới tự chạy",
+	NewMany:    "%s và %d mục khác vừa được thêm vào những gì tự chạy trên máy. Bấm để xem.",
+	NewUnknown: "S-ware chưa xác nhận được ai làm ra nó.",
+	NewKinds: map[string]string{
+		"startup": "%s sẽ tự mở mỗi lần bạn đăng nhập. Bấm để xem.",
+		"service": "%s sẽ tự chạy ngầm cùng Windows. Bấm để xem.",
+		"task":    "%s sẽ tự chạy theo lịch. Bấm để xem.",
+	},
+
+	MoreItems: "và %d mục khác",
+	AlsoStops: "%s (dừng theo)",
+	BatchAsk:  "Tắt %d mục sau?",
+
+	GameMode:   "Chế độ chơi game",
+	GameOn:     "Bật chế độ chơi game",
+	GameOnAsk:  "Tạm dừng các chương trình sau?",
+	GameNote:   "Chúng đứng yên, không mất gì, cho tới khi bạn tắt chế độ này hoặc thoát S-ware.",
+	GameOff:    "Tắt chế độ chơi game",
+	GameOffAsk: "Cho các chương trình sau chạy tiếp?",
+	GameNoPick: "Bạn chưa chọn chương trình nào để tạm dừng. Hãy chọn trong tab Kiểm tra máy.",
+	GameLeft:   "Windows không cho đụng tới:",
+
+	Clean:     "Dọn file thừa",
+	CleanAsk:  "Xóa hẳn %s file thừa?",
+	CleanNote: "Các file này không vào Thùng rác nên không lấy lại được. File đang được dùng sẽ được giữ nguyên.",
+	Bin:       "Đưa vào Thùng rác",
+	BinAsk:    "Đưa file này vào Thùng rác?\n\n%s\n\nNếu nhầm, bạn lấy lại được từ Thùng rác.",
+	Junk: map[string]string{
+		"temp": "File tạm cũ", "crash": "Báo cáo lỗi cũ", "shader": "Bộ nhớ đệm đồ họa lâu không dùng", "browser": "Bộ nhớ đệm trình duyệt", "bin": "Thùng rác",
+	},
 
 	Setup:         "Cài đặt S-ware",
 	PickFolder:    "Chọn nơi đặt thư mục S-ware",

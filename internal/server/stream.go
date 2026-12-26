@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -21,6 +22,7 @@ type frame struct {
 	History []model.Point `json:"hist,omitempty"` // chỉ có trong gói đầy đủ
 	Rows    []model.Row   `json:"rows,omitempty"`
 	Gone    []model.ID    `json:"gone,omitempty"`
+	Go      string        `json:"go,omitempty"` // tab cần mở, khi người dùng vừa bấm vào thông báo
 }
 
 // hub giữ trạng thái mới nhất và phần chênh so với lần trước. Người xem bị chậm một nhịp
@@ -30,13 +32,13 @@ type hub struct {
 	seq   uint64
 	state *model.State
 	delta frame
-	rows  map[model.ID]model.Row
+	rows  map[model.ID]model.Row // để so với lần sau, nil khi không ai xem
 	views map[chan struct{}]struct{}
 	wake  chan struct{}
+	open  string // tab đang chờ mở
 }
 
 func (h *hub) init() {
-	h.rows = map[model.ID]model.Row{}
 	h.views = map[chan struct{}]struct{}{}
 	h.wake = make(chan struct{}, 1)
 }
@@ -44,10 +46,17 @@ func (h *hub) init() {
 func (h *hub) publish(st *model.State) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	h.seq++
+	if len(h.views) == 0 { // không ai xem thì khỏi so sánh; người vào sau luôn nhận trọn trạng thái trước
+		h.state, h.rows = st, nil
+		return
+	}
+	if h.rows == nil && h.state != nil {
+		h.rows = byID(h.state.Rows)
+	}
 	d := frame{Ready: st.Ready, CPU: st.CPU, Machine: st.Machine, Now: st.Now}
-	next := make(map[model.ID]model.Row, len(st.Rows))
+	next := byID(st.Rows)
 	for _, r := range st.Rows {
-		next[r.ID] = r
 		if old, ok := h.rows[r.ID]; !ok || old != r {
 			d.Rows = append(d.Rows, r)
 		}
@@ -57,7 +66,6 @@ func (h *hub) publish(st *model.State) {
 			d.Gone = append(d.Gone, id)
 		}
 	}
-	h.seq++
 	h.state, h.rows, h.delta = st, next, d
 	for v := range h.views {
 		select {
@@ -67,11 +75,21 @@ func (h *hub) publish(st *model.State) {
 	}
 }
 
+func byID(rows []model.Row) map[model.ID]model.Row {
+	out := make(map[model.ID]model.Row, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r
+	}
+	return out
+}
+
 func (h *hub) find(id model.ID) (model.Row, bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	r, ok := h.rows[id]
-	return r, ok
+	for _, r := range h.rowsNow() {
+		if r.ID == id {
+			return r, true
+		}
+	}
+	return model.Row{}, false
 }
 
 func (h *hub) rowsNow() []model.Row {
@@ -84,14 +102,7 @@ func (h *hub) rowsNow() []model.Row {
 }
 
 func (h *hub) hasPath(path string) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	for _, r := range h.rows {
-		if r.Path == path {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(h.rowsNow(), func(r model.Row) bool { return r.Path == path })
 }
 
 func (h *hub) watched() bool {
@@ -110,6 +121,18 @@ func (h *hub) join() chan struct{} {
 	default:
 	}
 	return v
+}
+
+// Goto mở một tab ở cửa sổ đang có, hoặc ở cửa sổ sắp mở.
+func (s *Server) Goto(tab string) {
+	h := &s.hub
+	h.mu.Lock()
+	h.open = tab
+	h.mu.Unlock()
+	select {
+	case h.wake <- struct{}{}:
+	default:
+	}
 }
 
 func (h *hub) leave(v chan struct{}) {
@@ -142,6 +165,9 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 	var seen uint64
 	for {
 		if f, seq, ok := s.hub.after(seen); ok {
+			s.hub.mu.Lock()
+			f.Go, s.hub.open = s.hub.open, ""
+			s.hub.mu.Unlock()
 			if f.Full {
 				f.Version, f.Demo = Version, s.opt.Demo
 			}

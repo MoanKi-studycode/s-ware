@@ -56,6 +56,7 @@ type Engine struct {
 	// Trusted cho biết người dùng đã bấm tin cậy mục nào. Đặt trước lần Feed đầu tiên.
 	Trusted func(key string) bool
 	byPID   map[uint32]model.ID
+	strains [3]strain
 }
 
 func New() *Engine {
@@ -168,6 +169,7 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 	e.families(s, st.Rows)
 	vmUsers(st.Rows)
 	if valid {
+		e.slow(s, st)
 		e.after(s.At, loads)
 	}
 	for id, t := range e.procs {

@@ -2,6 +2,7 @@
 package model
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -307,6 +308,10 @@ type Part struct {
 	Hours    uint64 `json:"hours,omitempty"`
 	Unsafe   uint64 `json:"unsafe,omitempty"` // số lần mất điện đột ngột
 	Errors   uint64 `json:"errors,omitempty"`
+	Daily    uint64 `json:"daily,omitempty"` // byte ghi mỗi ngày, đo trong Days ngày gần nhất
+	Days     int    `json:"days,omitempty"`
+	Left     int    `json:"left,omitempty"`   // số ngày ước tính tới khi hết tuổi thọ, theo mức ghi trên
+	LeftOn   uint64 `json:"leftOn,omitempty"` // số giờ bật máy còn lại, theo mức dùng từ trước tới nay
 
 	// Pin
 	Design uint32 `json:"design,omitempty"` // mWh
@@ -366,6 +371,53 @@ type Source interface {
 	Plan(kind, id, to string) ([]Change, error)
 	// Apply làm từng bước, trả về số bước đã xong. Bước nào có trạng thái hiện tại khác From thì dừng lại.
 	Apply([]Change) (done int, err error)
+
+	// Autoruns báo loại mục tự chạy vừa bị đổi trong Windows: startup, service, task.
+	Autoruns() <-chan string
+
+	// Hai hàm dưới đọc nhiều file nên chạy lâu, và dừng khi ctx đóng. seen nhận số file đã xem.
+	Junk(ctx context.Context, seen func(int)) ([]Junk, error)
+	Hunt(ctx context.Context, seen func(int)) ([]Stray, error)
+	// Clean xóa hẳn các loại file thừa đã chọn. Trash đưa một file vào Thùng rác.
+	Clean(ctx context.Context, kinds []string) (freed uint64, err error)
+	Trash(Stray) error
+	Settings(page string) error // mở trang cài đặt của Windows: storage, defender
+}
+
+// Junk là một loại file thừa.
+type Junk struct {
+	Kind  string   `json:"kind"` // temp, crash, shader, browser, bin
+	Bytes uint64   `json:"bytes"`
+	Files int      `json:"files"`
+	Kept  uint64   `json:"kept,omitempty"` // phần giữ lại vì còn mới hoặc đang được dùng
+	Open  []string `json:"open,omitempty"` // trình duyệt đang mở nên bộ nhớ đệm của nó được giữ nguyên
+}
+
+// Stray là một file chạy được nằm ở chỗ mã độc hay nấp.
+type Stray struct {
+	Path   string    `json:"path"`
+	Hidden bool      `json:"hidden,omitempty"`
+	Lair   bool      `json:"-"` // nằm ngay trong thư mục dữ liệu, nơi phần mềm bình thường không đặt file chạy
+	Posing bool      `json:"-"` // nội dung là chương trình nhưng mang đuôi tài liệu hoặc ảnh
+	File   *FileInfo `json:"file,omitempty"`
+	Risk   *Risk     `json:"risk,omitempty"`
+}
+
+// Episode là một đợt máy nặng.
+type Episode struct {
+	Kind  string    `json:"kind"`  // cpu, mem, disk
+	Start int64     `json:"start"` // mili giây Unix
+	End   int64     `json:"end"`   // khi Live thì là lần đo gần nhất
+	Peak  float64   `json:"peak"`  // phần trăm
+	Live  bool      `json:"live,omitempty"`
+	Top   []Culprit `json:"top"`
+}
+
+// Culprit là một chương trình góp phần vào đợt đó, tính trung bình cả đợt.
+type Culprit struct {
+	Name  string  `json:"name"`
+	Path  string  `json:"path,omitempty"`
+	Value float64 `json:"value"` // cpu: phần trăm; mem: byte; disk: byte mỗi giây
 }
 
 var (
@@ -383,6 +435,7 @@ var (
 	ErrSlow      = errors.New("chưa xong, không rõ kết quả")
 	ErrOff       = errors.New("dịch vụ đang bị vô hiệu hóa")
 	ErrNoDelay   = errors.New("dịch vụ này không khởi động trễ được")
+	ErrInUse     = errors.New("file đang được dùng")
 	ErrDeclined  = errors.New("người dùng không cấp quyền quản trị")
 )
 
@@ -480,7 +533,8 @@ type State struct {
 	Now     Point
 	History []Point // cũ trước, gồm cả Now
 	Rows    []Row
-	Usage   []Usage // cùng thứ tự với Rows
+	Usage   []Usage   // cùng thứ tự với Rows
+	Slow    []Episode // các đợt máy nặng vừa bắt đầu, vừa kết thúc, hoặc tới lúc ghi lại
 }
 
 // Heavy là một nhóm chương trình đang chiếm nhiều tài nguyên.

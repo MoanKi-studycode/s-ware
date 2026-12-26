@@ -18,6 +18,9 @@ const (
 	home     = `C:\Users\An\`
 )
 
+// newAfter là lúc một chương trình tự thêm mình vào mục khởi động, để xem được phần báo mục mới.
+const newAfter = 45 * time.Second
+
 type app struct {
 	model.Proc
 	load  float64 // phần trăm toàn máy
@@ -39,18 +42,28 @@ type Machine struct {
 	idle   time.Duration
 	out    model.Sample
 	odd    bool              // có chương trình lạ
+	late   bool              // một mục khởi động vừa tự thêm mình vào
 	states map[string]string // trạng thái người dùng đã đổi
+	gone   map[string]bool   // file thừa và file lạ đã dọn
+
+	changes chan string
 }
 
 // New tạo máy giả. strange thêm vài chương trình có dấu hiệu lạ.
 func New(strange bool) *Machine { return newAt(strange, time.Now) }
 
 func newAt(strange bool, now func() time.Time) *Machine {
-	m := &Machine{rng: rand.New(rand.NewPCG(1, 2)), now: now, born: now(), last: now(), states: map[string]string{}}
+	m := &Machine{rng: rand.New(rand.NewPCG(1, 2)), now: now, born: now(), last: now(), states: map[string]string{}, gone: map[string]bool{}, changes: make(chan string, 4)}
 	m.windows()
 	m.user()
 	if m.odd = strange; strange {
 		m.strange()
+		time.AfterFunc(newAfter, func() {
+			m.mu.Lock()
+			m.late = true
+			m.mu.Unlock()
+			m.changes <- "startup"
+		})
 	}
 	return m
 }

@@ -8,8 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Interface laid out like Task Manager with ten tabs: PC check, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
+- Interface laid out like Task Manager with eleven tabs: PC check, Scan and clean, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
 - PC check tab: which programs are slowing the computer, based on averages over a few minutes, which services and startup items can be turned off and what you lose, and the results of looking for signs of malware. A WSL virtual machine is named after the app that uses it.
+- A notification next to the clock when a program adds itself to startup, services or scheduled tasks. You can turn the item off right in the PC check tab.
+- A 7-day record of slowdowns: CPU, RAM or disk, when, and which programs caused them.
+- Game mode: suspends the background programs you pick and lets them run again with one button. It can also be switched from the notification area. Quitting S-ware lets everything run again too.
+- Turn off several items at once in the PC check tab, with one confirmation and one undo for the whole batch.
+- Scan and clean tab: finds strange files in temporary folders, Downloads, the desktop, AppData and shared folders, and moves them to the Recycle Bin if you want. Cleans old temporary files, old crash reports, caches and the Recycle Bin, always keeping files that are recent or in use.
+- Predicts when an SSD reaches its end of life, based on daily writes.
 - The Processes tab groups each program with everything it started and shows who opened it. Switch to "By start time" to see what started together.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.
@@ -31,7 +37,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - GPU column for each process.
 - Hardware tab: health of drives, battery, RAM and graphics cards, with the hardware errors Windows logged in the last 30 days.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
-- Interface in Vietnamese (default) and English, with light and dark themes. Your choices are kept after S-ware closes. Served by a local server that listens only on `127.0.0.1`.
+- Interface in Vietnamese (default) and English, with light and dark themes. The language and theme buttons show the current choice. Your choices are kept after S-ware closes. Served by a local server that listens only on `127.0.0.1`.
 - Icon in the notification area that can show the CPU, RAM or GPU percentage. Click it for a quick view; you choose which numbers it shows.
 - Seamless window with no separate title bar. The top always shows CPU, RAM, disk and network use.
 - Remaining life of SSDs, as a percentage.

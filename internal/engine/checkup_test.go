@@ -31,13 +31,14 @@ func TestHeavyIsJudgedByGroupAndAverage(t *testing.T) {
 		model.Row{Name: "light.exe", CPU: 4, Category: CatApp},
 		model.Row{Name: "sync.exe", Mem: 3 << 30, Category: CatBackground},
 		model.Row{Name: "dwm.exe", CPU: 9, Category: CatCore, Locked: true},
-		model.Row{Name: "odd.exe", CPU: 30, Category: CatUnknown, Window: "Cửa sổ"},
+		model.Row{Name: "odd.exe", Path: "x", CPU: 30, Category: CatUnknown, Window: "Cửa sổ"},
+		model.Row{Name: "vmmemWSL", Mem: 4 << 30, Category: CatUnknown}, // vmwp.exe đã thoát nên không còn gì chứng minh nó là máy ảo
 	)
 	got := map[string]string{}
 	for _, h := range Check(st, nil, nil).Heavy {
 		got[h.Root] = h.Say
 	}
-	want := map[string]string{"1-1": "yours", "103-4": "idle", "104-5": "core", "105-6": "unknown"}
+	want := map[string]string{"1-1": "yours", "103-4": "idle", "104-5": "core", "105-6": "unknown", "106-7": "blank"}
 	if len(got) != len(want) {
 		t.Fatalf("muốn %v, được %v", want, got)
 	}
@@ -128,6 +129,19 @@ func TestSpareServiceCountsOnlyWhatItWouldFree(t *testing.T) {
 	got := Check(st, []model.Service{run("Game", CatApp, "", 1), run("GameNet", CatApp, "", 2), run("Tiny", CatApp, "", 3), run("Chat", CatApp, "", 4)}, nil).Spare
 	if len(got) != 2 || got[0].ID != "Game" || got[0].Mem != 60<<20 || got[1].Mem != 20<<20 {
 		t.Fatalf("mỗi dịch vụ chỉ nhận phần của nó, bỏ mục quá nhỏ và ứng dụng đang mở: %+v", got)
+	}
+}
+
+// Tiến trình không có file thì không bao giờ có chữ ký, nên không được để người dùng chờ mãi.
+func TestNoFileIsNotPending(t *testing.T) {
+	if got := ofProc(&model.Proc{Name: "vmmemWSL"}); got != CatUnknown {
+		t.Errorf("được %q", got)
+	}
+	if got := ofProc(&model.Proc{Name: "a.exe", Path: `C:\a.exe`}); got != CatPending {
+		t.Errorf("có file mà chưa xét xong: %q", got)
+	}
+	if got := ofProc(&model.Proc{Name: "System", Locked: true}); got != CatCore {
+		t.Errorf("phần của nhân: %q", got)
 	}
 }
 

@@ -13,7 +13,7 @@ function walk(a, b, at) {
     if (letters.test(b.toString())) wrong.push(`${at}: còn tiếng Việt`);
   } else if (typeof a === 'string') {
     if (!b) wrong.push(`${at}: trống`);
-    if (letters.test(b) && at !== '.T.otherLang') wrong.push(`${at}: còn tiếng Việt`);
+    if (letters.test(b)) wrong.push(`${at}: còn tiếng Việt`);
   } else {
     for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
       if (!(k in a)) wrong.push(`${at}.${k}: thiếu ở vi.js`);

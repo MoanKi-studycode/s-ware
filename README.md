@@ -9,11 +9,12 @@ S-ware is a Windows app that shows you what is running on your PC, whether each 
 
 ## What works today
 
-The layout follows Task Manager and shows real numbers from the running machine. The interface is in Vietnamese by default. Select **English** at the bottom left to switch.
+The layout follows Task Manager and shows real numbers from the running machine. The interface is in Vietnamese by default. Select the button with the globe icon at the bottom left to switch to English.
 
 | Tab | Shows |
 |---|---|
-| PC check | Programs slowing the computer, what can be turned off and what you lose, signs of malware, and what was checked |
+| PC check | Programs slowing the computer, what can be turned off and what you lose, signs of malware, items that just added themselves to startup, slowdowns over the last 7 days, and game mode |
+| Scan and clean | Strange files in the places malware likes to hide, and junk files that can be removed. S-ware only lists them; nothing is removed until you choose |
 | Processes | Apps, background processes and Windows processes, grouped by the program that opened them or by start time, with the publisher taken from the digital signature, CPU, GPU, RAM, read/write speed and network speed |
 | Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
 | Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, with an on/off switch and whether the app is running now |
@@ -21,12 +22,14 @@ The layout follows Task Manager and shows real numbers from the running machine.
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |
 | Safety | Unusual signs found on the machine, with reasons, and what could not be checked |
-| Hardware | Health and remaining life of drives, battery, RAM and graphics cards, and the hardware errors Windows logged in the last 30 days |
+| Hardware | Health and remaining life of drives, the date an SSD may reach its end of life, battery, RAM and graphics cards, and the hardware errors Windows logged in the last 30 days |
 | Changes | What you have turned on, turned off or changed, with an undo button for each change |
 
 Every item belongs to one of [seven groups](docs/DESIGN.md#groups), with an explanation of what happens if you turn it off. Remote control software that is running is always pointed out at the top of the window.
 
 Click the icon in the notification area for a quick view of CPU, RAM, GPU, temperature, disk and network. Right-click it to choose which numbers the quick view shows, and to make the icon show the CPU, RAM or GPU percentage.
+
+When a program adds itself to startup, services or scheduled tasks, S-ware tells you next to the clock. Turn this off in the PC check tab.
 
 Select a row to see its command line, signature, version, network connections and the program that opened it. Every action goes through a Windows confirmation dialog.
 
@@ -80,6 +83,8 @@ The table below holds the values used in the code. They will be tuned as more re
 | Runs in place of another program, but is signed or could not be checked | 20 | |
 | Unsigned program moving data steadily for over 10 minutes with no window | 20 | |
 | Unsigned program using a lot of CPU or GPU for over 5 minutes with no window | 25 | |
+| Unsigned program file sitting directly in a data folder such as `AppData\Roaming` | 25 | |
+| Unsigned program file marked hidden inside a user folder | 25 | |
 | CPU or GPU use drops the moment Task Manager opens, twice in a row | 30 | |
 | Per-user COM registration points to an unsigned file | 30 | |
 | A signed app loads an unsigned DLL next to it, in a user folder | 30 | |
@@ -90,6 +95,7 @@ The table below holds the values used in the code. They will be tuned as more re
 | File name contains text-reversing characters, or two extensions such as `.pdf.exe` | 50 | |
 | Driver on Microsoft's block list | 50 | Yes |
 | The Run box ran a command that downloads code | 60 | |
+| File is a program but has a picture or document extension | 60 | |
 | Service or task exists in the registry but Windows does not list it | 60 | Yes |
 | Broken signature: the file changed after signing, or the certificate was revoked | 70 | Yes |
 | The running code does not match the file on disk | 70 | Yes |

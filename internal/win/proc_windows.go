@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unicode/utf16"
@@ -156,6 +157,11 @@ type Machine struct {
 	sids  chan string
 	slow  slowParts
 
+	changes chan string // loại mục tự chạy vừa đổi
+
+	// quiet là không có ai đang nhìn S-ware. Suy ra từ nhịp lấy mẫu: có người xem thì 2 giây một lần, không thì 5 giây.
+	quiet atomic.Bool
+
 	mu       sync.Mutex // giữ các trường bên dưới
 	known    map[model.ID]*info
 	names    map[string]string // mã tài khoản -> tên, trống khi đang hỏi
@@ -166,9 +172,11 @@ type Machine struct {
 func NewMachine() *Machine {
 	m := &Machine{
 		buf: make([]byte, 512<<10), name: make([]uint16, 32<<10), hw: hardware(), wins: map[uint32]window{},
-		files: newFiles(), sids: make(chan string, 64), known: map[model.ID]*info{},
+		files: newFiles(), sids: make(chan string, 64), changes: make(chan string, 8), known: map[model.ID]*info{},
 		names: map[string]string{"S-1-5-18": "SYSTEM", "S-1-5-19": "LOCAL SERVICE", "S-1-5-20": "NETWORK SERVICE"},
 	}
+	m.quiet.Store(true)
+	go m.files.work(&m.quiet)
 	m.drv.load()
 	go m.accounts()
 	go m.watchServices()
@@ -176,6 +184,7 @@ func NewMachine() *Machine {
 	go m.disks.watch()
 	go m.gpu.watch()
 	go m.watchDeep()
+	go m.watchAutoruns()
 	return m
 }
 
@@ -185,7 +194,9 @@ func (m *Machine) Sample() (*model.Sample, error) {
 		return nil, err
 	}
 	m.turn++
-	m.out.At = time.Now()
+	now := time.Now()
+	m.quiet.Store(now.Sub(m.out.At) > 3500*time.Millisecond)
+	m.out.At = now
 	m.out.Procs = m.out.Procs[:0]
 	windows(m.wins)
 	m.mu.Lock()

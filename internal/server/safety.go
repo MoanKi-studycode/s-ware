@@ -172,7 +172,7 @@ func (s *Server) safety(w http.ResponseWriter, _ *http.Request) {
 	}
 	s.remember("safety", paths)
 	s.mu.Lock()
-	s.labels = labels
+	s.labels["safety"] = labels
 	s.mu.Unlock()
 	reply(w, out)
 }
@@ -196,7 +196,10 @@ func (s *Server) setTrust(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	label, ok := s.labels[req.Key]
+	label, ok := s.labels["safety"][req.Key]
+	if !ok {
+		label, ok = s.labels["hunt"][req.Key]
+	}
 	s.mu.Unlock()
 	if !ok {
 		failWith(w, model.ErrGone)

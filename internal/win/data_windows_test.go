@@ -38,6 +38,8 @@ func TestStructSizes(t *testing.T) {
 		"D3DKMT_ADAPTERINFO":            {unsafe.Sizeof(adapterInfo{}), 20},
 		"D3DKMT_ADAPTER_PERFDATA":       {unsafe.Sizeof(adapterPerf{}), 64},
 		"D3DKMT_QUERYADAPTERINFO":       {unsafe.Sizeof(adapterQuery{}), 24},
+		"SHQUERYRBINFO":                 {unsafe.Sizeof(binInfo{}), 24},
+		"SHFILEOPSTRUCTW":               {unsafe.Sizeof(fileOp{}), 56},
 		"BITMAPINFO":                    {unsafe.Sizeof(bitmapInfo{}), 44},
 	} {
 		if c.got != c.want {

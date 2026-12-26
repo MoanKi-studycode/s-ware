@@ -118,6 +118,7 @@ func (s *Server) hardware(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 	engine.HealthOf(health)
+	s.wear.fill(health.Parts, s.now())
 	for i := range health.Parts {
 		p := &health.Parts[i]
 		tidy(&p.Name, &p.Model, &p.Maker, &p.Slot, &p.Driver, &p.DriverDate) // tên do nhà sản xuất tự ghi

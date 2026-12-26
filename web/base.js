@@ -24,6 +24,7 @@ if (window.chrome?.webview) document.documentElement.dataset.shell = '';
 // Thả một file vào cửa sổ thì trình duyệt sẽ rời trang để mở file đó.
 for (const type of ['dragover', 'drop']) addEventListener(type, (e) => e.preventDefault());
 
+const otherLang = LOCALE.startsWith('vi') ? 'en' : 'vi';
 const $ = (id) => document.getElementById(id);
 
 // h dựng phần tử. Tên và đường dẫn do chương trình lạ tự đặt, nên chữ luôn đi vào bằng

@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 
@@ -325,9 +326,7 @@ type fileEntry struct {
 }
 
 func newFiles() *files {
-	f := &files{info: map[string]*fileEntry{}, jobs: make(chan string, 4096)}
-	go f.work()
-	return f
+	return &files{info: map[string]*fileEntry{}, jobs: make(chan string, 4096)}
 }
 
 // get trả về nil khi chưa có kết quả, đồng thời xếp file vào hàng chờ kiểm tra.
@@ -381,12 +380,22 @@ func onNetwork(nt string) bool {
 		strings.HasPrefix(low, `\device\webdavredirector\`)
 }
 
-func (f *files) work() {
+// work là việc nặng nhất của S-ware: vài giây CPU mỗi lần mở máy. Không ai đang nhìn thì chạy ở chế độ nền của Windows, để
+// CPU, ổ đĩa và RAM luôn dành cho chương trình khác trước.
+func (f *files) work(quiet *atomic.Bool) {
 	runtime.LockOSThread()
-	const belowNormal, currentThread = -1, ^uintptr(1)
-	low := belowNormal
+	const belowNormal, currentThread, backgroundOn, backgroundOff = -1, ^uintptr(1), 0x10000, 0x20000
+	low, behind := belowNormal, false
 	procThreadPriority.Call(currentThread, uintptr(low)) // nhường máy cho chương trình người dùng đang mở
 	for nt := range f.jobs {
+		if q := quiet.Load(); q != behind {
+			mode := uintptr(backgroundOff)
+			if q {
+				mode = backgroundOn
+			}
+			procThreadPriority.Call(currentThread, mode)
+			behind = q
+		}
 		key := strings.ToLower(nt)
 		f.mu.Lock()
 		old := f.info[key].info
