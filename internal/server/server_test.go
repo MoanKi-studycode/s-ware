@@ -30,6 +30,7 @@ type fakeSource struct {
 	tasks    []model.Task
 	startup  []model.Startup
 	findings []model.Finding
+	linux    []string
 	needs    []string // dịch vụ bị kéo theo
 	during   func()
 	failAt   int
@@ -99,6 +100,11 @@ func (f *fakeSource) Clean(_ context.Context, kinds []string) (uint64, error) {
 }
 func (f *fakeSource) Trash(x model.Stray) error {
 	f.did = append(f.did, "trash "+x.Path)
+	return f.err
+}
+func (f *fakeSource) Linux() ([]string, error) { return f.linux, nil }
+func (f *fakeSource) StopLinux() error {
+	f.did = append(f.did, "linux off")
 	return f.err
 }
 func (f *fakeSource) Settings(page string) error {

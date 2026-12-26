@@ -84,6 +84,15 @@ var vi = Text{
 	GameNoPick: "Bạn chưa chọn chương trình nào để tạm dừng. Hãy chọn trong tab Kiểm tra máy.",
 	GameLeft:   "Windows không cho đụng tới:",
 
+	LinuxOff:     "Tắt máy ảo WSL",
+	LinuxAsk:     "Tắt máy ảo WSL để lấy lại %s RAM?",
+	LinuxNone:    "Không có bản Linux nào đang chạy trong đó.",
+	LinuxStops:   "Các bản Linux sau đang chạy và sẽ bị dừng:",
+	LinuxApps:    "Ứng dụng đang dùng tới Linux:",
+	LinuxNote:    "Việc chưa lưu trong Linux sẽ mất. Bản Linux và file của bạn vẫn còn nguyên, cần thì mở lại như bình thường.",
+	LinuxHeld:    "Khởi động lại dịch vụ WSL",
+	LinuxHeldAsk: "Linux đã tắt nhưng Windows vẫn giữ %s RAM của máy ảo.\n\nKhởi động lại dịch vụ WSL để thử lấy lại? Windows sẽ hỏi quyền quản trị. Nếu vẫn không được thì phải khởi động lại máy.",
+
 	Clean:     "Dọn file thừa",
 	CleanAsk:  "Xóa hẳn %s file thừa?",
 	CleanNote: "Các file này không vào Thùng rác nên không lấy lại được. File đang được dùng sẽ được giữ nguyên.",

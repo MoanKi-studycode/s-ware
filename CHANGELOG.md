@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Turn off several items at once in the PC check tab, with one confirmation and one undo for the whole batch.
 - Scan and clean tab: finds strange files in temporary folders, Downloads, the desktop, AppData and shared folders, and moves them to the Recycle Bin if you want. Cleans old temporary files, old crash reports, caches and the Recycle Bin, always keeping files that are recent or in use.
 - Predicts when an SSD reaches its end of life, based on daily writes.
+- Turn off the WSL virtual machine to get its RAM back, without administrator rights. S-ware shows which Linux distributions run in it and which apps use it. If Linux is off but Windows still holds the RAM, S-ware says so and tries restarting the WSL service.
 - The Processes tab groups each program with everything it started and shows who opened it. Switch to "By start time" to see what started together.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.

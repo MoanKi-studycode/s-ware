@@ -73,6 +73,7 @@ type Server struct {
 
 	autoruns *autoruns
 	slow     *slowLog
+	linux    linuxList
 	wear     *wearLog
 	game     *game
 	sweeping sync.Mutex // mỗi lúc chỉ quét hoặc dọn một việc
@@ -157,6 +158,7 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("POST /api/clean", s.auth(s.clean))
 	mux.HandleFunc("POST /api/trash", s.auth(s.trash))
 	mux.HandleFunc("POST /api/settings", s.auth(s.settings))
+	mux.HandleFunc("POST /api/linux", s.auth(s.stopLinux))
 	s.route(mux)
 	return s, nil
 }
@@ -433,7 +435,7 @@ func fail(w http.ResponseWriter, status int, code string) {
 var conflicts = map[error]string{
 	model.ErrCore: "core", model.ErrNeeded: "needed", model.ErrProtected: "protected", model.ErrViewOnly: "viewonly", model.ErrSame: "same",
 	model.ErrChanged: "changed", model.ErrRefused: "refused", model.ErrSlow: "slow", model.ErrOff: "off", model.ErrDeclined: "declined",
-	model.ErrNoDelay: "nodelay", model.ErrInUse: "inuse",
+	model.ErrNoDelay: "nodelay", model.ErrInUse: "inuse", model.ErrHeld: "held",
 }
 
 func failWith(w http.ResponseWriter, err error) {

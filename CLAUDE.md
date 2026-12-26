@@ -96,6 +96,8 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/install_windows.go` | Cài vào thư mục người dùng chọn, khóa quyền ghi, gỡ cài đặt |
 | `internal/win/watch_windows.go` | Nhờ Windows báo khi có mục tự chạy mới (`Autoruns`) |
 | `internal/win/clean_windows.go` | Đo và dọn file thừa, quét file lạ, đưa vào Thùng rác |
+| `internal/win/linux_windows.go` | Bản Linux đang chạy trong WSL, tắt máy ảo WSL |
+| `internal/win/memory_windows.go` | Trả lại vùng đệm 32 MB mà S-ware không dùng |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/server/checkup.go` | Tab Kiểm tra máy, và số liệu cho khay hệ thống |
@@ -104,6 +106,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/server/game.go` | Chế độ chơi game, và cho chạy lại sau khi bị tắt ngang |
 | `internal/server/batch.go` | Tắt nhiều mục một lần |
 | `internal/server/clean.go` | Tab Quét và dọn, gửi tiến độ từng dòng |
+| `internal/server/linux.go` | Tắt máy ảo WSL, và nói thật khi Windows chưa trả RAM |
 | `internal/server/safety.go` | Tab An toàn và danh sách tin cậy |
 | `internal/server/prefs.go` | Lựa chọn của người dùng (ngôn ngữ, nền, cột đang xếp) |
 | `internal/server/setup.go` | Máy chủ của cửa sổ cài đặt |
@@ -161,11 +164,12 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 - Màu lấy từ biến CSS ở `:root` và `[data-theme=dark]`. Kiểm tra cả nền sáng và nền tối.
 - Không báo trạng thái chỉ bằng màu, luôn kèm chữ.
 - Mọi câu chữ nằm trong `web/vi.js` và `web/en.js`, hoặc `internal/lang` nếu do Go hiện ra. Thêm câu nào thì thêm ở cả hai thứ tiếng. Tên dễ hiểu của tiến trình Windows nằm trong bảng `ABOUT`.
+- Bảng (`Grid` trong `app.js`) chỉ dựng những dòng đang nhìn thấy. Tìm một dòng thì dùng `find()`, đừng dùng `shown`. Đổi chiều cao dòng trong `style.css` thì đổi cả `ROW` và `SECTION`.
 - Lưu lựa chọn của người dùng bằng `store` trong `base.js`, không dùng `localStorage`: mỗi lần chạy S-ware dùng một cổng khác nên trình duyệt quên hết.
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: mười một tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, báo mục mới tự chạy, nhật ký máy nặng, chế độ chơi game, quét file lạ và dọn máy, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: mười một tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, báo mục mới tự chạy, nhật ký máy nặng, chế độ chơi game, quét file lạ và dọn máy, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán". File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

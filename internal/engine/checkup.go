@@ -65,6 +65,7 @@ type group struct {
 	window  bool
 	locked  bool
 	vm      bool // có máy ảo
+	wsl     bool // máy ảo đó là của WSL
 	users   []string
 	hosts   int // số tiến trình là dịch vụ
 	cats    map[string]bool
@@ -128,6 +129,7 @@ func gather(st *model.State) (map[string]*group, map[uint32]*model.Row, map[uint
 		g.Span, g.mem = max(g.Span, u.Span), g.mem+r.Mem
 		g.window, g.locked = g.window || r.Window != "", g.locked || r.Locked
 		// Tên thì ai cũng đặt được, nhưng chỉ tiến trình của nhân Windows mới bị khóa mà không có file.
+		g.wsl = g.wsl || IsWSL(r)
 		g.vm = g.vm || r.System && strings.HasPrefix(strings.ToLower(r.Name), "vmmem") || r.Microsoft && r.System && strings.EqualFold(r.Name, "vmwp.exe")
 		g.users = append(g.users, strings.Fields(r.VMFor)...)
 		if r.Services != "" {
@@ -138,6 +140,10 @@ func gather(st *model.State) (map[string]*group, map[uint32]*model.Row, map[uint
 	}
 	return groups, byPID, own
 }
+
+// IsWSL cho biết r có phải phần bộ nhớ của máy ảo WSL không. Chỉ xét tên và việc nó không có file, nên chỉ dùng để giải thích và
+// để hiện nút tắt WSL. Nút đó gọi công cụ của Windows chứ không đụng vào tiến trình này, nên mượn tên cũng không lợi dụng được gì.
+func IsWSL(r *model.Row) bool { return r.Path == "" && strings.EqualFold(r.Name, "vmmemWSL") }
 
 func heavy(root string, g *group, memTotal uint64) (model.Heavy, bool) {
 	h := model.Heavy{Root: root, CPU: round1(g.CPU), GPU: round1(g.GPU), Mem: g.mem, IO: math.Round(g.IO), Net: math.Round(g.Net)}
@@ -159,8 +165,10 @@ func heavy(root string, g *group, memTotal uint64) (model.Heavy, bool) {
 	switch {
 	case g.strange:
 		h.Say = "unknown"
+	case g.wsl:
+		h.Say, h.Users = "wsl", g.users
 	case g.vm:
-		h.Say, h.Users = "vm", g.users
+		h.Say = "vm"
 	case g.cats[CatUnknown]:
 		h.Say = "blank" // không có file nào để nói là tốt hay xấu
 	case g.locked || g.cats[CatCore]:

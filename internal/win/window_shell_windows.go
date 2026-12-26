@@ -31,6 +31,7 @@ var (
 	procIsIconic         = user32.NewProc("IsIconic")
 	procIsZoomed         = user32.NewProc("IsZoomed")
 	procSetWindowPos     = user32.NewProc("SetWindowPos")
+	procSetTimer         = user32.NewProc("SetTimer")
 	procGetClientRect    = user32.NewProc("GetClientRect")
 	procGetWindowRect    = user32.NewProc("GetWindowRect")
 	procGetDpiForWindow  = user32.NewProc("GetDpiForWindow")
@@ -52,6 +53,7 @@ const (
 	wmNcCalcSize    = 0x0083
 	wmNcHitTest     = 0x0084
 	wmDpiChanged    = 0x02E0
+	wmTimer         = 0x0113
 	wmJobs          = 0x8003
 
 	frameClass = "SwareWindow"
@@ -224,9 +226,13 @@ func (f *Frame) create(url string, done func(error)) {
 		f.view = v
 		f.fit()
 		v.focus()
+		procSetTimer.Call(h, tidyTimer, 30_000, 0)
 		done(nil)
 	})
 }
+
+// tidyTimer là đồng hồ nhắc trang web trả lại RAM. Windows tự hủy nó cùng cửa sổ.
+const tidyTimer = 1
 
 // paint chọn nền sáng hay tối và nền Mica cho cửa sổ.
 func (f *Frame) paint() {
@@ -342,6 +348,11 @@ func frameProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		if wparam != minimized {
 			f.fit()
 		}
+		return 0
+	case wmTimer:
+		const minutes5 = 5 * 60_000 // lần đầu sớm hơn, để bỏ phần chỉ dùng lúc mở trang
+		procSetTimer.Call(hwnd, tidyTimer, minutes5, 0)
+		f.view.tidy()
 		return 0
 	case wmMove:
 		f.view.moved()

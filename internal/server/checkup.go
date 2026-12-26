@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"slices"
 
 	"github.com/MoanKi-studycode/s-ware/internal/engine"
 	"github.com/MoanKi-studycode/s-ware/internal/model"
@@ -28,6 +29,9 @@ func (s *Server) checkup(w http.ResponseWriter, _ *http.Request) {
 		engine.StartupRisk(&startup[i], s.Trusted)
 	}
 	out := engine.Check(s.hub.now(), services, startup)
+	if slices.ContainsFunc(out.Heavy, func(h model.Heavy) bool { return h.Say == "wsl" }) {
+		out.Linux = s.linux.now(s.opt.Source)
+	}
 	paths := map[string]string{}
 	for i := range out.Spare {
 		x := &out.Spare[i]

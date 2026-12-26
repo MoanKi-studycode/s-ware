@@ -329,3 +329,44 @@ func TestHubRestsWhenNobodyWatches(t *testing.T) {
 		t.Error("vẫn phải tra được tiến trình khi không ai xem")
 	}
 }
+
+func TestTurningOffWSL(t *testing.T) {
+	f := start(t)
+	defer func(d time.Duration) { vmWait = d }(vmWait)
+	vmWait = 50 * time.Millisecond
+	vm := model.Row{ID: model.ID{PID: 9, Start: 9}, Name: "vmmemWSL", Mem: 4 << 30, VMFor: "1-1"}
+	docker := model.Row{ID: model.ID{PID: 1, Start: 1}, Name: "Docker Desktop.exe", Title: "Docker Desktop", Path: "x"}
+	off := func() (string, []string) {
+		f.asked, f.src.did = nil, nil
+		return code(f.call("POST", "/api/linux", "{}", nil)), f.src.did
+	}
+	if got, did := off(); got != "gone" || len(did) != 0 || len(f.asked) != 0 {
+		t.Fatalf("không có máy ảo mà vẫn làm: %q %v", got, did)
+	}
+	f.hub.publish(&model.State{Ready: true, Rows: []model.Row{docker, vm}})
+	f.src.linux = []string{"Ubuntu"}
+	f.answer = false
+	if got, did := off(); got != "cancelled" || len(did) != 0 {
+		t.Fatalf("người dùng từ chối mà vẫn tắt: %q %v", got, did)
+	}
+	if len(f.asked) != 1 || !strings.Contains(f.asked[0], "Ubuntu") || !strings.Contains(f.asked[0], "Docker Desktop") {
+		t.Fatalf("hộp xác nhận phải nêu thứ sẽ bị dừng: %q", f.asked)
+	}
+	// Linux tắt mà Windows không trả RAM: phải hỏi thêm rồi mới khởi động lại dịch vụ, và không được báo là đã xong.
+	f.answer = true
+	got, did := off()
+	if got != "held" || len(f.asked) != 2 || !slices.Contains(did, "linux off") || !slices.Contains(did, "run WSLService stopped") {
+		t.Fatalf("được %q, hỏi %d lần, đã làm %v", got, len(f.asked), did)
+	}
+	if n := len(f.history.list()); n != 0 {
+		t.Errorf("khởi động lại dịch vụ không phải thay đổi cần hoàn tác, có %d dòng", n)
+	}
+	go func() {
+		time.Sleep(10 * time.Millisecond)
+		f.hub.publish(&model.State{Ready: true, Rows: []model.Row{docker}})
+	}()
+	vmWait = 5 * time.Second
+	if got, _ := off(); got != "" || len(f.asked) != 1 {
+		t.Errorf("RAM đã được trả lại mà báo %q, hỏi %d lần", got, len(f.asked))
+	}
+}

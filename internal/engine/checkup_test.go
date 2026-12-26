@@ -32,13 +32,14 @@ func TestHeavyIsJudgedByGroupAndAverage(t *testing.T) {
 		model.Row{Name: "sync.exe", Mem: 3 << 30, Category: CatBackground},
 		model.Row{Name: "dwm.exe", CPU: 9, Category: CatCore, Locked: true},
 		model.Row{Name: "odd.exe", Path: "x", CPU: 30, Category: CatUnknown, Window: "Cửa sổ"},
-		model.Row{Name: "vmmemWSL", Mem: 4 << 30, Category: CatUnknown}, // vmwp.exe đã thoát nên không còn gì chứng minh nó là máy ảo
+		model.Row{Name: "vmmemWSL", Mem: 4 << 30, Category: CatUnknown}, // vmwp.exe đã thoát nhưng RAM chưa được trả lại
+		model.Row{Name: "la.exe", Mem: 4 << 30, Category: CatUnknown},
 	)
 	got := map[string]string{}
 	for _, h := range Check(st, nil, nil).Heavy {
 		got[h.Root] = h.Say
 	}
-	want := map[string]string{"1-1": "yours", "103-4": "idle", "104-5": "core", "105-6": "unknown", "106-7": "blank"}
+	want := map[string]string{"1-1": "yours", "103-4": "idle", "104-5": "core", "105-6": "unknown", "106-7": "wsl", "107-8": "blank"}
 	if len(got) != len(want) {
 		t.Fatalf("muốn %v, được %v", want, got)
 	}
@@ -148,7 +149,8 @@ func TestNoFileIsNotPending(t *testing.T) {
 func TestHeavyVirtualMachine(t *testing.T) {
 	st := state(
 		model.Row{ID: model.ID{PID: 1, Start: 1}, Name: "vmcompute.exe", Category: CatWindows, System: true, Microsoft: true},
-		model.Row{ID: model.ID{PID: 2, Start: 2}, Name: "vmmemWSL", Mem: 8 << 30, Category: CatWindows, System: true, Root: "1-1"},
+		model.Row{ID: model.ID{PID: 2, Start: 2}, Name: "vmmem", Mem: 8 << 30, Category: CatWindows, System: true, Root: "1-1"},
+		model.Row{Name: "vmmemWSL", Path: `C:\Temp\vmmemWSL`, Mem: 8 << 30, Category: CatUnknown},
 		model.Row{Name: "vmmem.exe", Path: `C:\Temp\vmmem.exe`, Mem: 8 << 30, Category: CatUnknown},
 	)
 	for _, h := range Check(st, nil, nil).Heavy {
@@ -173,7 +175,7 @@ func TestVirtualMachineNamesItsUser(t *testing.T) {
 	)
 	vmUsers(st.Rows)
 	got := Check(st, nil, nil).Heavy
-	if len(got) != 1 || got[0].Say != "vm" || !slices.Equal(got[0].Users, []string{"4-4"}) {
+	if len(got) != 1 || got[0].Say != "wsl" || !slices.Equal(got[0].Users, []string{"4-4"}) {
 		t.Fatalf("phải chỉ ra đúng Docker, một lần: %+v", got)
 	}
 	if st.Rows[2].Category != CatWindows {

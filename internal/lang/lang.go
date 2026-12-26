@@ -32,6 +32,8 @@ type Text struct {
 
 	GameMode, GameOn, GameOnAsk, GameNote, GameOff, GameOffAsk, GameNoPick, GameLeft string
 
+	LinuxOff, LinuxAsk, LinuxNone, LinuxStops, LinuxApps, LinuxNote, LinuxHeld, LinuxHeldAsk string
+
 	Clean, CleanAsk, CleanNote, Bin, BinAsk string
 	Junk                                    map[string]string
 

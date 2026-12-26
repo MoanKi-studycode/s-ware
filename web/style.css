@@ -139,7 +139,8 @@ h1 { margin: 0; font: 600 20px/1.3 "Segoe UI Variable Display", "Segoe UI", syst
 .remote[hidden] { display: none; }
 
 .body { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--line); overflow: hidden; }
-.view { position: relative; flex: 1; min-width: 0; overflow: auto; }
+.view { position: relative; flex: 1; min-width: 0; overflow: auto; overflow-anchor: none; }
+.view > :focus { outline: none; }
 
 /* ---- Bảng ---- */
 table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
@@ -153,6 +154,7 @@ th[aria-sort=ascending] button span::after { content: " ▴"; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 td { height: 32px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 tbody tr { cursor: default; }
+.gap td, .gap:hover td { height: 0; padding: 0; border: 0 !important; background: none; }
 :is(th, td):first-child { padding-left: 12px; }
 tbody tr:hover td { background-color: var(--hover); }
 tbody tr:focus { outline: none; }

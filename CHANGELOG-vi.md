@@ -16,6 +16,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 - Tắt nhiều mục một lần trong tab Kiểm tra máy, với một hộp xác nhận và một nút hoàn tác cho cả loạt.
 - Tab Quét và dọn: tìm file lạ trong thư mục tạm, tải về, màn hình nền, AppData và các thư mục dùng chung, rồi đưa vào Thùng rác nếu bạn muốn. Dọn file tạm cũ, báo cáo lỗi cũ, bộ nhớ đệm và Thùng rác, luôn giữ lại file còn mới hoặc đang được dùng.
 - Đoán ngày ổ SSD hết tuổi thọ, dựa trên lượng ghi mỗi ngày.
+- Tắt máy ảo WSL để lấy lại RAM, không cần quyền quản trị. S-ware cho biết bản Linux nào đang chạy trong đó và ứng dụng nào đang dùng. Nếu Linux đã tắt mà Windows vẫn giữ RAM, S-ware nói rõ và thử khởi động lại dịch vụ WSL.
 - Tab Tiến trình gom mỗi chương trình với mọi thứ nó kéo theo, cho biết ai đã mở nó. Đổi sang "Theo lúc mở" để xem những gì đã bật lên cùng lúc.
 - Tên, biểu tượng, nhà phát hành và phiên bản của từng chương trình. Nhà phát hành lấy từ chữ ký số đã kiểm tra.
 - Biểu đồ CPU, từng luồng CPU, RAM, ổ đĩa và mạng trong 60 giây gần nhất.

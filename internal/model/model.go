@@ -172,6 +172,7 @@ type Detail struct {
 	Priority    string    `json:"prio,omitempty"`
 	File        *FileInfo `json:"file,omitempty"`
 	Conns       []Conn    `json:"conns"`
+	Linux       []string  `json:"linux"` // chỉ có ở máy ảo WSL: các bản Linux đang chạy; null là không hỏi được
 }
 
 // Service là một dịch vụ Windows.
@@ -382,6 +383,10 @@ type Source interface {
 	Clean(ctx context.Context, kinds []string) (freed uint64, err error)
 	Trash(Stray) error
 	Settings(page string) error // mở trang cài đặt của Windows: storage, defender
+
+	// Linux trả về các bản Linux đang chạy trong WSL, StopLinux tắt chúng cùng máy ảo.
+	Linux() ([]string, error)
+	StopLinux() error
 }
 
 // Junk là một loại file thừa.
@@ -435,6 +440,7 @@ var (
 	ErrSlow      = errors.New("chưa xong, không rõ kết quả")
 	ErrOff       = errors.New("dịch vụ đang bị vô hiệu hóa")
 	ErrNoDelay   = errors.New("dịch vụ này không khởi động trễ được")
+	ErrHeld      = errors.New("Windows chưa trả lại RAM của máy ảo")
 	ErrInUse     = errors.New("file đang được dùng")
 	ErrDeclined  = errors.New("người dùng không cấp quyền quản trị")
 )
@@ -567,9 +573,10 @@ type Spare struct {
 
 // Checkup là kết quả lọc những thứ đang tốn máy.
 type Checkup struct {
-	Span  int     `json:"span"` // đã đo được bao nhiêu giây
-	Heavy []Heavy `json:"heavy"`
-	Spare []Spare `json:"spare"`
+	Span  int      `json:"span"` // đã đo được bao nhiêu giây
+	Heavy []Heavy  `json:"heavy"`
+	Spare []Spare  `json:"spare"`
+	Linux []string `json:"linux"` // các bản Linux đang chạy, chỉ hỏi khi máy ảo WSL đang làm máy nặng; null là không rõ
 }
 
 // InstallTarget là nơi sẽ cài S-ware. Problem rỗng nghĩa là cài được; giá trị khác có câu giải thích trong web/vi.js.
