@@ -1,6 +1,7 @@
 'use strict';
 
 const GLYPH = {
+  check: 'M9 2.500a6.500 6.500 0 1 0 6.200 4.500M6 9l2.500 2.500L15.500 4',
   fold: 'M3 5h12M3 9h12M3 13h12',
   procs: 'M3 3h5v5H3zM11 3h4v5h-4zM3 11h5v4H3zM11 11h4v4h-4z',
   perf: 'M2 10h3l2-6 4 11 2-5h3',
@@ -47,6 +48,7 @@ const lists = { services: null, startup: null, tasks: null, history: null, safet
 const blind = { safety: [], hardware: [] };
 let unchecked = false;
 let tab = 'procs', query = '', asking = false;
+let byTime = false;   // tab Tiến trình xếp theo lúc mở thay vì theo loại
 const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', tasks: 'all', history: 'all', safety: 'all', hardware: 'all' };
 
 const ofWindows = (cat) => cat === 'windows' || cat === 'core';
@@ -61,40 +63,71 @@ function publisher(x, path) {
 }
 const stateOf = (list) => (list.some((r) => r.hung) ? T.hung : list.every((r) => r.susp) ? T.suspended : '');
 
-// Phần phụ của chương trình khác thì xếp chung với chương trình đó. Chỉ nhận file do Microsoft
-// ký, để chương trình lạ đặt tên conhost.exe không núp được vào nhóm của người khác.
-const HELPERS = new Set(['msedgewebview2.exe', 'conhost.exe', 'openconsole.exe']);
-const LONERS = new Set(['svchost.exe', 'explorer.exe', 'services.exe']);
-function ownerOf(r) {
-  let at = r;
-  for (let i = 0; i < 16; i++) {
-    const p = at.par && rows.get(at.par);
-    if (!p || LONERS.has(low(p.name))) break;
-    if (!(low(p.path) === low(at.path) && p.name === at.name) && !(at.ms && HELPERS.has(low(at.name)) && !p.lock)) break;
-    at = p;
-  }
-  return at;
-}
+const nameOf = (r) => (r.svc && low(r.name) === 'svchost.exe' ? T.svcHost(r.svc) : titleOf(r));
 
-function programs(list) {
+// gather cộng số liệu của các tiến trình có cùng khóa thành một dòng.
+function gather(list, keyOf) {
   const out = new Map();
   for (const r of list) {
-    const own = ownerOf(r);
-    // Mỗi svchost.exe chạy dịch vụ khác nhau nên để riêng, gộp lại thì không biết cái nào đang tốn máy.
-    const key = low(own.name) === 'svchost.exe' ? own.id : `${own.name}|${own.path || ''}`.toLowerCase();
+    const key = keyOf(r);
     let g = out.get(key);
-    if (!g) out.set(key, g = { key, items: [], gpu: 0, cpu: 0, mem: 0, io: 0, net: 0, first: own });
-    if (own === r && r.at < g.first.at) g.first = own;
+    if (!g) out.set(key, g = { key, items: [], gpu: 0, cpu: 0, mem: 0, io: 0, net: 0, first: r });
+    if (r.at < g.first.at) g.first = r;
     g.items.push(r);
     g.gpu = Math.min(g.gpu + (r.gpu || 0), 100); g.cpu += r.cpu; g.mem += r.mem; g.io += (r.rd || 0) + (r.wr || 0); g.net += r.net || 0;
   }
-  for (const g of out.values()) {
-    g.kind = g.items.some((r) => r.win) ? 'app' : ofWindows(g.first.cat) ? 'windows' : 'bg';
-    g.name = g.first.svc && low(g.first.name) === 'svchost.exe' ? T.svcHost(g.first.svc) : titleOf(g.first);
-  }
   return [...out.values()];
 }
-const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, gpu: r.gpu || 0, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), net: r.net || 0, name: titleOf(r), ...extra });
+// faceOf chọn tiến trình đại diện cho nhóm. Nhiều ứng dụng được dịch vụ của chính hãng mở; khi đó người dùng nhận ra tên
+// của ứng dụng có cửa sổ, không phải tên dịch vụ. Chỉ đổi khi cùng người ký, để thứ lạ không mượn được tên của ứng dụng khác.
+function faceOf(items, root) {
+  const head = items.find((r) => r.id === root) || items.reduce((a, b) => (b.at < a.at ? b : a));
+  return head.win || !head.signer ? head : items.find((r) => r.win && r.signer === head.signer) || head;
+}
+const fileOf = (r) => low(r.path || r.name);
+
+// programs xếp tiến trình theo nhóm mà S-ware đã tính: chương trình bạn mở, cùng mọi thứ nó kéo theo.
+// Đang tìm thì tách riêng từng chương trình khớp, nếu không kết quả sẽ núp trong một nhóm mang tên khác.
+function programs(list) {
+  const all = gather(list, query ? (r) => `${r.root}|${fileOf(r)}` : (r) => r.root);
+  for (const g of all) {
+    const head = rows.get(g.first.root);
+    if (!query) g.first = faceOf(g.items, g.key);
+    g.icon = g.first.path; g.name = nameOf(g.first);
+    g.sub = query && head && fileOf(head) !== fileOf(g.first) ? T.inFamily(nameOf(head)) : sub(g);
+    // Có lẫn một thứ không phải của Windows thì không được nằm trong mục Windows.
+    g.kind = g.items.some((r) => r.win) ? 'app' : g.items.every((r) => ofWindows(r.cat)) ? 'windows' : 'bg';
+  }
+  return all;
+}
+// within dựng các dòng con: nhóm nhiều chương trình thì liệt kê từng chương trình, chương trình nhiều tiến trình thì mở thêm một tầng nữa.
+function within(g, p, out) {
+  if (p.items.length < 2 || !g.open.has(p.key)) return;
+  const leaf = (r, depth) => single(r, { key: `${p.key}>${r.id}`, depth, leaf: true, icon: r.path, name: nameOf(r), sub: r.win || aboutOf(r) || (r.title ? r.name : '') });
+  const parts = gather(p.items, (r) => `${p.key}>${fileOf(r)}`);
+  if (parts.length < 2) { out.push(...g.arrange(p.items.map((r) => leaf(r, (p.depth || 0) + 1)))); return; }
+  for (const x of parts) Object.assign(x, x.items.length > 1 ? { name: nameOf(x.first), icon: x.first.path, sub: sub(x), depth: 1 } : leaf(x.first, 1));
+  for (const x of g.arrange(parts)) { out.push(x); within(g, x, out); }
+}
+
+// moments xếp các nhóm theo lúc được mở, mới nhất trước. Hai nhóm mở cách nhau không quá 20 giây được coi là cùng lúc.
+function moments(all) {
+  const boot = (info.now?.t || Date.now()) - (info.machine?.uptime || 0) * 1000, out = [];
+  const early = { logon: [], boot: [] };
+  for (const g of [...all].sort((a, b) => b.first.at - a.first.at)) {
+    const at = g.first.at || 0;
+    if (g.first.by === 'logon') { early.logon.push(g); continue; }
+    if (at < boot + 120000) { early.boot.push(g); continue; }
+    const last = out.at(-1);
+    if (last && last.from - at <= 20000) { last.list.push(g); last.from = at; } else out.push({ list: [g], from: at, till: at });
+  }
+  return [...out.map((m) => ({ key: `:t${m.till}`, name: T.moment(stamp(m.from)), list: m.list })),
+    ...['logon', 'boot'].filter((k) => early[k].length).map((k) => ({ key: `:${k}`, name: T.moments[k], list: early[k] }))];
+}
+const hour = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const dayHour = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const stamp = (at) => (new Date(at).toDateString() === new Date().toDateString() ? hour : dayHour).format(new Date(at));
+const single = (r, extra) => ({ key: r.id, items: [r], first: r, cpu: r.cpu, gpu: r.gpu || 0, mem: r.mem, io: (r.rd || 0) + (r.wr || 0), net: r.net || 0, name: nameOf(r), ...extra });
 
 const KEEP = {
   all: () => true,
@@ -181,7 +214,7 @@ class Grid {
   fit(width) {
     if (width === this.width) return;
     this.width = width;
-    let room = width - NAME_WIDTH;
+    let room = width - (this.name === 'procs' ? 330 : NAME_WIDTH); // tên nhóm còn kèm số tiến trình và tên cửa sổ
     for (const c of this.cols) { c.hide = false; room -= c.w || 0; }
     const spare = this.cols.filter((c) => c.opt).sort((a, b) => a.opt - b.opt);
     while (room < 0 && spare.length) { const c = spare.shift(); c.hide = true; room += c.w; }
@@ -233,7 +266,7 @@ class Grid {
   }
   toggle(key) {
     const e = this.shown.get(key);
-    if (!e || e.line.items.length < 2 || e.line.child) return;
+    if (!e || e.line.items.length < 2 || e.line.leaf) return;
     if (!this.open.delete(key)) this.open.add(key);
     render();
   }
@@ -275,17 +308,18 @@ class Grid {
     setText(this.none, empty);
   }
   update(e, line, first) {
-    const many = line.items.length > 1 && !line.child;
+    const many = line.items.length > 1 && !line.leaf;
     e.twist.classList.toggle('off', !many);
     if (many) setAttr(e.twist, 'aria-expanded', String(this.open.has(line.key)));
     setIcon(e.icon, line.icon || '');
     setText(e.t, line.name);
     setText(e.n, many ? `(${line.items.length})` : '');
     setText(e.s, line.sub || '');
-    const lv = tab === 'safety' ? '' : riskOf(line)?.lv || '', far = (line.data || line.first).cat === 'remote';
+    const risk = tab === 'safety' ? null : riskOf(line), lv = risk?.lv || '', far = line.items.some((x) => x.cat === 'remote');
+    const inside = lv && line.first && line.first.risk !== risk;
     e.tag.hidden = !lv && !far;
     e.tag.classList.toggle('danger', lv === 'danger');
-    if (!e.tag.hidden) { setText(e.tag, lv ? T.level[lv] : T.remoteTag); setAttr(e.tag, 'title', lv ? T.signs : T.cat.remote); }
+    if (!e.tag.hidden) { setText(e.tag, lv ? (inside ? T.inside[lv] : T.level[lv]) : T.remoteTag); setAttr(e.tag, 'title', lv ? T.signs : T.cat.remote); }
     setText(e.st, line.data ? '' : stateOf(line.items));
     setAttr(e.cells[0], 'title', line.sub ? `${line.name}\n${line.sub}` : line.name);
     this.cols.forEach((c, i) => {
@@ -296,7 +330,7 @@ class Grid {
       if (c.heat) setAttr(td, 'data-heat', String(c.heat(line)));
       else if (!c.num) setAttr(td, 'title', text || null);
     });
-    e.tr.classList.toggle('child', !!line.child);
+    setAttr(e.tr, 'data-depth', line.depth ? String(line.depth) : null);
     e.tr.classList.toggle('on', line.key === this.sel);
     setAttr(e.tr, 'aria-selected', String(line.key === this.sel));
     e.tr.tabIndex = line.key === first ? 0 : -1;
@@ -320,12 +354,13 @@ const whenOf = (x) => (x.when || []).map((k) => T.when[k]).join(', ') || T.whenN
 const grids = {
   procs: new Grid('procs', [
     { k: 'name', val: (l) => l.name },
-    { ...stateCol }, textCol('pub', 158, (l) => publisher(l.first, l.first.path), 4), { ...pidCol },
+    { ...stateCol }, textCol('by', 128, (l) => (l.depth ? '' : T.by[l.first.by] || ''), 3), textCol('pub', 150, (l) => publisher(l.first, l.first.path), 2),
+    { k: 'started', w: 92, num: true, opt: 1, val: (l) => l.first.at || 0, get: (l) => (l.first.at ? stamp(l.first.at) : '') }, { ...pidCol, opt: 1 },
     { ...cpuCol, sum: () => pct(info.cpu) },
     { ...gpuCol },
     { ...memCol, sum: () => pct((100 * (info.machine?.memUsed || 0)) / (info.machine?.memTotal || 1)) },
-    { k: 'io', w: 92, num: true, opt: 3, val: (l) => l.io, get: (l) => (l.io ? speed(l.io) : '0'), heat: (l) => step(l.io, 5e4, 1e6, 1e7, 1e8), sum: () => speed(sum((r) => (r.rd || 0) + (r.wr || 0))) },
-    { k: 'net', w: 88, num: true, opt: 3, val: (l) => l.net, get: (l) => (l.net ? bits(l.net) : ''), heat: (l) => step(l.net, 1e4, 1.25e5, 1.25e6, 1.25e7), sum: () => bits((info.now?.nets || []).reduce((t, n) => t + n[0] + n[1], 0)) },
+    { k: 'io', w: 92, num: true, opt: 4, val: (l) => l.io, get: (l) => (l.io ? speed(l.io) : '0'), heat: (l) => step(l.io, 5e4, 1e6, 1e7, 1e8), sum: () => speed(sum((r) => (r.rd || 0) + (r.wr || 0))) },
+    { k: 'net', w: 88, num: true, opt: 4, val: (l) => l.net, get: (l) => (l.net ? bits(l.net) : ''), heat: (l) => step(l.net, 1e4, 1.25e5, 1.25e6, 1.25e7), sum: () => bits((info.now?.nets || []).reduce((t, n) => t + n[0] + n[1], 0)) },
   ], 'name'),
   details: new Grid('details', [
     { k: 'name', val: (l) => l.name }, { ...pidCol, opt: 9 }, { ...stateCol, opt: 6 }, textCol('user', 100, (l) => l.first.user || '', 7),
@@ -352,6 +387,7 @@ const grids = {
   ], 'score', true),
   hardware: new Grid('hardware', [
     { k: 'name', val: (l) => l.name }, textCol('state', 140, (l) => [T.hw.state[l.data.state], l.data.state === 'good' ? '' : l.data.state === 'unknown' ? 'quiet' : 'warn'], 0),
+    { k: 'life', w: 128, num: true, val: (l) => (l.data.wear === undefined ? 101 : lifeLeft(l.data)), get: (l) => (l.data.wear === undefined ? '' : pct(lifeLeft(l.data))) },
     { k: 'temp', w: 92, num: true, val: (l) => l.data.temp || 0, get: (l) => (l.data.temp ? T.hw.degrees(l.data.temp) : '') }, textCol('note', 260, (l) => l.note, 1),
   ]),
   history: new Grid('history', [
@@ -375,21 +411,17 @@ const sub = (l) => {
   if (low(r.name) === 'svchost.exe' && r.svc) return '';
   return l.items.find((x) => x.win)?.win || aboutOf(r) || (r.title && low(r.title) !== low(r.name) ? r.name : '');
 };
+const warned = new Set(); // nhóm có mục lạ bên trong được mở sẵn một lần, để người dùng thấy ngay mục nào
 const lineOf = {
   procs() {
     const list = [...rows.values()].filter(keeps(filter.procs)).filter((r) => matches(r.name, r.title, r.signer, r.path, r.win, r.svc, pidOf(r.id)));
     const g = grids.procs, all = programs(list), out = [];
-    for (const kind of ['app', 'bg', 'windows']) {
-      const part = g.arrange(all.filter((x) => x.kind === kind));
+    for (const p of all) if (!warned.has(p.key) && p.items.some((x) => x.risk?.lv && x.risk !== p.first.risk)) { warned.add(p.key); g.open.add(p.key); }
+    const parts = byTime ? moments(all) : ['app', 'bg', 'windows'].map((k) => ({ key: `:${k}`, name: T.sections[k], list: all.filter((x) => x.kind === k) }));
+    for (const { key, name, list: part } of parts) {
       if (!part.length) continue;
-      out.push({ key: `:${kind}`, section: true, name: T.sectionCount(T.sections[kind], part.length) });
-      for (const p of part) {
-        p.icon = p.first.path; p.sub = sub(p);
-        out.push(p);
-        if (p.items.length < 2 || !g.open.has(p.key)) continue;
-        // Mã dòng con phải khác dòng cha: svchost.exe dùng luôn mã tiến trình làm mã nhóm.
-        out.push(...g.arrange(p.items.map((r) => single(r, { key: `${p.key}>${r.id}`, child: true, icon: r.path, sub: r.win || (r.title ? r.name : '') }))));
-      }
+      out.push({ key, section: true, name: T.sectionCount(name, part.length) });
+      for (const p of g.arrange(part)) { out.push(p); within(g, p, out); }
     }
     return out;
   },
@@ -406,9 +438,11 @@ const lineOf = {
   services: () => extra('services', (x) => ({ key: x.name, name: x.display || x.name, sub: x.name })),
 };
 const partName = (x) => (x.kind === 'disk' ? T.hw.disk(x.name) : x.kind === 'faults' ? T.hw.faults[x.id] : x.kind === 'ram' ? `RAM ${x.slot || ''}` : x.name || T.hw.kind[x.kind]);
+// Ổ ghi vượt mức nhà sản xuất tính thì báo đã dùng hơn 100%, khi đó coi như còn 0.
+const lifeLeft = (x) => Math.max(0, 100 - x.wear);
 function partLines() {
   const note = (x) => {
-    if (x.kind === 'disk') return [x.media && T.hw.media[x.media], bytes(x.size), x.wear !== undefined && T.hw.worn(x.wear)];
+    if (x.kind === 'disk') return [x.media && T.hw.media[x.media], bytes(x.size), x.wear !== undefined && T.hw.worn(lifeLeft(x))];
     if (x.kind === 'battery') return [x.charge !== undefined && pct(x.charge), x.design && T.hw.left(Math.min(100, (100 * x.full) / x.design))];
     if (x.kind === 'ram') return [x.media, bytes(x.size), x.speed && T.hw.mts(x.speed)];
     if (x.kind === 'gpu') return [x.size && bytes(x.size), x.driver && `driver ${x.driver}`];
@@ -454,6 +488,7 @@ function commandsFor(l) {
   return [...act, ['reveal', !!pathOf(l)]];
 }
 // Mục trong tab An toàn dẫn tới dòng tương ứng ở tab khác, nơi có nút dừng hoặc tắt.
+const NAV = [['check', 'procs', 'perf'], ['startup', 'services', 'tasks'], ['safety', 'hardware'], ['details', 'history']];
 const GO = { proc: 'details', svc: 'services', startup: 'startup', tasks: 'tasks' };
 const ACT = {
   trust: () => act('trust', '/api/trust', (l) => ({ key: l.data.risk.key, on: true }), (l) => T.did.trust(l.name)),
@@ -544,16 +579,15 @@ function closeMenu() {
   if (back) menuFrom?.focus({ preventScroll: true });
 }
 
-function send(action) {
-  return act(action, '/api/process', (l) => ({ ids: [...l.items].sort((a, b) => a.at - b.at).map((r) => r.id), action }), (l) => T.did[action](l.name));
+function send(action, line) {
+  return act(action, '/api/process', (l) => ({ ids: [...l.items].sort((a, b) => a.at - b.at).map((r) => r.id), action }), (l) => T.did[action](l.name), line);
 }
 const kindOf = () => (tab === 'tasks' ? 'task' : 'startup');
-const change = (name, kind, to) => act(name, '/api/change', (l) => ({ kind, id: kind === 'run' || kind === 'mode' ? l.data.name : l.data.id, to }),
-  (l) => T.did[name](l.name) + (kind === 'mode' && l.data.state === 'running' && to === 'disabled' ? `. ${T.stillRuns}` : ''));
+const change = (name, kind, to, line) => act(name, '/api/change', (l) => ({ kind, id: kind === 'run' || kind === 'mode' ? l.data.name : l.data.id, to }),
+  (l) => T.did[name](l.name) + (kind === 'mode' && l.data.state === 'running' && to === 'disabled' ? `. ${T.stillRuns}` : ''), line);
 
 // act gửi một việc cần người dùng xác nhận, rồi đọc lại danh sách để thấy kết quả thật.
-async function act(name, url, body, done) {
-  const l = picked();
+async function act(name, url, body, done, l = picked()) {
   if (asking || !l) return;
   asking = true;
   toast(T.waiting, true);
@@ -568,7 +602,8 @@ async function act(name, url, body, done) {
   asking = false;
   toast(text);
   render();
-  if (url !== '/api/process' && tab in lists) load(tab);
+  if (tab === 'check') loadCheck();
+  else if (url !== '/api/process' && tab in lists) load(tab);
 }
 
 function notice(text) { $('notice').textContent = text || ''; $('notice').hidden = !text; }
@@ -589,7 +624,7 @@ function renderRemote() {
 let seenRisk = '';
 function renderRisk() {
   const names = [...new Set([...rows.values()].filter((r) => r.risk?.lv).map(titleOf))].sort().join(', ');
-  $('risk').hidden = !names || names === seenRisk || tab === 'safety';
+  $('risk').hidden = !names || names === seenRisk || tab === 'safety' || tab === 'check';
   if ($('risk').hidden || $('risk').names === names) return;
   $('risk').names = names;
   $('risk').replaceChildren(h('span', null, T.riskOn(names)),
@@ -696,6 +731,7 @@ function aboutProc(l) {
   const use = [['CPU', pct(l.cpu)], [T.col.mem, bytes(l.mem)], [T.d.ws, bytes(add('ws'))], [T.d.commit, bytes(add('com'))],
     [T.d.read, speed(add('rd'))], [T.d.write, speed(add('wr'))], [T.col.net, bits(add('net'))], [T.col.thr, n0.format(add('thr'))], [T.col.hnd, n0.format(add('hnd'))], [T.col.time, clock(add('time'))]];
   if (many) use.unshift([T.d.count, n0.format(l.items.length)]);
+  const kin = many ? gather(l.items, fileOf).sort((a, b) => b.mem - a.mem) : [];
   const par = r.par && rows.get(r.par);
   const proc = [['PID', pidOf(r.id)], [T.col.state, stateOf(l.items) || T.running]];
   if (win) proc.push([T.d.window, win]);
@@ -703,11 +739,12 @@ function aboutProc(l) {
   proc.push([T.d.parent, par ? `${titleOf(par)} (PID ${pidOf(par.id)})` : T.d.parentGone, par
     ? () => h('button', { class: 'link', type: 'button', onclick: () => { go('details'); jump('details', par.id); } }, `${titleOf(par)} (PID ${pidOf(par.id)})`)
     : undefined]);
+  if (r.by && r.root === r.id) proc.push([T.col.by, T.byLong[r.by]]);
   if (r.at) proc.push([T.d.started, when.format(new Date(r.at))]);
   if (r.user) proc.push([T.col.user, r.user], [T.col.admin, r.elev ? T.yes : T.no]);
   if (r.arch) proc.push([T.col.arch, r.arch]);
   if (d?.prio) proc.push([T.d.prio, T.prio[d.prio]]);
-  const parts = [{ title: T.d.use, list: use }, { title: T.d.file, list: fileFacts(d?.file, r.path, d?.cmd) }, { title: T.d.proc, list: proc }];
+  const parts = [{ title: T.d.use, list: use }, ...(kin.length > 1 ? [{ title: T.d.kin, list: kin.slice(0, 12).map((g) => [`${nameOf(g.first)}${g.items.length > 1 ? ` (${g.items.length})` : ''}`, `${bytes(g.mem)}, CPU ${pct(g.cpu)}`]) }] : []), { title: T.d.file, list: fileFacts(d?.file, r.path, d?.cmd) }, { title: T.d.proc, list: proc }];
   if (d) parts.push({ title: T.d.net, list: [['', JSON.stringify(d.conns), () => connList(d.conns)]] });
   return parts;
 }
@@ -729,7 +766,7 @@ function aboutItem(l) {
     list.push([T.col.state, T.hw.state[x.state]]);
     add('kind', x.media && (T.hw.media[x.media] || x.media)); add('model', x.model); add('maker', x.maker); add('slot', x.slot); add(x.kind === 'gpu' ? 'memory' : 'kind', x.kind === 'gpu' && x.size ? x.size : undefined, bytes);
     if (x.kind !== 'gpu' && x.size) list.push([T.d.size, bytes(x.size)]);
-    add('temp', x.temp, T.hw.degrees); add('wear', x.wear, pct); add('spare', x.spare, pct); add('written', x.written, bytes); add('read', x.read, bytes); add('hours', x.hours, T.hw.hours); add('unsafe', x.unsafe, T.hw.times);
+    add('temp', x.temp, T.hw.degrees); if (x.wear !== undefined) add('wear', lifeLeft(x), pct); add('spare', x.spare, pct); add('written', x.written, bytes); add('read', x.read, bytes); add('hours', x.hours, T.hw.hours); add('unsafe', x.unsafe, T.hw.times);
     if (x.bus === 'nvme') add('errors', x.errors || 0, T.hw.times);
     add('charge', x.charge, pct); if (x.power) list.push([f.power, T.hw.power[x.power]]); add('full', x.full, T.hw.wh); add('design', x.design, T.hw.wh); add('cycles', x.cycles, T.hw.times);
     add('speed', x.speed, T.hw.mts); add('rated', x.rated, T.hw.mts); add('driver', x.driver); add('date', x.date, (v) => new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short' }).format(new Date(v))); add('fan', x.fan, T.hw.rpm);
@@ -918,15 +955,130 @@ function buildSheet(d, m) {
   perf.main.replaceChildren(...nodes, sheet.dl);
 }
 
+// ---- Nhịp máy trên đầu cửa sổ ----
+
+const VITALS = [
+  { id: 'cpu', tone: 'cpu', max: 100, val: (x) => [x.cpu], show: (p) => pct(p.cpu || 0) },
+  { id: 'mem', tone: 'mem', max: 100, val: (x) => [x.mem], show: (p) => pct(p.mem || 0) },
+  { id: 'disk0', key: 'disk', tone: 'disk', max: 100, val: (x) => [Math.max(0, ...(x.disks || []).map((d) => d[0]))], show: (p) => pct(Math.max(0, ...(p.disks || []).map((d) => d[0]))) },
+  { id: 'net0', key: 'net', tone: 'net', max: 0, val: (x) => [(x.nets || []).reduce((t, n) => t + n[0] + n[1], 0)], show: (p) => bits((p.nets || []).reduce((t, n) => t + n[0] + n[1], 0)) },
+];
+function renderVitals() {
+  const box = $('vitals');
+  if (!box.firstChild) {
+    for (const v of VITALS) {
+      v.chart = new Chart(v.tone, T.vital[v.key || v.id], String, true); v.chart.el.className = `mini ${v.tone}`; v.text = h('b');
+      box.append(h('button', { class: `vital ${v.tone}`, type: 'button', title: T.tabs.perf, onclick: () => { device = v.id; go('perf'); } }, v.chart.el, h('span', null, T.vital[v.key || v.id]), v.text));
+    }
+  }
+  if (!info.now?.t) return;
+  for (const v of VITALS) { v.chart.draw(v.val, v.max || peak(v.val, 125000)); setText(v.text, v.show(info.now)); }
+}
+
+// ---- Kiểm tra máy ----
+
+let checkup = null, checkedAt = 0, seen = {}, checking = false;
+async function loadCheck() {
+  if (checking) return;
+  checking = true;
+  checkedAt = Date.now();
+  const [found] = await Promise.all([
+    call('/api/checkup').then((res) => (res.ok ? res.json() : null)).catch(() => null),
+    load('safety'),
+  ]);
+  if (found) checkup = found;
+  checking = false;
+  if (tab === 'check') render();
+}
+
+// Mỗi nhóm dấu hiệu trong bảng "đã kiểm tra gì", kèm những chỗ không đọc được làm nó thiếu.
+const PROBES = {
+  names: { signs: ['fake', 'trick'] }, files: { signs: ['broken', 'temp'] }, inject: { signs: ['swapped', 'sideload'] }, miner: { signs: ['busy', 'dodge'] },
+  relay: { signs: ['relay', 'proxy'] }, hooks: { signs: ['hijack', 'replaced', 'com', 'concealed', 'fetch', 'pasted'], blind: ['ifeo', 'tasks', 'tasklist', 'startup', 'services'] },
+  driver: { signs: ['driver'], blind: ['drivers'] }, guard: { signs: ['weakened'], blind: ['exclusions', 'hosts'] },
+};
+let report = null;
+function renderCheck() {
+  report ||= h('div', { class: 'report' });
+  const alarms = (lists.safety || []).filter((x) => x.risk.lv).sort((a, b) => b.risk.score - a.risk.score);
+  const ready = checkup && lists.safety;
+  // Con số đổi từng nhịp thì làm tròn trước khi so, để không dựng lại trang lúc người dùng sắp bấm.
+  const shape = JSON.stringify([ready && checkup, alarms, blind.safety, unchecked, seen, asking]);
+  if (report.shape === shape) return report;
+  report.shape = shape;
+  if (!ready) { report.replaceChildren(h('p', { class: 'empty' }, T.check.first)); return report; }
+  const top = report.parentNode?.scrollTop, focus = document.activeElement?.dataset?.key;
+  const total = (list, k) => list.reduce((t, x) => t + (x.open ? 0 : x[k]), 0); // ứng dụng đang mở thì tắt tự chạy cũng chưa giải phóng gì
+  const off = checkup.spare, gain = total(off, 'mem');
+  const verdict = alarms.length ? T.check.alarm(alarms.length) : checkup.heavy.length ? T.check.busy(checkup.heavy.length) : T.check.calm;
+  report.replaceChildren(
+    h('header', { class: alarms.length ? 'verdict bad' : 'verdict' }, h('div', null, h('h2', null, verdict), h('p', null, checkup.span < 20 ? T.check.measuring : T.check.basis(checkup.span))),
+      h('button', { class: 'cmd solid', type: 'button', 'data-key': 'again', onclick: loadCheck }, T.check.again)),
+    part(T.check.bad, unchecked ? T.check.stillChecking : T.check.seen(seen.procs || 0, seen.services || 0, seen.startup || 0, seen.tasks || 0), listOf(alarms.map(alarmRow)), probes(alarms), report.partial ? h('p', { class: 'fine' }, T.check.blind) : null),
+    part(T.check.heavy, T.check.heavyNote, checkup.heavy.length ? listOf(checkup.heavy.map(heavyRow)) : h('p', { class: 'fine' }, checkup.span < 20 ? T.check.measuring : T.check.noHeavy)),
+    part(T.check.spare, off.length ? T.check.spareNote(bytes(gain)) : '', off.length ? listOf(off.map(spareRow)) : h('p', { class: 'fine' }, T.check.noSpare)));
+  if (top) report.parentNode.scrollTop = top;
+  if (focus) report.querySelector(`[data-key="${CSS.escape(focus)}"]`)?.focus();
+  return report;
+}
+const part = (title, note, ...kids) => h('section', { class: 'part' }, h('h3', null, title), note ? h('p', { class: 'note' }, note) : null, ...kids);
+const listOf = (items) => (items.length ? h('div', { class: 'findings' }, ...items) : null);
+function probes(alarms) {
+  report.partial = false;
+  const hit = (keys) => alarms.filter((x) => x.risk.signs.some((s) => keys.includes(s.k))).length;
+  return h('ul', { class: 'probes' }, ...Object.entries(PROBES).map(([k, p]) => {
+    const n = hit(p.signs), missing = (p.blind || []).some((b) => blind.safety.includes(b));
+    const state = n ? 'hit' : missing ? 'part' : unchecked ? 'wait' : 'ok';
+    report.partial ||= state === 'part';
+    return h('li', { class: state }, h('span', { class: 'mark', 'aria-hidden': 'true' }, { hit: '!', part: '?', wait: '…', ok: '✓' }[state]), h('span', null, T.check.probe[k]), h('b', null, n ? T.check.hits(n) : T.check.state[state]));
+  }));
+}
+function finding(key, path, name, tag, text, facts, buttons) {
+  const icon = makeIcon();
+  setIcon(icon, path || '');
+  return h('article', { class: 'finding' }, icon, h('div', { class: 'say' }, h('p', null, h('b', null, name), tag ? h('span', { class: `tag ${tag[1]}` }, tag[0]) : null), h('p', null, text)),
+    h('dl', null, ...facts.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))),
+    h('div', { class: 'does' }, ...buttons.map(([text, go, main]) => h('button', { class: main ? 'cmd solid' : 'cmd', type: 'button', disabled: asking, 'data-key': `${key} ${text}`, onclick: go }, text))));
+}
+const groupLine = (root) => { const items = [...rows.values()].filter((r) => r.root === root), first = items.length && faceOf(items, root); return first ? { items, first, name: nameOf(first) } : null; };
+const seeGroup = (root) => { filter.procs = 'all'; go('procs'); jump('procs', root); };
+function alarmRow(x) {
+  const line = grids.safety.shown.get(x.risk.key + x.kind + x.where);
+  const name = x.kind === 'proc' ? titleOf(rows.get(x.where) || x) : x.kind === 'run' ? x.value : x.kind === 'tasks' || x.kind === 'task' ? base(x.name) : x.name;
+  return finding(x.risk.key + x.where, x.path, name, [T.level[x.risk.lv], x.risk.lv], x.risk.signs.map((s) => T.sign[s.k][0]).join('. '), [[T.hw.f.kind, T.kind[x.kind]], [T.col.score, String(x.risk.score)]],
+    [[T.check.see, () => { go('safety'); jump('safety', line?.line.key || x.risk.key + x.kind + x.where); }, true]]);
+}
+function heavyRow(x) {
+  const l = groupLine(x.root);
+  if (!l) return null;
+  const show = { cpu: ['CPU', pct(x.cpu)], gpu: ['GPU', pct(x.gpu)], mem: ['RAM', bytes(x.mem)], io: [T.col.io, speed(x.io)], net: [T.col.net, bits(x.net)] };
+  const why = x.why.includes('mem') ? x.why : [...x.why, 'mem'];
+  const buttons = [[T.check.seeGroup, () => seeGroup(x.root)]];
+  if (!lockedLine(l) && (x.say === 'yours' || x.say === 'idle' || x.say === 'unknown')) buttons.push([T.stop, () => send('stop', l), x.say === 'idle' || x.say === 'unknown']);
+  return finding(x.root, l.first.path, l.name, null, `${aboutOf(l.first) ? `${aboutOf(l.first)}. ` : ''}${T.check.say[x.say]}`, why.map((k) => show[k]), buttons);
+}
+function spareRow(x) {
+  const lose = x.why === 'optional' ? LOSE[low(x.id).replace(/_[0-9a-f]+$/, '')] : '', key = x.kind + x.id;
+  const text = [lose || T.check.why[x.kind === 'startup' ? 'startup' : x.why], x.open ? T.check.open : '', x.shared ? T.check.shared(x.shared) : ''].filter(Boolean).join(' ');
+  const item = { name: x.name, items: [], data: { id: x.id, name: x.id, state: 'running' } }, l = x.root && groupLine(x.root), buttons = [];
+  if (x.kind === 'startup') buttons.push([T.check.noAuto, () => change('disable', 'startup', 'off', item), true]);
+  else if (x.start !== 'manual') buttons.push([T.check.manual, () => change('mode', 'mode', 'manual', item), true]);
+  if (x.kind === 'svc') buttons.push([T.check.stopNow, () => change('halt', 'run', 'stopped', item), x.start === 'manual']);
+  else if (l && !lockedLine(l)) buttons.push([T.check.stopNow, () => send('stop', l)]);
+  const facts = [[T.hw.f.kind, T.kind[x.kind]]];
+  if (x.mem) facts.push(['RAM', bytes(x.mem)], ['CPU', pct(x.cpu)]);
+  return finding(key, x.path, x.name, null, text, facts, buttons);
+}
+
 // ---- Vẽ và nhận dữ liệu ----
 
 function render() {
   if (document.hidden) return;
   const view = $('view');
-  const el = tab === 'perf' ? renderPerf() : grid().el;
+  const el = tab === 'perf' ? renderPerf() : tab === 'check' ? renderCheck() : grid().el;
   grid()?.fit(view.clientWidth);
   if (view.firstElementChild !== el) view.replaceChildren(el);
-  if (tab !== 'perf') {
+  if (grid()) {
     const loaded = isProc() ? rows.size > 0 : lists[tab];
     const spotless = tab === 'safety' && loaded && !loaded.length;
     grid().paint(lineOf[tab](), !loaded ? T.empty.loading : spotless ? (unchecked ? T.checking : T.clean) : T.empty.none);
@@ -937,7 +1089,9 @@ function render() {
     const l = picked();
     if (l && isProc()) askMore(l.first.id);
   }
-  $('search').hidden = tab === 'perf';
+  $('search').disabled = !grid();
+  $('views').hidden = tab !== 'procs';
+  renderVitals();
   renderCommands();
   renderDetail();
 }
@@ -951,7 +1105,7 @@ async function load(name) {
     const res = await call(`/api/${name}`);
     if (res.ok) {
       const got = await res.json();
-      if (name in blind) { lists[name] = got.items; blind[name] = got.blind; if (name === 'safety') unchecked = got.pending; } else lists[name] = got;
+      if (name in blind) { lists[name] = got.items; blind[name] = got.blind; if (name === 'safety') { unchecked = got.pending; seen = got.seen; } } else lists[name] = got;
     }
     else if (tab === name) toast(await why(res));
   } catch { /* mất kết nối đã có thông báo riêng */ }
@@ -959,7 +1113,9 @@ async function load(name) {
   if (tab === name) render();
 }
 let loadedAt = 0;
-function refresh() { // danh sách ít đổi nên đọc thưa, trừ khi còn file đang kiểm tra chữ ký
+function refresh() {
+  if (tab === 'check' && !document.hidden && Date.now() - checkedAt > (unchecked ? 4000 : 15000)) loadCheck();
+  // danh sách ít đổi nên đọc thưa, trừ khi còn file đang kiểm tra chữ ký
   if (!(tab in lists) || document.hidden) return;
   const busy = tab === 'safety' ? unchecked : lists[tab]?.some((x) => x.cat === 'pending');
   const wait = busy ? 3000 : tab === 'tasks' || tab === 'safety' ? 30000 : 10000;
@@ -971,11 +1127,11 @@ function refresh() { // danh sách ít đổi nên đọc thưa, trừ khi còn 
 function go(name) {
   tab = name;
   closeMenu();
-  more = null; panel = null; loadedAt = 0;
+  more = null; panel = null; loadedAt = 0; checkedAt = 0;
   store.set('tab', name);
   renderRisk();
   setText($('title'), T.tabs[name]);
-  for (const b of $('tabs').children) setAttr(b, 'aria-current', b.dataset.tab === name ? 'page' : null);
+  for (const b of $('tabs').querySelectorAll('button')) setAttr(b, 'aria-current', b.dataset.tab === name ? 'page' : null);
   render();
   $('view').scrollTop = 0;
   refresh();
@@ -1053,7 +1209,7 @@ function start() {
   $('lang').append(glyph('lang'), h('span', { lang: T.otherLang === 'English' ? 'en' : 'vi' }, T.otherLang));
   $('lang').title = T.otherLang;
   $('lang').addEventListener('click', async () => { if (await store.set('lang', T.otherLang === 'English' ? 'en' : 'vi')) location.reload(); });
-  $('fold').append(glyph('fold'), h('span', null, 'S-ware'));
+  $('fold').append(glyph('fold')); $('fold').setAttribute('aria-label', T.fold);
   $('fold').title = T.fold;
   setFold(store.get('fold') === '1');
   $('fold').addEventListener('click', () => {
@@ -1061,8 +1217,20 @@ function start() {
     store.set('fold', on ? '1' : '0');
     setFold(on);
   });
-  for (const k of Object.keys(T.tabs)) {
-    $('tabs').append(h('button', { class: 'nav-item', type: 'button', 'data-tab': k, title: T.tabs[k], onclick: () => go(k) }, glyph(k), h('span', null, T.tabs[k])));
+  for (const group of NAV) {
+    $('tabs').append(h('div', { class: 'nav-group' }, ...group.map((k) => h('button', { class: 'nav-item', type: 'button', 'data-tab': k, title: T.tabs[k], onclick: () => go(k) }, glyph(k), h('span', null, T.tabs[k])))));
+  }
+  byTime = store.get('group') === 'time';
+  $('views').setAttribute('aria-label', T.groupBy);
+  for (const k of ['app', 'time']) {
+    $('views').append(h('button', { type: 'button', 'aria-pressed': String(byTime === (k === 'time')), title: T.viewTip[k], onclick: (e) => {
+      byTime = k === 'time';
+      store.set('group', k);
+      for (const b of $('views').children) setAttr(b, 'aria-pressed', String(b === e.currentTarget));
+      grids.procs.hover = false;
+      render();
+      $('view').scrollTop = 0;
+    } }, T.views[k]));
   }
   $('demo').textContent = T.demo;
   $('search').placeholder = T.search;
@@ -1073,7 +1241,7 @@ function start() {
   addEventListener('blur', closeMenu);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMenu();
-    if (e.key === 'f' && e.ctrlKey && tab !== 'perf') { e.preventDefault(); $('search').focus(); }
+    if (e.key === 'f' && e.ctrlKey && grid()) { e.preventDefault(); $('search').focus(); }
     if ($('menu').hidden || !['ArrowDown', 'ArrowUp'].includes(e.key)) return;
     e.preventDefault();
     const list = [...$('menu').querySelectorAll('button:not(:disabled)')], at = list.indexOf(document.activeElement);

@@ -9,6 +9,13 @@ var vi = Text{
 	UsedLink:   "Địa chỉ này đã dùng hoặc quá 1 phút.\nHãy mở lại S-ware từ biểu tượng cạnh đồng hồ.",
 	Open:       "Mở S-ware",
 	Quit:       "Thoát",
+	IconShows:  "Biểu tượng hiện",
+	PanelShows: "Bảng xem nhanh hiện",
+	Heaviest:   "Dùng CPU nhiều nhất",
+	Decimal:    ",",
+	Metrics: map[string]string{
+		"logo": "Logo S-ware", "cpu": "CPU", "ram": "RAM", "gpu": "GPU", "temp": "Nhiệt độ GPU", "disk": "Ổ đĩa", "net": "Mạng", "top": "Chương trình nặng nhất",
+	},
 
 	Stop:         "Dừng",
 	StopNote:     "Dữ liệu chưa lưu trong chương trình này sẽ mất.",

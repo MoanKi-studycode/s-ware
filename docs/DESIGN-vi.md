@@ -22,18 +22,18 @@ Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ ki
 | Chỉ số | Chạy nền | Đang mở giao diện |
 |---|---|---|
 | Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 2% |
-| Đo được | 0,09% | 0,16% |
+| Đo được | 0,02% | 0,07% |
 | Mục tiêu RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
-| Đo được | 15,2 MB | 14,1 MB |
+| Đo được | 16,8 MB | 17,4 MB |
 | Chu kỳ lấy mẫu | 5 giây | 2 giây |
 
-Đo ngày 25/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình) với mã của v0.5.0, mỗi trường hợp 18 giây, ngay trong phút đầu sau khi mở nên còn tính cả việc soi tiến trình lần đầu. Lượt kiểm tra chữ ký lúc mới mở tốn khoảng 2 giây CPU, chạy ở luồng ưu tiên thấp. Phải đo lại ở mỗi bản.
+Đo ngày 26/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 260 tiến trình) với mã của v0.5.0, mỗi trường hợp 14 giây, trong phút đầu sau khi mở. Lượt kiểm tra chữ ký lúc mới mở tốn khoảng 2 giây CPU, chạy ở luồng ưu tiên thấp. Phải đo lại ở mỗi bản.
 
 Lần chạy đầu tiên của một file `.exe` mới, RAM có thể lên khoảng 42 MB. Phần dư là vùng đệm 32 MB cho chế độ FIPS trong thư viện chuẩn của Go. S-ware không dùng tới vùng này, và từ lần chạy sau nó không chiếm RAM nữa.
 
 RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Cột "Commit size" cao hơn nhiều, khoảng 55 MB, vì tính cả vùng đệm nói trên dù không dùng tới.
 
-RAM của trình duyệt hiển thị giao diện được đo riêng, không tính vào bảng.
+Phần hiển thị trang (WebView2) đo riêng, không tính vào bảng: khoảng 75 MB RAM và 0,08% CPU khi cửa sổ đang mở, bằng 0 khi đã đóng cửa sổ.
 
 Cách giữ mục tiêu:
 
@@ -51,6 +51,23 @@ Ngoài Program Files vẫn còn một điểm yếu: thư mục bên ngoài thư
 Bộ cài là cùng một chương trình với `S-ware.exe`, chỉ khác là mở lên thì tự cài. Nhờ vậy không cần thêm công cụ đóng gói nào.
 
 Gỡ cài đặt giữ lại `%LOCALAPPDATA%\S-ware`, vì nhật ký ở đó ghi những gì đã đổi trên máy. File `.exe` đang chạy không tự xóa được, nên một bản sao tạm trong thư mục Temp của Windows làm việc đó. Windows xóa bản sao này ở lần khởi động sau.
+
+## Cửa sổ và khay hệ thống
+
+Cửa sổ là của S-ware, bên trong là trang web do WebView2 vẽ. WebView2 có sẵn trong Windows 11 nên không phải kèm trình duyệt vào file `.exe`. Máy thiếu WebView2 thì S-ware mở bằng Edge như trước. Ba nút thu nhỏ, phóng to và đóng do chính Windows vẽ, nên menu xếp cửa sổ của Windows 11 vẫn dùng được.
+
+Bảng xem nhanh ở khay hệ thống vẽ bằng Win32, không mở trang web, để hiện ngay và không tốn thêm RAM. Nhiệt độ card đồ họa chỉ được hỏi khi bảng đang mở, vì hỏi liên tục có thể đánh thức card rời của máy tính xách tay.
+
+Về mạng: S-ware tắt việc tự tải thành phần, dò DNS và SmartScreen của WebView2, và trỏ mọi địa chỉ ngoài `127.0.0.1` vào một proxy không tồn tại. Đo ngày 26/12/2026 (WebView2 159) vẫn còn một kết nối tới Microsoft khi cửa sổ đang mở. Đó là dữ liệu chẩn đoán của chính WebView2, không có tham số nào tắt được. Đóng cửa sổ thì WebView2 thoát hẳn. Ai không muốn có kết nối này thì chạy `S-ware.exe --in-url` rồi mở địa chỉ được in ra bằng trình duyệt khác.
+
+## Gom tiến trình và kiểm tra máy
+
+Mỗi nhóm bắt đầu từ chương trình mà người dùng hoặc Windows đã mở, gồm mọi tiến trình nó kéo theo. Nhóm được nhớ từ lần đầu nhìn thấy, vì nhiều trình khởi chạy mở ứng dụng rồi thoát ngay. Nhóm mang tên ứng dụng có cửa sổ, nhưng chỉ khi ứng dụng đó cùng người ký với chương trình đứng đầu, để file lạ không mượn được tên của ứng dụng khác.
+
+Mục Kiểm tra máy là các luật chạy ngay trên máy, không phải mô hình ngôn ngữ:
+
+- **Đang làm máy nặng** xét trung bình 5 phút của cả nhóm: CPU từ 5% cả máy, GPU từ 30%, RAM từ 8%, đọc ghi từ 10 MB/s, mạng từ khoảng 5 Mbps. Đo chưa đủ 20 giây thì chưa kết luận.
+- **Có thể tắt** chỉ gồm phần mềm đã cài và một danh sách ngắn dịch vụ của Windows mà máy gia đình ít cần. Không bao giờ gợi ý phần lõi, phần mềm bảo vệ, mục đáng ngờ, hay dịch vụ của ứng dụng đang mở.
 
 ## Quản lý ứng dụng và dịch vụ
 

@@ -13,17 +13,20 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 
 | Tab | Cho biết |
 |---|---|
-| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, tốc độ đọc/ghi và tốc độ mạng |
+| Kiểm tra máy | Chương trình đang làm máy nặng, những thứ tắt được và tắt thì mất gì, dấu hiệu mã độc, và những gì đã được kiểm tra |
+| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, gom theo chương trình đã mở chúng hoặc theo lúc mở, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, tốc độ đọc/ghi và tốc độ mạng |
 | Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
 | Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup, gói ứng dụng và bộ kích hoạt WMI, đang bật hay tắt |
 | Tác vụ theo lịch | Mọi tác vụ, kể cả tác vụ bị ẩn: chạy khi nào, bằng quyền gì, và file thật được chạy |
 | Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
 | Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
 | An toàn | Những dấu hiệu lạ tìm thấy trên máy, kèm lý do, và những chỗ chưa kiểm tra được |
-| Phần cứng | Tình trạng ổ đĩa, pin, RAM, card đồ họa, và lỗi phần cứng Windows ghi lại trong 30 ngày |
+| Phần cứng | Tình trạng và tuổi thọ còn lại của ổ đĩa, pin, RAM, card đồ họa, và lỗi phần cứng Windows ghi lại trong 30 ngày |
 | Đã thay đổi | Những gì bạn đã bật, tắt hoặc đổi, và nút hoàn tác cho từng thay đổi |
 
 Mỗi mục thuộc một trong [bảy nhóm](docs/DESIGN-vi.md#phân-loại), kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc ở đầu cửa sổ.
+
+Bấm biểu tượng ở khay hệ thống để xem nhanh CPU, RAM, GPU, nhiệt độ, ổ đĩa và mạng. Bấm chuột phải để chọn bảng này hiện những số nào, và cho biểu tượng hiện phần trăm CPU, RAM hoặc GPU.
 
 Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối mạng và chương trình đã mở nó. Mọi thao tác đều phải qua hộp xác nhận của Windows.
 
@@ -42,7 +45,7 @@ S-ware không thay thế phần mềm diệt virus. Hãy để Microsoft Defende
 
 1. Báo nhầm file hệ thống là lỗi nặng. Không kiểm tra được thì ghi "chưa rõ", không kết luận là xấu.
 2. S-ware không tự dừng, xóa hay sửa gì. Mọi thay đổi đều do bạn bấm.
-3. Không gửi gì ra Internet nếu bạn chưa bấm.
+3. S-ware không gửi gì ra Internet nếu bạn chưa bấm. Cửa sổ dùng WebView2 có sẵn trong Windows, và thành phần này [tự gửi dữ liệu chẩn đoán cho Microsoft](docs/DESIGN-vi.md#cửa-sổ-và-khay-hệ-thống).
 4. Nhẹ máy: việc nặng chạy ở luồng nền, vòng lấy mẫu không chờ đĩa hay mạng.
 
 ## Các lớp xác minh

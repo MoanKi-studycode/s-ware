@@ -13,17 +13,20 @@ The layout follows Task Manager and shows real numbers from the running machine.
 
 | Tab | Shows |
 |---|---|
-| Processes | Apps, background processes and Windows processes, with the publisher taken from the digital signature, CPU, GPU, RAM, read/write speed and network speed |
+| PC check | Programs slowing the computer, what can be turned off and what you lose, signs of malware, and what was checked |
+| Processes | Apps, background processes and Windows processes, grouped by the program that opened them or by start time, with the publisher taken from the digital signature, CPU, GPU, RAM, read/write speed and network speed |
 | Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
 | Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, enabled or disabled |
 | Scheduled tasks | Every task, including hidden ones: when it runs, with what rights, and the real file it runs |
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |
 | Safety | Unusual signs found on the machine, with reasons, and what could not be checked |
-| Hardware | Health of drives, battery, RAM and graphics cards, and the hardware errors Windows logged in the last 30 days |
+| Hardware | Health and remaining life of drives, battery, RAM and graphics cards, and the hardware errors Windows logged in the last 30 days |
 | Changes | What you have turned on, turned off or changed, with an undo button for each change |
 
 Every item belongs to one of [seven groups](docs/DESIGN.md#groups), with an explanation of what happens if you turn it off. Remote control software that is running is always pointed out at the top of the window.
+
+Click the icon in the notification area for a quick view of CPU, RAM, GPU, temperature, disk and network. Right-click it to choose which numbers the quick view shows, and to make the icon show the CPU, RAM or GPU percentage.
 
 Select a row to see its command line, signature, version, network connections and the program that opened it. Every action goes through a Windows confirmation dialog.
 
@@ -42,7 +45,7 @@ S-ware does not replace antivirus software. Keep Microsoft Defender or your curr
 
 1. Flagging a system file by mistake is a serious bug. If something can't be checked, S-ware says "unknown" and does not call it bad.
 2. S-ware never stops, deletes or changes anything on its own. You click every change.
-3. Nothing is sent to the internet unless you click.
+3. S-ware sends nothing to the internet unless you click. The window uses WebView2, which comes with Windows, and that component [sends its own diagnostic data to Microsoft](docs/DESIGN.md#window-and-notification-area).
 4. Light on the machine: heavy work runs in the background, and the sampling loop never waits for disk or network.
 
 ## Verification layers

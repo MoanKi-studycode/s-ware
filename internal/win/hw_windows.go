@@ -368,10 +368,14 @@ type adapterQuery struct {
 	size         uint32
 }
 
-func graphics() []model.Part {
+// askAdapter hỏi driver của card đồ họa một loại thông tin.
+type askAdapter func(kind uint32, data unsafe.Pointer, size uintptr) bool
+
+// adapters gọi do cho từng card đồ họa thật.
+func adapters(do func(askAdapter)) {
 	for _, p := range []interface{ Find() error }{procEnumAdapters, procQueryAdapter, procCloseAdapter} {
 		if p.Find() != nil {
-			return nil
+			return
 		}
 	}
 	list := make([]adapterInfo, 32)
@@ -380,22 +384,54 @@ func graphics() []model.Part {
 		list  unsafe.Pointer
 	}{uint32(len(list)), unsafe.Pointer(&list[0])}
 	if st, _, _ := procEnumAdapters.Call(uintptr(unsafe.Pointer(&arg))); uint32(st) != 0 {
-		return nil
+		return
 	}
-	drivers := displayDrivers()
-	var out []model.Part
-	seen := map[string]bool{}
 	for _, a := range list[:min(int(arg.count), len(list))] {
 		ask := func(kind uint32, data unsafe.Pointer, size uintptr) bool {
 			q := adapterQuery{handle: a.handle, kind: kind, data: data, size: uint32(size)}
 			st, _, _ := procQueryAdapter.Call(uintptr(unsafe.Pointer(&q)))
 			return uint32(st) == 0
 		}
-		const segmentSize, registryInfo, adapterType, perfData = 3, 8, 15, 62
-		const software, paravirtual = 1 << 2, 1 << 6
-		var names [4][260]uint16
+		const adapterType, software, paravirtual = 15, 1 << 2, 1 << 6
 		var kind uint32
-		if ask(registryInfo, unsafe.Pointer(&names), unsafe.Sizeof(names)) && ask(adapterType, unsafe.Pointer(&kind), 4) && kind&(software|paravirtual) == 0 {
+		if ask(adapterType, unsafe.Pointer(&kind), 4) && kind&(software|paravirtual) == 0 {
+			do(ask)
+		}
+		closing := a.handle
+		procCloseAdapter.Call(uintptr(unsafe.Pointer(&closing)))
+	}
+}
+
+// performance trả về nhiệt độ bằng 0 khi driver không cho biết.
+func (ask askAdapter) performance() (temperature float64, fan uint32) {
+	const perfData = 62
+	var perf adapterPerf
+	if !ask(perfData, unsafe.Pointer(&perf), unsafe.Sizeof(perf)) {
+		return 0, 0
+	}
+	if t := float64(perf.temperature) / 10; t > 0 && t < 150 {
+		temperature = t
+	}
+	return temperature, perf.fan
+}
+
+// gpuTemperature là nhiệt độ của card đồ họa nóng nhất.
+func gpuTemperature() (hottest float64) {
+	adapters(func(ask askAdapter) {
+		t, _ := ask.performance()
+		hottest = max(hottest, t)
+	})
+	return hottest
+}
+
+func graphics() []model.Part {
+	drivers := displayDrivers()
+	var out []model.Part
+	seen := map[string]bool{}
+	adapters(func(ask askAdapter) {
+		const segmentSize, registryInfo = 3, 8
+		var names [4][260]uint16
+		if ask(registryInfo, unsafe.Pointer(&names), unsafe.Sizeof(names)) {
 			p := model.Part{Kind: "gpu", Name: syscall.UTF16ToString(names[0][:])}
 			d := drivers[p.Name]
 			p.Driver, p.DriverDate, p.Maker = d.version, d.date, d.maker
@@ -403,13 +439,7 @@ func graphics() []model.Part {
 			if ask(segmentSize, unsafe.Pointer(&memory), unsafe.Sizeof(memory)) {
 				p.Size = memory.video
 			}
-			var perf adapterPerf
-			if ask(perfData, unsafe.Pointer(&perf), unsafe.Sizeof(perf)) {
-				if t := float64(perf.temperature) / 10; t > 0 && t < 150 {
-					p.Temp = t
-				}
-				p.Fan = perf.fan
-			}
+			p.Temp, p.Fan = ask.performance()
 			// Một card có thể hiện nhiều lần, mỗi lần cho một loại việc.
 			if p.Name != "" && !seen[p.Name] {
 				seen[p.Name] = true
@@ -417,9 +447,7 @@ func graphics() []model.Part {
 				out = append(out, p)
 			}
 		}
-		closing := a.handle
-		procCloseAdapter.Call(uintptr(unsafe.Pointer(&closing)))
-	}
+	})
 	return out
 }
 

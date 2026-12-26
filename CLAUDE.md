@@ -48,7 +48,7 @@ Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
 Test chỉ phân tích dữ liệu, chạy được thoải mái:
 
 ```
-go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts|GPU|Shell|Driver"
+go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigState|ParseNets|ParseTCP|CommandPath|PathToNT|StartupApproved|NVMe|ATA|SMBIOS|Battery|Tasks|Lnk|StoreBlockMap|Hosts|GPU|Shell|Driver|Glance"
 ```
 
 ## Cấu trúc
@@ -64,9 +64,14 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/engine/signs.go` | Bảng điểm (`Rules`) và luật tĩnh: tên, đường dẫn, dòng lệnh, chữ ký, chỗ bám |
 | `internal/engine/behavior.go` | Luật hành vi theo thời gian: bận kéo dài, né Task Manager |
 | `internal/engine/health.go` | Ngưỡng cảnh báo và đánh giá phần cứng (`HealthOf`) |
+| `internal/engine/family.go` | Gom tiến trình thành nhóm theo chương trình đã mở chúng |
+| `internal/engine/checkup.go` | Mức dùng trung bình, thứ đang làm máy nặng, thứ tắt được (`Check`) |
 | `internal/engine/engine.go` | Tính số liệu và gộp điểm (`Feed`) |
 | `internal/win/sys_windows.go` | `dll()`, thư mục hệ thống, đổi đường dẫn thiết bị thành tên ổ |
 | `internal/win/proc_windows.go` | Danh sách tiến trình, kết nối, dừng và tạm dừng |
+| `internal/win/window_shell_windows.go` | Cửa sổ của S-ware: nền, phần đầu liền khối, nhớ vị trí (`Frame`) |
+| `internal/win/webview_windows.go` | Nhúng WebView2 vào cửa sổ |
+| `internal/win/glance_windows.go` | Con số trên biểu tượng và bảng xem nhanh ở khay |
 | `internal/win/tray_windows.go` | Khay hệ thống, hộp xác nhận, mở cửa sổ |
 | `internal/win/identity_windows.go` | Chữ ký, chứng chỉ gốc, thông tin file |
 | `internal/win/package_windows.go` | Chữ ký và bản kê của gói Store |
@@ -86,6 +91,7 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/install_windows.go` | Cài vào thư mục người dùng chọn, khóa quyền ghi, gỡ cài đặt |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
+| `internal/server/checkup.go` | Tab Kiểm tra máy, và số liệu cho khay hệ thống |
 | `internal/server/safety.go` | Tab An toàn và danh sách tin cậy |
 | `internal/server/prefs.go` | Lựa chọn của người dùng (ngôn ngữ, nền, cột đang xếp) |
 | `internal/server/setup.go` | Máy chủ của cửa sổ cài đặt |
@@ -146,7 +152,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 
 ## Tình trạng
 
-**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: chín tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
+**Đã xong phần mã của v0.1.0 tới v0.5.0.** Đã có: mười tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, khay hệ thống, máy mô phỏng. Chưa có: tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán", `run()`. File này vẫn là bản thiết kế cho các phần đó, nên kiểm tra file có thật trước khi nhắc tới nó.
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `internal/server/server.go`; lệnh đóng gói chép vào file `.exe`.

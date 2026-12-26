@@ -102,7 +102,8 @@ func (s *Server) safety(w http.ResponseWriter, _ *http.Request) {
 		Items   []model.Finding `json:"items"`
 		Blind   []string        `json:"blind"`
 		Pending bool            `json:"pending"`
-	}{Items: []model.Finding{}, Blind: audit.Blind}
+		Seen    map[string]int  `json:"seen"` // đã xét bao nhiêu thứ mỗi loại, để người dùng biết "chưa thấy gì" dựa trên đâu
+	}{Items: []model.Finding{}, Blind: audit.Blind, Seen: map[string]int{}}
 	if out.Blind == nil {
 		out.Blind = []string{}
 	}
@@ -111,6 +112,7 @@ func (s *Server) safety(w http.ResponseWriter, _ *http.Request) {
 	seen := map[string]bool{}
 	for _, r := range s.hub.rowsNow() {
 		out.Pending = out.Pending || r.Sig == "" && r.Path != ""
+		out.Seen["procs"]++
 		if worth(r.Risk) && !seen[r.Risk.Key] {
 			seen[r.Risk.Key] = true
 			add(model.Finding{Kind: "proc", Name: r.Name, Where: r.ID.String(), Path: r.Path, Risk: r.Risk, System: r.System})
@@ -128,6 +130,7 @@ func (s *Server) safety(w http.ResponseWriter, _ *http.Request) {
 	if list, err := s.opt.Source.Services(); err != nil {
 		out.Blind = append(out.Blind, "services")
 	} else {
+		out.Seen["services"] = len(list)
 		for i := range list {
 			v := &list[i]
 			if engine.ServiceRisk(v, s.Trusted); worth(v.Risk) {
@@ -138,6 +141,7 @@ func (s *Server) safety(w http.ResponseWriter, _ *http.Request) {
 	if list, err := s.opt.Source.Startup(); err != nil {
 		out.Blind = append(out.Blind, "startup")
 	} else {
+		out.Seen["startup"] = len(list)
 		for i := range list {
 			v := &list[i]
 			if engine.StartupRisk(v, s.Trusted); worth(v.Risk) {
@@ -148,6 +152,7 @@ func (s *Server) safety(w http.ResponseWriter, _ *http.Request) {
 	if list, err := s.opt.Source.Tasks(); err != nil {
 		out.Blind = append(out.Blind, "tasklist")
 	} else {
+		out.Seen["tasks"] = len(list)
 		for i := range list {
 			v := &list[i]
 			engine.Task(v)

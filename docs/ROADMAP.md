@@ -45,6 +45,7 @@ Each version is a [GitHub milestone](https://github.com/MoanKi-studycode/s-ware/
 - Network traffic per app, UDP connections, bandwidth reselling apps.
 - Hardware tab: drives, battery, RAM, GPU.
 - English interface.
+- Seamless window, PC check tab, processes grouped by the program that opened them, quick view in the notification area.
 
 ## v1.0.0: Stable
 

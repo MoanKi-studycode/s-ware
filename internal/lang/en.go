@@ -8,7 +8,14 @@ var en = Text{
 	NoTrust:    "Could not read the list of trusted items.",
 	UsedLink:   "This address was already used or is more than 1 minute old.\nOpen S-ware again from the icon next to the clock.",
 	Open:       "Open S-ware",
-	Quit:       "Exit",
+	IconShows:  "Icon shows",
+	PanelShows: "Quick view shows",
+	Heaviest:   "Using the most CPU",
+	Decimal:    ".",
+	Metrics: map[string]string{
+		"logo": "S-ware logo", "cpu": "CPU", "ram": "RAM", "gpu": "GPU", "temp": "GPU temperature", "disk": "Disk", "net": "Network", "top": "Heaviest programs",
+	},
+	Quit: "Exit",
 
 	Stop:         "Stop",
 	StopNote:     "Unsaved data in this program will be lost.",

@@ -8,6 +8,8 @@ import "sync/atomic"
 type Text struct {
 	Stopped, OtherStuck, NoBrowser, NoHistory, NoTrust, UsedLink string
 	Open, Quit                                                   string
+	IconShows, PanelShows, Heaviest, Decimal                     string
+	Metrics                                                      map[string]string
 
 	Stop, StopNote, Suspend, SuspendNote, Resume, ResumeNote string
 	// Phần sau đây là mẫu cho fmt.Sprintf.

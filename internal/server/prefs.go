@@ -95,6 +95,9 @@ func (s *Server) setPref(w http.ResponseWriter, r *http.Request) {
 	if req.Key == "lang" {
 		lang.Set(req.Value)
 	}
+	if s.opt.Changed != nil {
+		s.opt.Changed(req.Key, req.Value)
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

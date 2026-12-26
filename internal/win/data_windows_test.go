@@ -15,6 +15,9 @@ func TestStructSizes(t *testing.T) {
 	for name, c := range map[string]struct{ got, want uintptr }{
 		"MEMORYSTATUSEX":                {unsafe.Sizeof(memoryStatus{}), 64},
 		"SYSTEM_PROCESS_ID_INFORMATION": {unsafe.Sizeof(imageName{}), 24},
+		"ICONINFO":                      {unsafe.Sizeof(iconInfo{}), 32},
+		"TRACKMOUSEEVENT":               {unsafe.Sizeof(mouseTrack{}), 24},
+		"NOTIFYICONIDENTIFIER":          {unsafe.Sizeof(trayPlace{}), 40},
 		"WNDCLASSEXW":                   {unsafe.Sizeof(wndClass{}), 80},
 		"MSG":                           {unsafe.Sizeof(message{}), 48},
 		"NOTIFYICONDATAW":               {unsafe.Sizeof(notifyIcon{}), 976},

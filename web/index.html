@@ -12,25 +12,32 @@
 <script src="app.js"></script>
 </head>
 <body>
-<nav id="nav" class="nav">
-  <button id="fold" class="nav-item" type="button"></button>
-  <div id="tabs" class="tabs"></div>
-  <button id="lang" class="nav-item" type="button"></button>
-  <button id="theme" class="nav-item" type="button"></button>
-</nav>
-<div class="page">
-  <header class="bar">
-    <h1 id="title"></h1>
-    <span id="demo" class="tag" hidden></span>
-    <input id="search" type="search" autocomplete="off" spellcheck="false">
-    <div id="commands" class="commands"></div>
-  </header>
-  <p id="notice" class="notice" role="alert" hidden></p>
-  <div id="risk" class="notice remote" role="status" hidden></div>
-  <div id="remote" class="notice remote" role="status" hidden></div>
-  <div class="body">
-    <main id="view" class="view"></main>
-    <aside id="detail" class="detail" hidden></aside>
+<header class="top">
+  <button id="fold" class="square" type="button"></button>
+  <img class="brand" src="icon.svg" width="20" height="20" alt=""><b class="brand">S-ware</b>
+  <span id="demo" class="tag" hidden></span>
+  <input id="search" type="search" autocomplete="off" spellcheck="false">
+  <div id="vitals" class="vitals"></div>
+</header>
+<div class="under">
+  <nav class="nav">
+    <div id="tabs" class="tabs"></div>
+    <button id="lang" class="nav-item" type="button"></button>
+    <button id="theme" class="nav-item" type="button"></button>
+  </nav>
+  <div class="page">
+    <div class="bar">
+      <h1 id="title"></h1>
+      <div id="views" class="segments" role="group" hidden></div>
+      <div id="commands" class="commands"></div>
+    </div>
+    <p id="notice" class="notice" role="alert" hidden></p>
+    <div id="risk" class="notice remote" role="status" hidden></div>
+    <div id="remote" class="notice remote" role="status" hidden></div>
+    <div class="body">
+      <main id="view" class="view"></main>
+      <aside id="detail" class="detail" hidden></aside>
+    </div>
   </div>
 </div>
 <div id="menu" class="menu" role="menu" hidden></div>

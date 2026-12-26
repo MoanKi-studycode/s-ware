@@ -35,36 +35,46 @@ func parse() options {
 // tune đổi thêm một ít CPU cho bộ dọn rác để lấy RAM thấp: S-ware cấp phát rất ít mỗi nhịp.
 func tune() { debug.SetGCPercent(50) }
 
-func newServer(src model.Source, dir string, confirm func(title, text string) bool) (*server.Server, error) {
-	_, isDemo := src.(*demo.Machine)
-	return server.New(server.Options{Source: src, Web: web.Files, Demo: isDemo, Confirm: confirm, Dir: dir})
+func newServer(o server.Options) (*server.Server, error) {
+	_, o.Demo = o.Source.(*demo.Machine)
+	o.Web = web.Files
+	return server.New(o)
 }
 
 // runDemo không có khay hệ thống; đóng bằng Ctrl+C. Hộp xác nhận được bỏ qua vì không có gì thật để mất.
-func runDemo(o options, open func(url string) error) error {
-	s, err := newServer(demo.New(!o.clean), "", func(_, _ string) bool { return true })
+func runDemo(o options, open func(*server.Server) error) error {
+	s, err := newServer(server.Options{Source: demo.New(!o.clean), Confirm: func(_, _ string) bool { return true }})
 	if err != nil {
 		return err
 	}
 	fmt.Println("Máy mô phỏng. Mở địa chỉ này trong 1 phút, dùng được một lần:")
 	fmt.Println(s.LoginURL())
 	if open != nil && !o.printURL {
-		if err := open(s.LoginURL()); err != nil {
+		if err := open(s); err != nil {
 			return err
 		}
 	}
-	return serve(context.Background(), s)
+	return serve(context.Background(), s, nil)
 }
 
-// serve chạy máy chủ và vòng lấy mẫu, dừng cả hai khi một bên hỏng hoặc ctx đóng.
-func serve(ctx context.Context, s *server.Server) error {
+// serve chạy máy chủ và vòng lấy mẫu, dừng cả hai khi một bên hỏng hoặc ctx đóng. seen nhận mỗi trạng thái mới, có
+// thể trống.
+func serve(ctx context.Context, s *server.Server, seen func(*model.State)) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	out := make(chan error, 2)
 	go func() { out <- s.Serve() }()
 	e := engine.New()
 	e.Trusted = s.Trusted
-	go func() { out <- s.Run(ctx, e.Feed) }()
+	feed := e.Feed
+	if seen != nil {
+		feed = func(sample *model.Sample) *model.State {
+			st := e.Feed(sample)
+			seen(st)
+			return st
+		}
+	}
+	go func() { out <- s.Run(ctx, feed) }()
 	err := <-out
 	cancel()
 	s.Close()
