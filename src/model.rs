@@ -53,7 +53,8 @@ pub struct Proc {
     pub commit: u64,  // bộ nhớ đã xin, gồm cả phần nằm trong file trang
     pub read: u64,    // tổng byte đã đọc: đĩa, mạng và đường ống
     pub written: u64,
-    pub net: u64, // tổng byte gửi và nhận qua mạng; 0 khi Windows không cho biết
+    pub net: u64,                 // tổng byte gửi và nhận qua mạng; 0 khi Windows không cho biết
+    pub flow: Option<(u64, u64)>, // tổng byte gửi, tổng byte nhận; None khi người dùng chưa bật việc tách hai chiều
     pub threads: u32,
     pub handles: u32,
     pub suspended: bool,
@@ -556,8 +557,9 @@ pub struct Row {
     pub commit: u64,
     pub read: u64, // byte mỗi giây
     pub write: u64,
-    pub net: u64,      // byte mỗi giây, cả gửi lẫn nhận
-    pub cpu_time: i64, // giây
+    pub net: u64,                 // byte mỗi giây, cả gửi lẫn nhận
+    pub flow: Option<(u64, u64)>, // byte gửi và byte nhận mỗi giây
+    pub cpu_time: i64,            // giây
     pub threads: u32,
     pub handles: u32,
     pub suspended: bool,

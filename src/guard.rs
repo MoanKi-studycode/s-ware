@@ -54,6 +54,7 @@ fn dangerous_calls_stay_where_they_are() {
         ("ghi registry", &["RegSetValue", "RegDelete", "RegCreateKey"], &["win/change.rs", "win/install.rs"]),
         ("đổi dịch vụ", &["ChangeServiceConfig", "ControlService(", "StartServiceW"], &["win/change.rs"]),
         ("dừng tiến trình", &["TerminateProcess"], &["win/procs.rs"]),
+        ("nghe sự kiện của nhân", &["StartTrace", "EnableTrace"], &["win/traffic.rs"]),
         ("đọc bộ nhớ của tiến trình khác", &["ReadProcessMemory", "ReadVirtualMemory"], &["win/deep.rs"]),
     ] {
         assert_eq!(users(&used, words), want, "{what}");
@@ -77,9 +78,19 @@ fn never_writes_into_other_processes() {
 #[test]
 fn interface_asks_first() {
     let ui: Vec<_> = sources().into_iter().filter(|(n, _)| n.starts_with("ui/")).collect();
-    for word in
-        ["src.stop(", "src.suspend(", "src.resume(", "src.apply(", "src.clean(", "src.trash(", "src.stop_linux(", "win::change", "win::procs", "win::tasks"]
-    {
+    for word in [
+        "src.stop(",
+        "src.suspend(",
+        "src.resume(",
+        "src.apply(",
+        "src.clean(",
+        "src.trash(",
+        "src.stop_linux(",
+        "src.split(",
+        "win::change",
+        "win::procs",
+        "win::tasks",
+    ] {
         assert_eq!(users(&ui, &[word]), [""; 0], "giao diện gọi thẳng {word}");
     }
 }

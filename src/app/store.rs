@@ -79,11 +79,12 @@ impl Prefs {
     }
 }
 
-/// Thư mục thử riêng cho từng test.
+/// Thư mục thử riêng cho từng test. Lần chạy sau dùng lại và xóa thư mục của lần trước, để thư mục tạm không đầy dần lên.
 #[cfg(test)]
 pub fn scratch(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("s-ware-test-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join("s-ware-test").join(name);
     _ = std::fs::remove_dir_all(&dir);
+    _ = std::fs::remove_file(&dir); // có test đặt một file vào đúng chỗ này để việc lưu bị hỏng
     dir
 }
 

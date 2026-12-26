@@ -638,6 +638,43 @@ fn steady_traffic() {
     }
 }
 
+#[test]
+fn sent_and_received() {
+    let mut p = Proc { flow: Some((9 << 20, 5 << 20)), ..named(60, r"C:\x\agent.exe", sig(None, false)) };
+    let mut m = Machine4::new();
+    let go = |m: &mut Machine4, p: &mut Proc, times: usize, up: u64, down: u64| {
+        for _ in 0..times {
+            p.net += 2 * (up + down);
+            p.flow = p.flow.map(|f| (f.0 + 2 * up, f.1 + 2 * down));
+            m.step(1, &[(p, 1.0)]);
+        }
+        (m.st.rows[0].flow, m.risk(p.id.pid))
+    };
+    m.step(1, &[(&p, 1.0)]);
+    assert_eq!(m.st.rows[0].flow, Some((0, 0)), "số đã đếm từ trước khi bật không phải là tốc độ");
+    let near = |f: Option<(u64, u64)>, up: u64, down: u64| f.is_some_and(|f| f.0.abs_diff(up) <= 1 && f.1.abs_diff(down) <= 1);
+    let (f, r) = go(&mut m, &mut p, 12 * MIN, 48 << 10, 50 << 10);
+    assert!(near(f, 48 << 10, 50 << 10), "{f:?}");
+    assert_eq!(r, "unsigned resell", "hai dấu hiệu nói cùng một chuyện thì chỉ tính cái rõ hơn");
+    assert_eq!(level(&m.st.rows[0].risk), Level::Warn);
+    p.flow = Option::None;
+    assert_eq!(go(&mut m, &mut p, 12 * MIN, 48 << 10, 50 << 10), (Option::None, "unsigned relay".into()), "tắt rồi thì không kết luận từ số cũ");
+
+    let seller = || named(61, r"C:\x\seller.exe", sig(Valid, false));
+    for (name, p, up, down, want) in [
+        ("có chữ ký thì chỉ nêu ra", seller(), 48 << 10, 50 << 10, "resell"),
+        ("tải về", seller(), 3 << 10, 90 << 10, ""),
+        ("tải lên", seller(), 90 << 10, 3 << 10, ""),
+        ("quá ít", seller(), 2 << 10, 2 << 10, ""),
+        ("đang có cửa sổ", Proc { window: "Gọi video".into(), ..seller() }, 90 << 10, 90 << 10, ""),
+        ("của Microsoft", named(61, r"C:\x\ms.exe", sig(Valid, true)), 90 << 10, 90 << 10, ""),
+    ] {
+        let (mut m, mut p) = (Machine4::new(), Proc { flow: Some((0, 0)), ..p });
+        assert_eq!(go(&mut m, &mut p, 15 * MIN, up, down).1, want, "{name}");
+        assert_eq!(level(&m.st.rows[0].risk), Level::Calm, "{name}");
+    }
+}
+
 // ---- Nhóm chương trình ----
 
 fn add(t: &mut Vec<Proc>, pid: u32, parent: u32, at: u64, name: &str, edit: impl Fn(&mut Proc)) {

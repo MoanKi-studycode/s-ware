@@ -336,6 +336,17 @@ impl Ui {
             f(tr("col.hnd"), whole(sum(|r| r.handles as f64))),
             f(tr("col.time"), clock(sum(|r| r.cpu_time as f64) as i64)),
         ];
+        let flow = l.items.iter().filter_map(|i| rows[*i].flow).reduce(|a, b| (a.0 + b.0, a.1 + b.1));
+        let at = used.iter().position(|x| x.k == tr("col.net")).unwrap() + 1;
+        let both = |on: bool| {
+            let done = if on { "did.split" } else { "did.unsplit" };
+            let go: Go = Rc::new(move |ui| ui.act(move |a| a.split_traffic(on), move |_, _| tr(done).into()));
+            Field { links: vec![(tr(if on { "d.split" } else { "d.unsplit" }).into(), go)], ..f(tr("d.ways"), "") }
+        };
+        match flow {
+            None => used.insert(at, both(true)),
+            Some((up, down)) => _ = used.splice(at..at, [f(tr("d.up"), bits(up as f64)), f(tr("d.down"), bits(down as f64)), both(false)]),
+        }
         let many = l.items.len() > 1;
         if many {
             used.insert(0, f(tr("d.count"), whole(l.items.len() as f64)));

@@ -295,6 +295,10 @@ dll!("kernel32" {
     pub fn TzSpecificLocalTimeToSystemTime(zone: usize, local: *const SystemTime, utc: *mut SystemTime) -> i32;
     pub fn GetModuleHandleW(name: W) -> H;
     pub fn CreateMutexW(security: usize, owner: i32, name: W) -> H;
+    pub fn CreateFileMappingW(file: H, security: usize, protect: u32, high: u32, low: u32, name: W) -> H;
+    pub fn MapViewOfFile(h: H, access: u32, high: u32, low: u32, n: usize) -> P;
+    pub fn UnmapViewOfFile(at: P) -> i32;
+    pub fn DuplicateHandle(from: H, h: H, to: H, out: *mut H, access: u32, inherit: i32, options: u32) -> i32;
 });
 
 dll!("bcrypt" {
@@ -557,8 +561,78 @@ dll!("wevtapi" {
     pub fn EvtClose(h: H) -> i32;
 });
 
+/// EVENT_TRACE_PROPERTIES.
+#[repr(C)]
+#[derive(Default)]
+pub struct TraceProps {
+    pub size: u32,
+    pub provider: u32,
+    pub context: u64,
+    pub time: i64,
+    pub id: [u32; 4],
+    pub clock: u32,
+    pub flags: u32,
+    pub buffer_kb: u32,
+    pub least: u32,
+    pub most: u32,
+    pub file_mb: u32,
+    pub mode: u32,
+    pub flush: u32, // giây
+    pub enable: u32,
+    pub age: i32,
+    pub counts: [u32; 6],
+    pub thread: H,
+    pub file_at: u32,
+    pub name_at: u32,
+}
+
+/// EVENT_TRACE_LOGFILEW. Phần Windows điền mà S-ware không đọc thì gộp thành một mảng.
+#[repr(C)]
+pub struct TraceLog {
+    pub file: W,
+    pub logger: W,
+    pub time: i64,
+    pub read: u32,
+    pub mode: u32,
+    pub filled: [u64; 46],
+    pub on_buffer: usize,
+    pub sizes: [u32; 4],
+    pub on_event: Option<extern "system" fn(*const EventRecord)>,
+    pub kernel: u32,
+    pub context: *const c_void,
+}
+
+/// EVENT_RECORD.
+#[repr(C)]
+pub struct EventRecord {
+    head: [u8; 24],
+    pub provider: Guid,
+    pub id: u16,
+    kind: [u8; 14],
+    times: u64,
+    activity: [u32; 4],
+    buffer: u32,
+    more: u16,
+    pub data_len: u16,
+    extended: usize,
+    pub data: *const u8,
+    pub context: *const c_void,
+}
+
+dll!("advapi32" {
+    pub fn StartTraceW(h: *mut u64, name: W, props: *mut TraceProps) -> u32;
+    pub fn ControlTraceW(h: u64, name: W, props: *mut TraceProps, what: u32) -> u32;
+    pub fn EnableTraceEx2(h: u64, provider: *const Guid, what: u32, level: u8, any: u64, all: u64, ms: u32, more: usize) -> u32;
+    pub fn OpenTraceW(log: *mut TraceLog) -> u64;
+    pub fn ProcessTrace(list: *const u64, n: u32, from: usize, to: usize) -> u32;
+    pub fn CloseTrace(h: u64) -> u32;
+});
+
 #[test]
 fn struct_sizes() {
+    assert_eq!((size_of::<TraceProps>(), std::mem::offset_of!(TraceProps, name_at)), (120, 116));
+    assert_eq!((size_of::<TraceLog>(), std::mem::offset_of!(TraceLog, on_event)), (448, 424));
+    assert_eq!((size_of::<EventRecord>(), std::mem::offset_of!(EventRecord, id), std::mem::offset_of!(EventRecord, data)), (112, 40, 96));
     assert_eq!(size_of::<ShellExec>(), 112);
     assert_eq!(size_of::<ServiceStatus>(), 28);
     assert_eq!(size_of::<BinInfo>(), 24);

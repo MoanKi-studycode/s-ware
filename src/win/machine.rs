@@ -8,6 +8,7 @@ use super::paths::Paths;
 use super::procs::*;
 use super::reg::Key;
 use super::sys::*;
+use super::traffic::Tap;
 use super::window::{Shown, windows};
 use super::{perf, services};
 use crate::engine::text::among;
@@ -56,6 +57,7 @@ pub struct Machine {
     sids: SyncSender<String>,
     disks: Arc<perf::Disks>,
     gpu: Arc<perf::Gpu>,
+    tap: Mutex<Option<Tap>>, // chỉ có khi người dùng bật tách hai chiều mạng
     /// Không có ai đang nhìn S-ware. Suy ra từ nhịp lấy mẫu: có người xem thì 2 giây một lần, không thì 5 giây.
     quiet: Arc<AtomicBool>,
 }
@@ -87,6 +89,7 @@ impl Machine {
             sids,
             disks: Arc::default(),
             gpu: Arc::default(),
+            tap: Mutex::default(),
             quiet,
         });
         let (disks, gpu) = (m.disks.clone(), m.gpu.clone());
@@ -241,6 +244,13 @@ impl Machine {
         Ok(list)
     }
 
+    /// Bật hoặc tắt việc đếm riêng byte gửi và byte nhận. Bật thì Windows hỏi quyền quản trị.
+    pub fn split(&self, on: bool) -> Result<(), Fail> {
+        let tap = if on { Some(Tap::start()?) } else { None };
+        *self.tap.lock().unwrap() = tap;
+        Ok(())
+    }
+
     /// Phần chỉ cần khi người dùng mở xem một tiến trình.
     pub fn detail(&self, id: Id) -> Result<Detail, Fail> {
         let (nt, locked) = self.shared.lock().unwrap().known.get(&id).map(|i| (i.nt.clone(), i.locked)).ok_or(Fail::Gone)?;
@@ -268,6 +278,8 @@ impl Sampler {
         self.out.procs.clear();
         windows(&mut self.wins);
         let none = Shown::default();
+        let mut tap = m.tap.lock().unwrap();
+        tap.take_if(|t| !t.alive()); // bên đếm đã thoát thì thà không có số còn hơn hiện số đứng im
         {
             let mut guard = m.shared.lock().unwrap();
             let Shared { known, names, services, guards } = &mut *guard;
@@ -305,6 +317,7 @@ impl Sampler {
                     read: p.read,
                     written: p.written,
                     net: i.net,
+                    flow: tap.as_ref().map(|t| t.of(p.id.pid)),
                     threads: p.threads,
                     handles: p.handles,
                     suspended: p.suspended,

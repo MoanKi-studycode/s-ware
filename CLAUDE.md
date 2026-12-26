@@ -76,6 +76,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/win/posture.rs`, `deep.rs`, `blocklist.rs` | Chỗ mã độc hay bám, soi tiến trình, driver bị Microsoft chặn |
 | `src/win/perf.rs`, `hw.rs` | Số liệu hiệu năng, tình trạng phần cứng |
 | `src/win/watch.rs`, `clean.rs`, `linux.rs`, `install.rs` | Báo mục tự chạy mới, dọn và quét, WSL, cài và gỡ |
+| `src/win/traffic.rs` | Tách byte gửi và nhận bằng ETW, phần có quyền quản trị chạy tới khi người dùng tắt |
 | `src/win/com.rs`, `xml.rs`, `reg.rs` | COM và WMI, XML, registry |
 | `src/win/live.rs` | Test chạm vào Windows thật |
 | `src/lang/vi.txt`, `src/lang/en.txt` | Mọi câu chữ |

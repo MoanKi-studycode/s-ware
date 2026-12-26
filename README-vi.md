@@ -87,6 +87,7 @@ Bảng dưới là điểm đang dùng trong mã. Điểm sẽ được chỉnh 
 | Chương trình không ký dùng nhiều CPU hoặc GPU hơn 5 phút mà không có cửa sổ | 25 | |
 | File chạy không ký nằm ngay trong thư mục dữ liệu như `AppData\Roaming` | 25 | |
 | File chạy không ký bị đặt ẩn, nằm trong thư mục người dùng | 25 | |
+| Chương trình không có cửa sổ gửi ra gần bằng nhận vào hơn 10 phút, chỉ xét khi bạn bật tách gửi và nhận | 25 | |
 | CPU hoặc GPU tụt ngay khi mở Task Manager, hai lần liên tiếp | 30 | |
 | Đăng ký COM của người dùng trỏ tới file không ký | 30 | |
 | Ứng dụng có chữ ký nạp DLL không ký nằm cạnh nó, trong thư mục người dùng | 30 | |

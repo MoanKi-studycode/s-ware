@@ -14,6 +14,7 @@ pub const BUSY_FOR: i64 = 5 * MINUTE; // tổng thời gian bận trước khi c
 const DODGE_FOR: i64 = 20_000;
 pub const RELAY_RATE: f64 = (20 << 10) as f64; // byte mỗi giây
 pub const RELAY_FOR: i64 = 10 * MINUTE; // lâu hơn hẳn một lần tải bản cập nhật thông thường
+const MIRROR: f64 = 0.7; // chiều nhỏ phải bằng từng này phần của chiều lớn
 const DODGES: u32 = 2; // một lần có thể chỉ là trùng hợp với lúc công việc vừa xong
 
 /// Các công cụ mà trình đào coin hay né.
@@ -44,6 +45,12 @@ impl Load {
 pub fn worn(sum: i64, active: bool, dt: i64, most: i64) -> i64 {
     let dt = dt.min(10_000); // máy vừa ngủ dậy thì khoảng này không có nghĩa
     if active { (sum + dt).min(most) } else { (sum - 2 * dt).max(0) }
+}
+
+/// Có đang chuyển tiếp dữ liệu của người khác không: nhận vào bao nhiêu thì gửi ra gần bấy nhiêu. Tải về, tải lên và đồng bộ đều
+/// lệch hẳn về một chiều.
+pub fn mirrored(up: f64, down: f64) -> bool {
+    up + down >= RELAY_RATE && up.min(down) >= MIRROR * up.max(down)
 }
 
 /// Người dùng có đang thấy chương trình này không: chính nó hoặc chương trình đã mở nó có cửa sổ. Trò chơi, trình dựng
@@ -120,7 +127,10 @@ pub(super) fn risk(p: &Proc, t: &Track, habits: &HashMap<Str, Habit>, trusted: T
     if loose && !t.exempt && t.busy >= BUSY_FOR {
         signs.push(sign("busy", &(BUSY_FOR / MINUTE).to_string()));
     }
-    if loose && !t.exempt && t.relay >= RELAY_FOR {
+    // Ứng dụng có chữ ký cũng xét, vì phần mềm bán đường mạng thường có ký. Riêng nó thì chưa đủ để thành đáng ngờ.
+    if f.is_some_and(|f| !f.sig.microsoft) && !t.exempt && t.mirror >= RELAY_FOR {
+        signs.push(sign("resell", &(RELAY_FOR / MINUTE).to_string()));
+    } else if loose && !t.exempt && t.relay >= RELAY_FOR {
         signs.push(sign("relay", &(RELAY_FOR / MINUTE).to_string()));
     }
     if !t.exempt

@@ -139,6 +139,10 @@ impl Source for Fake {
         self.note("linux off".into());
         Ok(())
     }
+    fn split(&self, on: bool) -> Result<(), Fail> {
+        self.note(format!("split {on}"));
+        Ok(())
+    }
 }
 
 struct Fixture {
@@ -507,6 +511,19 @@ fn report_offers_only_what_runs() {
     let r = f.app.report().unwrap();
     assert!(r.check.spare.len() == 1 && *r.check.spare[0].id == *"Kho" && r.check.spare[0].mem == 300 << 20, "{:?}", r.check.spare);
     assert!(f.asked().is_empty() && f.did().is_empty(), "kiểm tra không được hỏi hay làm gì");
+}
+
+#[test]
+fn splitting_traffic() {
+    let f = Fixture::new(None);
+    f.yes.store(false, Relaxed);
+    assert_eq!(f.app.split_traffic(true), Err(Fail::Cancelled));
+    assert!(f.did().is_empty() && f.asked().len() == 1, "chưa đồng ý thì không được xin quyền quản trị");
+    assert_eq!(f.app.split_traffic(false), Ok(()));
+    assert!(f.asked().is_empty(), "tắt đi thì không cần hỏi");
+    f.yes.store(true, Relaxed);
+    assert_eq!(f.app.split_traffic(true), Ok(()));
+    assert_eq!(f.did(), ["split false", "split true"]);
 }
 
 #[test]

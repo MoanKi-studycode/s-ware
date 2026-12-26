@@ -45,7 +45,7 @@ const PROBES: [(&str, &[&str], &[&str]); 8] = [
     ("files", &["broken", "temp"], &[]),
     ("inject", &["swapped", "sideload"], &[]),
     ("miner", &["busy", "dodge"], &[]),
-    ("relay", &["relay", "proxy"], &[]),
+    ("relay", &["relay", "resell", "proxy"], &[]),
     ("hooks", &["hijack", "replaced", "com", "concealed", "fetch", "pasted"], &["ifeo", "tasks", "tasklist", "startup", "services"]),
     ("driver", &["driver"], &["drivers"]),
     ("guard", &["weakened"], &["exclusions", "hosts"]),

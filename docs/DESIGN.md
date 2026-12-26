@@ -175,7 +175,7 @@ General rules:
 - The switch on each row only moves after the state has been read back from Windows, not at the click. Items that can't be changed have a dotted outline and give the reason.
 - Before stopping a service, list the other services that depend on it.
 - Save the previous state before each change, so every item can be undone.
-- Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator. S-ware starts itself again with just the steps to perform, and that copy exits when they are done.
+- Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator. S-ware starts itself again with just the steps to perform, and that copy exits when they are done. The one that [splits sent and received](#traffic-per-app) runs until the person turns it off.
 - If the current state differs from what it was when you agreed, stop, so that another program's change is not overwritten.
 - The undo log is stored in the user's folder, so other programs can edit it. That is why the confirmation names the exact item to be changed, and undo can't turn off core parts of Windows either.
 - The copy with administrator rights checks for core parts again before doing anything. A program that borrows S-ware to ask for those rights can't turn them off either.
@@ -197,7 +197,7 @@ Many services share `svchost.exe`, which is always a Microsoft file. S-ware must
 | Fake DLL next to a real app | A signed program loads an unsigned DLL from a user folder | A small app that does not sign its own DLLs |
 | Vulnerable driver | Compare hash, original name, version and certificate with Microsoft's block list | Older fan control and overclocking tools |
 | Replaced process code | The start of the program in memory differs from the file on disk | An app that just updated itself, copy protection that erases the header |
-| Bandwidth reselling (proxyware) | File name of known software, or steady traffic from an unsigned program with no window | Sync and file sharing apps |
+| Bandwidth reselling (proxyware) | File name of known software, steady traffic from an unsigned program with no window, or sending about as much as it receives while the user splits the two directions | Sync and file sharing apps, VPNs |
 
 A few details learned on a real machine:
 
@@ -220,6 +220,15 @@ Microsoft's block list is already on the machine in `System32\CodeIntegrity\driv
 ### Traffic per app
 
 Windows already counts the bytes each process moves over the network, to estimate battery use. It is the only way that needs no administrator rights, but it is one total and does not split sent from received. Measured on a real machine for 20 seconds, the processes added up to the network card's total within 1%. Processes of other accounts stay blank, because Windows does not allow reading them.
+
+People can split sent from received in the details panel. That means listening to the kernel's network events (ETW), which Windows allows only for administrators:
+
+- Administrator rights are requested at the moment the person turns this on, never when S-ware starts, and the choice is not remembered for next time.
+- A second copy of S-ware runs with administrator rights and only adds up bytes. It does not read packet contents, and it exits when the person turns this off or when the main S-ware closes.
+- The counts travel through an unnamed memory section created by the side with normal rights. The administrator side only duplicates that one handle, so nobody can use it to write somewhere they could not already write. It also refuses if the caller is not the same `S-ware.exe` file.
+- Traffic that loops back inside the computer is not counted.
+
+Software that sells a connection sends out nearly as much as it takes in. Downloads, uploads and syncing lean heavily one way. When the smaller direction is at least 70% of the larger one for over 10 minutes and the program has no window, S-ware records a sign. A VPN can look the same, so this sign alone is not enough to be suspicious.
 
 ### Hardware
 

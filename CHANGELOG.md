@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Show sent and received speed separately for each program, turned on in the details panel. Windows asks for administrator rights at that moment. While this is on, S-ware can also recognize more programs that sell your connection: they send out about as much as they take in.
 - Interface laid out like Task Manager with eleven tabs: PC check, Scan and clean, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
 - PC check tab: which programs are slowing the computer, based on averages over a few minutes, which services and startup items can be turned off and what you lose, and the results of looking for signs of malware. A WSL virtual machine is named after the app that uses it.
 - A notification next to the clock when a program adds itself to startup, services or scheduled tasks. You can turn the item off right in the PC check tab.
