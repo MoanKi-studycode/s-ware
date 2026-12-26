@@ -134,6 +134,7 @@ func (m *Machine) Services() ([]model.Service, error) {
 		one("Dnscache", "DNS Client", "running", "trigger", sys32+"dnsrslvr.dll", true),
 		one("Spooler", "Print Spooler", "running", "auto", sys32+"spoolsv.exe", true),
 		one("PrintNotify", "Printer Extensions and Notifications", "running", "manual", sys32+"spool.dll", true),
+		one("DiagTrack", "Connected User Experiences and Telemetry", "running", "auto", sys32+"diagtrack.dll", true),
 		one("gupdate", "Google Update Service", "stopped", "delayed", `C:\Program Files\Google\Chrome\updater.exe`, false),
 		one("WinUpdateHelper", "WinUpdateHelper", "running", "auto", home+`AppData\Roaming\WinUpdate\updater.exe`, false),
 	}, nil

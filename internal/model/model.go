@@ -420,6 +420,14 @@ type Row struct {
 	Category  string  `json:"cat"`
 	Started   int64   `json:"at,omitempty"`   // mili giây Unix
 	Risk      *Risk   `json:"risk,omitempty"` // engine trả lại đúng con trỏ cũ khi không có gì đổi
+	Root      string  `json:"root"`           // mã của tiến trình đứng đầu nhóm, có thể đã đóng
+	By        string  `json:"by"`             // ai mở nhóm này: you, logon, service, task, windows, gone
+}
+
+// Usage là mức dùng trung bình trong vài phút gần nhất, để không kết luận từ một khoảnh khắc.
+type Usage struct {
+	CPU, GPU, IO, Net float64
+	Span              time.Duration // đã theo dõi được bao lâu
 }
 
 // Point là một điểm trên biểu đồ hiệu năng.
@@ -471,6 +479,41 @@ type State struct {
 	Now     Point
 	History []Point // cũ trước, gồm cả Now
 	Rows    []Row
+	Usage   []Usage // cùng thứ tự với Rows
+}
+
+// Heavy là một nhóm chương trình đang chiếm nhiều tài nguyên.
+type Heavy struct {
+	Root string   `json:"root"`
+	Why  []string `json:"why"` // cpu, gpu, mem, io, net; thứ tự này cũng là thứ tự hiển thị
+	Say  string   `json:"say"` // nên làm gì, giải thích trong web/vi.js
+	CPU  float64  `json:"cpu"` // các số dưới là trung bình vài phút gần nhất, trừ Mem là lúc này
+	GPU  float64  `json:"gpu"`
+	Mem  uint64   `json:"mem"`
+	IO   float64  `json:"io"`
+	Net  float64  `json:"net"`
+}
+
+// Spare là một thứ đang chạy nền mà người dùng tắt được.
+type Spare struct {
+	Kind   string  `json:"kind"` // svc, startup
+	ID     string  `json:"id"`   // mã dùng để đổi trạng thái
+	Name   string  `json:"name"`
+	Path   string  `json:"path,omitempty"`
+	Why    string  `json:"why"`             // optional, updater, app
+	Start  string  `json:"start,omitempty"` // kiểu khởi động, chỉ có ở dịch vụ
+	Root   string  `json:"root,omitempty"`  // nhóm đang chạy của nó, để dừng ngay được
+	CPU    float64 `json:"cpu"`
+	Mem    uint64  `json:"mem"`
+	Shared int     `json:"shared,omitempty"` // số dịch vụ khác nằm chung tiến trình; khi đó không tính riêng được CPU và RAM
+	Open   bool    `json:"open,omitempty"`   // ứng dụng của nó đang có cửa sổ
+}
+
+// Checkup là kết quả lọc những thứ đang tốn máy.
+type Checkup struct {
+	Span  int     `json:"span"` // đã đo được bao nhiêu giây
+	Heavy []Heavy `json:"heavy"`
+	Spare []Spare `json:"spare"`
 }
 
 // InstallTarget là nơi sẽ cài S-ware. Problem rỗng nghĩa là cài được; giá trị khác có câu giải thích trong web/vi.js.

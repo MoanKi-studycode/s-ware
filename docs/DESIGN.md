@@ -22,18 +22,18 @@ Go was chosen because a security tool with fewer dependencies is easier to audit
 | Metric | In the background | With the interface open |
 |---|---|---|
 | CPU target, average across the whole machine | below 0.5% | below 2% |
-| Measured | 0.09% | 0.16% |
+| Measured | 0.02% | 0.07% |
 | Private RAM target for `S-ware.exe` | below 40 MB | below 80 MB |
-| Measured | 15.2 MB | 14.1 MB |
+| Measured | 16.8 MB | 17.4 MB |
 | Sampling interval | 5 seconds | 2 seconds |
 
-Measured on 25 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 260 processes) with the v0.5.0 code, over 18 seconds in each case, within the first minute after opening, so the first inspection of running processes is included. The first round of signature checks costs about 2 seconds of CPU on a low-priority thread. Every version must be measured again.
+Measured on 26 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 260 processes) with the v0.5.0 code, over 14 seconds in each case, within the first minute after opening. The first round of signature checks costs about 2 seconds of CPU on a low-priority thread. Every version must be measured again.
 
 The first time a new `.exe` runs, RAM can reach about 42 MB. The extra part is a 32 MB buffer for FIPS mode in Go's standard library. S-ware doesn't use it, and from the second run on it no longer takes up RAM.
 
 RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. The "Commit size" column is much higher, about 55 MB, because it counts the buffer above even though it is never used.
 
-RAM used by the browser showing the interface is measured separately and is not included.
+The part that draws the page (WebView2) is measured separately and is not included: about 75 MB of RAM and 0.08% CPU with the window open, and nothing once the window is closed.
 
 How to stay within the targets:
 
@@ -51,6 +51,23 @@ One weakness remains outside Program Files: the folder around `S-ware` can usual
 The installer is the same program as `S-ware.exe`; the only difference is that opening it installs it. No extra packaging tool is needed.
 
 Uninstalling keeps `%LOCALAPPDATA%\S-ware`, because the history there records what was changed on the computer. A running `.exe` cannot delete itself, so a temporary copy in the Windows Temp folder does it. Windows deletes that copy at the next restart.
+
+## Window and notification area
+
+The window belongs to S-ware, and the page inside is drawn by WebView2. Windows 11 includes WebView2, so no browser has to ship inside the `.exe`. Without WebView2, S-ware opens in Edge as before. Windows itself draws the minimize, maximize and close buttons, so the Windows 11 snap layouts still work.
+
+The quick view in the notification area is drawn with Win32 instead of a web page, so it appears at once and uses no extra RAM. The graphics card temperature is only read while the quick view is open, because reading it all the time could wake the separate graphics card of a laptop.
+
+About the network: S-ware turns off component downloads, DNS probing and SmartScreen in WebView2, and points every address other than `127.0.0.1` at a proxy that does not exist. Measured on 26 December 2026 (WebView2 159), one connection to Microsoft remains while the window is open. It carries WebView2's own diagnostic data, and no setting turns it off. Closing the window ends WebView2 completely. To avoid this connection, run `S-ware.exe --in-url` and open the printed address in another browser.
+
+## Process groups and the PC check
+
+Each group starts at the program that the user or Windows opened and holds every process it started. Groups are remembered from the first time they are seen, because many launchers open an app and exit at once. A group is named after the app with a window, but only when that app has the same signer as the first program, so an unknown file cannot borrow the name of another app.
+
+The PC check is a set of rules that run on the computer, not a language model:
+
+- **Slowing your PC** looks at the 5-minute average of the whole group: CPU from 5% of the machine, GPU from 30%, RAM from 8%, disk from 10 MB/s, network from about 5 Mbps. It gives no result before 20 seconds of readings.
+- **Can be turned off** only covers installed software and a short list of Windows services that home computers rarely need. It never suggests core parts, security software, suspicious items, or services of an app that is open.
 
 ## Managing apps and services
 

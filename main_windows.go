@@ -1,10 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/MoanKi-studycode/s-ware/assets"
@@ -25,7 +28,7 @@ func main() {
 	var err error
 	server.SavedLanguage(win.DataDir())
 	if o.demo {
-		err = runDemo(o, win.OpenWindow)
+		err = runDemo(o, func(s *server.Server) error { return show(mainFrame(), s.LoginURL, win.OpenWindow) })
 	} else if o.remove {
 		remove()
 	} else if setup == "1" && !win.Installed() {
@@ -46,14 +49,28 @@ func run(o options) error {
 		}
 		return nil
 	}
-	s, err := newServer(win.NewMachine(), win.DataDir(), win.Confirm)
+	frame := mainFrame()
+	s, err := newServer(server.Options{Source: win.NewMachine(), Dir: win.DataDir(), Confirm: win.Confirm, Changed: func(key, value string) {
+		if key == "theme" {
+			frame.SetDark(value == "dark")
+		}
+	}})
 	if err != nil {
 		return err
 	}
+	if theme := s.Pref("theme"); theme != "" {
+		frame.Dark = theme == "dark"
+	}
 	ctx, quit := context.WithCancel(context.Background())
 	done := make(chan error, 1)
+	open := func() {
+		if err := show(frame, s.LoginURL, win.OpenWindow); err != nil {
+			win.Alert(err.Error())
+		}
+	}
+	tray := win.Tray{Icon: assets.Icon, Open: open, Get: s.Pref, Set: s.SetPref, Watch: s.Watch}
 	go func() {
-		err := serve(ctx, s)
+		err := serve(ctx, s, func(st *model.State) { tray.Update(glance(st)) })
 		if err != nil && ctx.Err() == nil {
 			// Vòng thông điệp của khay đang giữ luồng chính, nên báo lỗi và thoát ngay tại đây.
 			win.Alert(lang.Now().Stopped + "\n\n" + err.Error())
@@ -62,22 +79,66 @@ func run(o options) error {
 		done <- nil
 	}()
 
-	open := func() {
-		if err := win.OpenWindow(s.LoginURL()); err != nil {
-			win.Alert(err.Error())
-		}
-	}
 	if o.printURL {
 		fmt.Println(s.LoginURL())
 	} else {
-		open()
+		go open()
 	}
-	tray := win.Tray{Icon: assets.Icon, Open: open}
 	err = tray.Run()
 	quit()
 	s.Close()
 	<-done
 	return err
+}
+
+func mainFrame() *win.Frame {
+	dir := win.DataDir()
+	return &win.Frame{Dir: filepath.Join(dir, windowData), Memory: filepath.Join(dir, "vi-tri.json"), Width: 1240, Height: 820, Dark: win.SystemDark()}
+}
+
+// windowData là thư mục mà phần hiển thị trang web cất bộ nhớ đệm của nó.
+const windowData = "cua-so"
+
+// show mở cửa sổ của S-ware. Máy thiếu WebView2 thì mở bằng Edge hoặc trình duyệt mặc định.
+func show(f *win.Frame, url func() string, browser func(url string) error) error {
+	if f.Open(url) == nil {
+		return nil
+	}
+	return browser(url())
+}
+
+// glance rút gọn trạng thái cho khay hệ thống.
+func glance(st *model.State) win.Glance {
+	m := st.Machine
+	g := win.Glance{CPU: st.Now.CPU, Mem: st.Now.Mem, MemUsed: m.MemUsed, MemTotal: m.MemTotal}
+	for _, d := range st.Now.Disks {
+		g.Disk = max(g.Disk, d[0])
+	}
+	for _, n := range st.Now.Nets {
+		g.Recv, g.Sent = g.Recv+n[0], g.Sent+n[1]
+	}
+	names, windowed, cpu := map[string]string{}, map[string]bool{}, map[string]float64{}
+	for i := range st.Rows {
+		r := &st.Rows[i]
+		g.GPU += r.GPU
+		cpu[r.Root] += r.CPU
+		// Gọi nhóm theo ứng dụng có cửa sổ, vì đó là cái tên người dùng nhận ra.
+		if _, named := names[r.Root]; !named || r.Window != "" && !windowed[r.Root] || r.ID.String() == r.Root && !windowed[r.Root] {
+			windowed[r.Root] = r.Window != ""
+			if names[r.Root] = r.Title; r.Title == "" {
+				names[r.Root] = r.Name
+			}
+		}
+	}
+	g.GPU = min(g.GPU, 100)
+	for root, v := range cpu {
+		if v >= 0.5 {
+			g.Top = append(g.Top, win.Program{Name: names[root], CPU: v})
+		}
+	}
+	slices.SortFunc(g.Top, func(a, b win.Program) int { return cmp.Or(cmp.Compare(b.CPU, a.CPU), cmp.Compare(a.Name, b.Name)) })
+	g.Top = g.Top[:min(len(g.Top), 3)]
+	return g
 }
 
 // install mở giao diện của bộ cài và thoát khi người dùng đóng nó.
@@ -91,8 +152,20 @@ func install(o options) error {
 	go func() { failed <- s.Serve() }()
 	if o.printURL {
 		fmt.Println(s.LoginURL())
-	} else if err := win.OpenSetup(s.LoginURL()); err != nil {
-		return err
+	} else {
+		// Bộ cài có thể bị đóng mà không cài gì, nên không để lại dữ liệu trên máy.
+		dir, err := os.MkdirTemp("", "S-ware-Setup-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+		frame := &win.Frame{Dir: dir, Width: 700, Height: 640, Dark: win.SystemDark()}
+		if theme := s.Pref("theme"); theme != "" {
+			frame.Dark = theme == "dark"
+		}
+		if err := show(frame, s.LoginURL, win.OpenSetup); err != nil {
+			return err
+		}
 	}
 	closed := make(chan struct{})
 	go func() { s.Wait(2*time.Minute, 5*time.Second); close(closed) }()
@@ -107,6 +180,7 @@ func install(o options) error {
 func remove() {
 	words := lang.Now()
 	if win.Ask(words.Remove, fmt.Sprintf(words.RemoveAsk, win.DataDir())) && report(win.Uninstall()) {
+		os.RemoveAll(filepath.Join(win.DataDir(), windowData)) // chỉ là bộ nhớ đệm; nhật ký thay đổi thì giữ lại
 		win.Notify(words.RemoveDone)
 	}
 }

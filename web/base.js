@@ -19,6 +19,11 @@ const store = {
 document.documentElement.dataset.theme =
   store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
+// Có mặt chrome.webview nghĩa là trang nằm trong cửa sổ riêng của S-ware, nơi phần đầu trang thay cho thanh tiêu đề.
+if (window.chrome?.webview) document.documentElement.dataset.shell = '';
+// Thả một file vào cửa sổ thì trình duyệt sẽ rời trang để mở file đó.
+for (const type of ['dragover', 'drop']) addEventListener(type, (e) => e.preventDefault());
+
 const $ = (id) => document.getElementById(id);
 
 // h dựng phần tử. Tên và đường dẫn do chương trình lạ tự đặt, nên chữ luôn đi vào bằng

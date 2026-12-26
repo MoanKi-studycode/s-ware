@@ -45,6 +45,8 @@ type Options struct {
 	// Confirm hỏi người dùng bằng hộp thoại nằm ngoài trình duyệt, để mã chạy trong
 	// trình duyệt không tự bấm đồng ý được.
 	Confirm func(title, text string) bool
+	// Changed được gọi sau khi người dùng đổi một lựa chọn trong giao diện. Có thể trống.
+	Changed func(key, value string)
 	// Dir là thư mục giữ nhật ký hoàn tác và danh sách tin cậy. Trống thì chỉ giữ trong RAM.
 	Dir string
 }
@@ -125,6 +127,7 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/startup", s.auth(s.startup))
 	mux.HandleFunc("GET /api/tasks", s.auth(s.tasks))
 	mux.HandleFunc("GET /api/safety", s.auth(s.safety))
+	mux.HandleFunc("GET /api/checkup", s.auth(s.checkup))
 	mux.HandleFunc("GET /api/hardware", s.auth(s.hardware))
 	mux.HandleFunc("POST /api/trust", s.auth(s.setTrust))
 	mux.HandleFunc("GET /api/icon", s.auth(s.icon))

@@ -45,6 +45,7 @@ Mỗi bản là một [cột mốc trên GitHub](https://github.com/MoanKi-study
 - Lưu lượng mạng theo ứng dụng, kết nối UDP, nhận ra ứng dụng bán băng thông.
 - Tab phần cứng: ổ đĩa, pin, RAM, GPU.
 - Giao diện tiếng Anh.
+- Cửa sổ liền khối, tab Kiểm tra máy, gom tiến trình theo chương trình đã mở chúng, xem nhanh ở khay hệ thống.
 
 ## v1.0.0: Ổn định
 

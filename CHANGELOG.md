@@ -8,7 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Interface laid out like Task Manager with nine tabs: Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
+- Interface laid out like Task Manager with ten tabs: PC check, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
+- PC check tab: which programs are slowing the computer, based on averages over a few minutes, which services and startup items can be turned off and what you lose, and the results of looking for signs of malware.
+- The Processes tab groups each program with everything it started and shows who opened it. Switch to "By start time" to see what started together.
 - Name, icon, publisher and version of each program. The publisher comes from a checked digital signature.
 - Charts of CPU, each CPU thread, RAM, disks and network over the last 60 seconds.
 - Details panel: command line, signature, account, administrator rights, hosted services, network connections.
@@ -28,7 +30,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Hardware tab: health of drives, battery, RAM and graphics cards, with the hardware errors Windows logged in the last 30 days.
 - Stop, suspend and resume programs, with a Windows confirmation dialog. Core Windows parts are view only.
 - Interface in Vietnamese (default) and English, with light and dark themes. Your choices are kept after S-ware closes. Served by a local server that listens only on `127.0.0.1`.
-- System tray icon.
+- Icon in the notification area that can show the CPU, RAM or GPU percentage. Click it for a quick view; you choose which numbers it shows.
+- Seamless window with no separate title bar. The top always shows CPU, RAM, disk and network use.
+- Remaining life of SSDs, as a percentage.
 - Installer with its own window. It lets you choose the folder, locks that folder so other programs cannot change S-ware, and adds a Start menu shortcut and an uninstaller. A version that runs without installing is also available.
 - Packaging command `go run ./scripts/dong-goi`: creates `S-ware.exe` with its icon and version information, plus `SHA256SUMS.txt`.
 - Simulated machine: `--demo`, plus `--sach` to leave out the unusual programs.

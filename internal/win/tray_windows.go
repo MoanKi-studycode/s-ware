@@ -6,6 +6,9 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"slices"
+	"sync"
+	"sync/atomic"
 	"syscall"
 	"unsafe"
 
@@ -49,8 +52,12 @@ const (
 	wmShow        = 0x8001 // bản S-ware thứ hai gửi tới để gọi cửa sổ
 	wmTray        = 0x8002
 
-	menuOpen = 1
-	menuQuit = 2
+	wmGlance = 0x8004 // có số liệu mới
+
+	menuOpen  = 1
+	menuQuit  = 2 // bộ cài của bản khác cũng gửi số này, đừng đổi
+	menuIcon  = 100
+	menuPanel = 200
 
 	className = "SwareTray"
 )
@@ -117,21 +124,81 @@ func ShowOther() bool {
 
 // Tray là biểu tượng cạnh đồng hồ.
 type Tray struct {
-	Icon []byte // nội dung file .ico
-	Open func()
+	Icon  []byte // nội dung file .ico
+	Open  func()
+	Get   func(key string) string // lựa chọn đã lưu
+	Set   func(key, value string)
+	Watch func() (stop func()) // báo là có người đang xem số liệu
 
-	hwnd    uintptr
-	icon    uintptr
-	created uint32 // thông điệp Explorer gửi khi thanh tác vụ được tạo lại
+	hwnd    atomic.Uintptr
+	window  uintptr // như hwnd, chỉ dùng trên luồng của khay
+	logo    uintptr
+	drawn   uintptr // biểu tượng có con số, phải tự hủy
+	shown   string  // những gì biểu tượng đang hiện, để không vẽ lại khi không đổi
+	created uint32  // thông điệp Explorer gửi khi thanh tác vụ được tạo lại
+	panel   panel
+
+	mu   sync.Mutex
+	last Glance
+}
+
+// Update nhận số liệu của nhịp mới. Gọi được từ mọi luồng.
+func (t *Tray) Update(g Glance) {
+	h := t.hwnd.Load()
+	if h == 0 {
+		return
+	}
+	t.mu.Lock()
+	g.temp = t.last.temp
+	t.last = g
+	t.mu.Unlock()
+	procPostMessage.Call(h, wmGlance, 0, 0)
+}
+
+func (t *Tray) glance() Glance {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.last
+}
+
+func (t *Tray) lines() []line {
+	g := t.glance()
+	return g.lines(chosen(t.Get(panelPref)))
+}
+
+// refresh vẽ lại khi có số mới. Chỉ hỏi nhiệt độ lúc bảng đang mở, vì hỏi liên tục có thể đánh thức card đồ họa rời
+// của máy tính xách tay.
+func (t *Tray) refresh() {
+	if t.panel.hwnd != 0 {
+		if slices.Contains(chosen(t.Get(panelPref)), "temp") {
+			temp := gpuTemperature()
+			t.mu.Lock()
+			t.last.temp = temp
+			t.mu.Unlock()
+		}
+		t.panel.refresh()
+	}
+	t.notify(1) // NIM_MODIFY
+}
+
+// where là chỗ biểu tượng đang nằm, hoặc con trỏ chuột nếu Windows không cho biết.
+func (t *Tray) where() point {
+	id := trayPlace{hwnd: t.window, id: 1}
+	id.size = uint32(unsafe.Sizeof(id))
+	var r rect
+	if st, _, _ := procNotifyRect.Call(uintptr(unsafe.Pointer(&id)), uintptr(unsafe.Pointer(&r))); st == 0 {
+		return point{(r.left + r.right) / 2, (r.top + r.bottom) / 2}
+	}
+	var p point
+	procGetCursorPos.Call(uintptr(unsafe.Pointer(&p)))
+	return p
 }
 
 // Run hiện biểu tượng và chờ tới khi người dùng chọn Thoát.
 func (t *Tray) Run() error {
 	runtime.LockOSThread() // cửa sổ Win32 gắn với luồng tạo ra nó
 	defer runtime.UnlockOSThread()
-	if procSetDpiContext.Find() == nil {
-		procSetDpiContext.Call(^uintptr(3)) // PER_MONITOR_AWARE_V2, để menu không bị nhòe
-	}
+	dpiAware()
 	inst, _, _ := procGetModuleHandle.Call(0)
 	wc := wndClass{proc: syscall.NewCallback(t.handle), instance: inst, className: wide(className)}
 	wc.size = uint32(unsafe.Sizeof(wc))
@@ -140,13 +207,16 @@ func (t *Tray) Run() error {
 	}
 	r, _, _ := procRegisterMessage.Call(uintptr(unsafe.Pointer(wide("TaskbarCreated"))))
 	t.created = uint32(r)
-	t.icon = loadIcon(t.Icon)
+	t.logo = loadIcon(t.Icon)
+	t.panel.tray = t
+	t.panel.register(inst)
 	h, _, e := procCreateWindow.Call(0, uintptr(unsafe.Pointer(wide(className))), uintptr(unsafe.Pointer(wide("S-ware"))),
 		0, 0, 0, 0, 0, 0, 0, inst, 0)
 	if h == 0 {
 		return fmt.Errorf("CreateWindowEx: %w", e)
 	}
-	t.hwnd = h
+	t.window = h
+	t.hwnd.Store(h)
 	t.show()
 
 	var m message
@@ -170,20 +240,32 @@ func (t *Tray) handle(hwnd, msg, wparam, lparam uintptr) uintptr {
 	case wmTray:
 		switch uint32(lparam) {
 		case wmLButtonUp:
+			t.panel.toggle()
+		case 0x0203: // bấm đúp
 			go t.Open()
 		case wmContextMenu, 0x0205: // WM_RBUTTONUP
 			t.menu()
 		}
 		return 0
+	case wmGlance:
+		t.refresh()
+		return 0
 	case wmCommand:
-		switch wparam & 0xffff {
-		case menuOpen:
+		switch id := int(wparam & 0xffff); {
+		case id == menuOpen:
 			go t.Open()
-		case menuQuit:
+		case id == menuQuit:
 			procDestroyWindow.Call(hwnd)
+		case id >= menuPanel && id < menuPanel+len(panelChoices):
+			t.Set(panelPref, toggled(t.Get(panelPref), panelChoices[id-menuPanel]))
+			t.refresh()
+		case id >= menuIcon && id < menuIcon+len(iconChoices):
+			t.Set(iconPref, iconChoices[id-menuIcon])
+			t.refresh()
 		}
 		return 0
 	case wmDestroy:
+		t.hwnd.Store(0)
 		t.notify(2) // NIM_DELETE
 		procPostQuitMessage.Call(0)
 		return 0
@@ -203,33 +285,79 @@ func orNever(id uint32) uint32 {
 	return id
 }
 
-func (t *Tray) show() { t.notify(0) } // NIM_ADD
+func (t *Tray) show() { t.shown = ""; t.notify(0) } // NIM_ADD
 
 func (t *Tray) notify(op uintptr) {
-	d := notifyIcon{hwnd: t.hwnd, id: 1, flags: 1 | 2 | 4, notify: wmTray, icon: t.icon}
+	g := t.glance()
+	tip, icon, old := g.tip(chosen(t.Get(panelPref))), t.logo, uintptr(0)
+	what := t.Get(iconPref)
+	if v, ok := map[string]float64{"cpu": g.CPU, "ram": g.Mem, "gpu": g.GPU}[what]; ok {
+		dark := darkTaskbar()
+		what = fmt.Sprintf("%s %.0f %v", what, v, dark)
+		if what+tip == t.shown {
+			return
+		}
+		if h := numberIcon(v, dark); h != 0 {
+			icon, old, t.drawn = h, t.drawn, h
+		}
+	} else if tip == t.shown {
+		return
+	} else {
+		what, old, t.drawn = "", t.drawn, 0
+	}
+	t.shown = what + tip
+	d := notifyIcon{hwnd: t.window, id: 1, flags: 1 | 2 | 4, notify: wmTray, icon: icon}
 	d.size = uint32(unsafe.Sizeof(d))
-	copy(d.tip[:], syscall.StringToUTF16("S-ware"))
+	copy(d.tip[:len(d.tip)-1], syscall.StringToUTF16(tip))
 	procNotifyIcon.Call(op, uintptr(unsafe.Pointer(&d)))
+	if old != 0 {
+		procDestroyIcon.Call(old)
+	}
 }
 
 func (t *Tray) menu() {
+	const popup, checked, separator = 0x10, 0x8, 0x800
+	words := lang.Now()
 	m, _, _ := procCreatePopupMenu.Call()
 	if m == 0 {
 		return
 	}
-	defer procDestroyMenu.Call(m)
-	procAppendMenu.Call(m, 0, menuOpen, uintptr(unsafe.Pointer(wide(lang.Now().Open))))
-	procAppendMenu.Call(m, 0, menuQuit, uintptr(unsafe.Pointer(wide(lang.Now().Quit))))
+	defer procDestroyMenu.Call(m) // hủy luôn các menu con
+	add := func(to, flags, id uintptr, text string) {
+		procAppendMenu.Call(to, flags, id, uintptr(unsafe.Pointer(wide(text))))
+	}
+	add(m, 0, menuOpen, words.Open)
+	icons, _, _ := procCreatePopupMenu.Call()
+	now := max(slices.Index(iconChoices, t.Get(iconPref)), 0)
+	for i, k := range iconChoices {
+		add(icons, 0, uintptr(menuIcon+i), words.Metrics[k])
+	}
+	procCheckRadio.Call(icons, menuIcon, uintptr(menuIcon+len(iconChoices)-1), uintptr(menuIcon+now), 0)
+	add(m, popup, icons, words.IconShows)
+	shows, _, _ := procCreatePopupMenu.Call()
+	on := chosen(t.Get(panelPref))
+	for i, k := range panelChoices {
+		flags := uintptr(0)
+		if slices.Contains(on, k) {
+			flags = checked
+		}
+		add(shows, flags, uintptr(menuPanel+i), words.Metrics[k])
+	}
+	add(m, popup, shows, words.PanelShows)
+	procAppendMenu.Call(m, separator, 0, 0)
+	add(m, 0, menuQuit, words.Quit)
 	procSetMenuDefaultItem.Call(m, menuOpen, 0)
 	var p point
 	procGetCursorPos.Call(uintptr(unsafe.Pointer(&p)))
-	procSetForeground.Call(t.hwnd) // thiếu dòng này thì bấm ra ngoài menu không tự đóng
-	procTrackPopupMenu.Call(m, 0x0002, uintptr(p.x), uintptr(p.y), 0, t.hwnd, 0)
+	procSetForeground.Call(t.window) // thiếu dòng này thì bấm ra ngoài menu không tự đóng
+	procTrackPopupMenu.Call(m, 0x0002, uintptr(p.x), uintptr(p.y), 0, t.window, 0)
 }
 
 // loadIcon chọn hình có cỡ gần nhất với cỡ biểu tượng khay ở độ phóng màn hình hiện tại.
-func loadIcon(ico []byte) uintptr {
-	want, _, _ := procGetSystemMetrics.Call(49) // SM_CXSMICON
+func loadIcon(ico []byte) uintptr { return loadIconSize(ico, 49) } // SM_CXSMICON
+
+func loadIconSize(ico []byte, metric uintptr) uintptr {
+	want, _, _ := procGetSystemMetrics.Call(metric)
 	img := pickIcon(ico, int(want))
 	if img == nil {
 		return 0

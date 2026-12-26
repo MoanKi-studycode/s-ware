@@ -34,6 +34,8 @@ type track struct {
 	gpu     float64
 	exempt  bool // của Windows, hoặc người dùng đang thấy nó trên màn hình
 	risk    *model.Risk
+	family  family
+	usage   usage
 }
 
 // Engine biến các lần chụp liên tiếp thành phần trăm CPU. Chỉ gọi từ một luồng.
@@ -132,6 +134,10 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 			t.relay = worn(t.relay, t.net >= relayRate, s.At.Sub(e.at), 2*relayFor)
 		}
 		t.risk = e.risk(p, t)
+		if valid {
+			t.usage.add(s.At.Sub(e.at), percent(spent, total), t.gpu, t.rd+t.wr, t.net)
+		}
+		st.Usage = append(st.Usage, t.usage.now())
 
 		row := model.Row{
 			ID: p.ID, Name: t.name, Path: t.path,
@@ -159,6 +165,7 @@ func (e *Engine) Feed(s *model.Sample) *model.State {
 		st.Rows = append(st.Rows, row)
 	}
 
+	e.families(s, st.Rows)
 	if valid {
 		e.after(s.At, loads)
 	}
