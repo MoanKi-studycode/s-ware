@@ -33,8 +33,7 @@ impl App {
         let total: u64 = picked.iter().map(|x| x.bytes).sum();
         let lines: Vec<String> = picked.iter().map(|x| format!("- {}: {}", tr(&format!("say.junk.{}", x.kind)), bytes(x.bytes as f64))).collect();
         self.confirm(tr("say.clean"), &format!("{}\n\n{}\n\n{}", tf!("say.cleanAsk", bytes(total as f64)), lines.join("\n"), tr("say.cleanNote")))?;
-        let kinds: Vec<String> = picked.iter().map(|x| x.kind.to_string()).collect();
-        match self.src.clean(&kinds, stop) {
+        match self.src.clean(&picked, stop) {
             (0, Err(e)) => Err(e),
             (freed, _) => Ok(freed),
         }

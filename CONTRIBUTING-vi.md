@@ -26,7 +26,7 @@ Pull request được gộp thành một commit, nhánh tự xóa sau khi gộp.
 ## Gửi thay đổi
 
 1. Mỗi pull request chỉ làm một việc.
-2. Chạy các lệnh kiểm tra trong [CLAUDE.md](CLAUDE.md). Đừng chạy các test được đánh dấu `#[ignore]` trên máy đang dùng, vì chúng sửa cài đặt thật của Windows.
+2. Chạy `bash scripts/check.sh` trong Git Bash. Lệnh này kiểm tra tài liệu, định dạng, lỗi thường gặp và test, giống CI. `src/guard.rs` báo lỗi nghĩa là thay đổi của bạn chạm vào một ranh giới an toàn: hãy giải thích trong pull request vì sao cần vậy. Đừng chạy các test được đánh dấu `#[ignore]` trên máy đang dùng, vì chúng sửa cài đặt thật của Windows.
 3. Ghi rõ phần nào đã thử trên Windows thật và phần nào chưa.
 4. Viết mô tả bằng một thứ tiếng, Việt hoặc Anh. Muốn dùng mẫu tiếng Việt, thêm `?expand=1&template=vi.md` vào cuối địa chỉ trang tạo pull request.
 5. Chờ CI xanh.

@@ -18,6 +18,7 @@ cargo run --release                          # bản thật, chạy trên máy n
 cargo run -- --demo                          # máy mô phỏng, có chương trình lạ; chỉ để thử giao diện
 cargo run -- --demo --sach                   # máy mô phỏng, không có chương trình lạ
 cargo test                                   # test an toàn, chạy sau mỗi thay đổi
+bash scripts/check.sh                        # tài liệu, định dạng, clippy và test trong một lệnh; chạy trước khi đẩy lên
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 bash scripts/check-docs.sh                   # tài liệu hai thứ tiếng có khớp nhau không
@@ -42,6 +43,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/main.rs` | Tham số dòng lệnh, một bản duy nhất, nối các phần với nhau |
 | `src/model.rs` | Kiểu dữ liệu chung |
 | `src/json.rs`, `src/codec.rs`, `src/sha.rs` | JSON, Base64, hex, SHA-256 viết tay, vì thư viện chuẩn không có |
+| `src/guard.rs` | Test canh ranh giới an toàn: file nào được xóa, chạy chương trình, ghi registry; không nối mạng; không phụ thuộc |
 | `src/engine` | Lịch sử và chấm điểm. Không gọi hệ điều hành |
 | `src/engine/rules.rs` | Bảy nhóm phân loại |
 | `src/engine/signs.rs` | Bảng điểm (`RULES`) và luật tĩnh: tên, đường dẫn, dòng lệnh, chữ ký, chỗ bám |
@@ -111,6 +113,8 @@ Mọi thứ thuộc giao diện (cửa sổ, khay, bộ cài) chạy ở luồng
 - Không mở cổng mạng, không nhận lệnh từ chương trình khác, ngoài hai thông điệp của lớp cửa sổ `SwareTray`: hiện cửa sổ và thoát. Bộ cài của mọi phiên bản dùng chúng nên không được đổi.
 - Không gửi gì ra Internet nếu người dùng chưa bấm.
 - Không thêm driver nhân.
+- `src/guard.rs` hỏng thì xem lại thay đổi trước. Chỉ thêm file vào danh sách ở đó khi nơi mới thật sự cần quyền đó và đã qua `ask`.
+- Phần dọn dẹp thà bỏ sót còn hơn xóa nhầm: không chắc (chỉ đọc, đang mở, liên kết, không đủ quyền) thì giữ lại cả thư mục.
 
 **Mã**
 - Chỉ dùng thư viện chuẩn của Rust. Hỏi trước khi thêm phụ thuộc.

@@ -103,11 +103,22 @@ S-ware không mở file chỉ có trên OneDrive, vì làm vậy là bắt máy 
 
 ### Dọn file thừa
 
+Có năm loại. Ba loại đầu được chọn sẵn, hai loại cuối phải tự chọn vì có cái giá riêng:
+
+| Loại | Nơi | Điều kiện |
+|---|---|---|
+| File tạm cũ | `Temp` của tài khoản | Hơn 7 ngày |
+| Báo cáo lỗi cũ | `CrashDumps`, báo cáo WER đã lưu và đang chờ gửi | Hơn 7 ngày |
+| Bộ nhớ đệm đồ họa | DirectX, NVIDIA, AMD, Intel | Hơn 30 ngày |
+| Bộ nhớ đệm trình duyệt | Chrome, Edge, Brave, Cốc Cốc, Firefox | Trình duyệt đang đóng |
+| Thùng rác | Mọi ổ | Chưa đổi từ lúc quét |
+
 Xóa nhầm thì không lấy lại được, nên phần này thà bỏ sót:
 
 - Chỉ dọn vài thư mục cố định, lấy đường dẫn từ Windows. Giao diện chỉ chọn được tên loại, không đưa được đường dẫn.
-- Mỗi mục trong thư mục tạm được xóa trọn vẹn hoặc giữ trọn vẹn. Nó chỉ bị xóa khi mọi thứ bên trong đã cũ hơn 7 ngày, tính cả ngày tạo lẫn ngày sửa, và không file nào đang mở.
-- Không đi theo liên kết. Thư mục có liên kết trỏ ra ngoài thì để nguyên.
+- Mỗi mục trong thư mục tạm được xóa trọn vẹn hoặc giữ trọn vẹn. Nó chỉ bị xóa khi mọi thứ bên trong đã cũ hơn 7 ngày, tính cả ngày tạo lẫn ngày sửa, và không file nào đang mở. Có file chỉ đọc, hoặc có chương trình đang đứng trong thư mục đó, thì cũng giữ lại.
+- Không đi theo liên kết. Thư mục có liên kết trỏ ra ngoài thì để nguyên. Chính nơi cần dọn, hoặc thư mục chứa nó, bị trỏ sang chỗ khác thì bỏ qua cả nơi đó.
+- Thùng rác chỉ được làm trống khi vẫn đúng số file và dung lượng bạn đã xem. Bỏ thêm gì vào sau lúc quét thì phải quét lại.
 - Trình duyệt chỉ mất bộ nhớ đệm, và chỉ khi nó đang đóng.
 - Không dọn registry và Prefetch, vì việc đó không làm máy nhanh hơn mà có thể gây lỗi.
 
@@ -167,6 +178,7 @@ Quy tắc chung:
 - Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị. S-ware mở lại chính nó với đúng các bước cần làm, làm xong thì thoát.
 - Trạng thái hiện tại khác với lúc bạn đồng ý thì dừng lại, để không ghi đè thay đổi của chương trình khác.
 - Nhật ký hoàn tác nằm trong thư mục của người dùng nên chương trình khác sửa được. Vì vậy hộp xác nhận nêu đúng mục sẽ bị đổi, và hoàn tác cũng không tắt được phần lõi của Windows.
+- Phần có quyền quản trị tự xét lại phần lõi trước khi làm. Chương trình khác có mượn S-ware để xin quyền thì cũng không tắt được phần đó.
 - Dịch vụ được Windows bảo vệ sẽ từ chối thay đổi. S-ware báo rõ lý do và không tìm cách lách.
 
 ### Dịch vụ dùng `svchost.exe`
@@ -226,6 +238,8 @@ RAM thường không tự báo lỗi, nên "Tốt" chỉ có nghĩa là Windows 
 ### Kiểm thử
 
 Mỗi luật phải có test cho cả cột "Cách nhận ra" lẫn cột "Dễ báo nhầm khi".
+
+`src/guard.rs` canh các ranh giới an toàn mỗi lần chạy `cargo test`: chỉ vài file được phép xóa, chạy chương trình, ghi registry hoặc dừng tiến trình, không nơi nào được nối mạng, và giao diện không gọi thẳng các việc đó. Nhờ vậy người sửa mã biết ngay trên máy mình, trước cả khi có người đọc lại.
 
 ## Giới hạn
 

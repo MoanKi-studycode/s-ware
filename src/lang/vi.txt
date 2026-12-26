@@ -463,7 +463,7 @@ sweep.pickFirst = Chọn loại muốn dọn
 sweep.freed = Đã giải phóng {0}.
 sweep.storage = Dọn thêm bằng công cụ của Windows
 sweep.noMyth = S-ware không dọn registry hay Prefetch, vì việc đó không làm máy nhanh hơn.
-sweep.kept = Giữ lại {0} vì còn mới hoặc đang được dùng.
+sweep.kept = Giữ lại {0} vì còn mới, đang được dùng hoặc có file chỉ đọc.
 sweep.open = {0} đang mở nên chưa tính. Đóng lại rồi quét lại nếu muốn dọn.
 sweep.kind.temp = File tạm cũ
 sweep.kind.temp.why = Chương trình bỏ lại trong thư mục tạm, đã hơn 7 ngày không ai đụng tới.
@@ -739,6 +739,7 @@ errors.unsaved = Không ghi được cài đặt vào ổ đĩa. Lần mở sau 
 errors.held = Linux đã tắt nhưng Windows vẫn chưa trả lại RAM. Hãy khởi động lại máy để lấy lại.
 errors.nopick = Hãy chọn ít nhất một chương trình trước.
 errors.sweeping = Đang quét hoặc dọn dở. Hãy chờ xong rồi thử lại.
+errors.stale = Thùng rác đã thay đổi từ lúc quét nên S-ware chưa xóa gì. Bấm Quét lại để xem đúng những gì sắp mất.
 errors.inuse = File đang được dùng. Hãy dừng chương trình đó rồi thử lại.
 errors.failed = Không làm được. Hãy thử lại sau vài giây.
 

@@ -6,14 +6,17 @@
 use super::com::{Com, MULTI_THREADED};
 use super::detail::is_elevated;
 use super::ffi::*;
+use super::identity::inspect;
+use super::paths::Paths;
 use super::reg::{Key, REG_BINARY, REG_DWORD};
 use super::services::{Config, SERVICES, Sc, delayed, manager, start_name};
 use super::startup::{APPROVED, STORE, approved};
 use super::sys::*;
-use super::tasks;
+use super::{services, tasks};
 use crate::codec::{base64_url, from_base64_url, from_hex};
+use crate::engine::rules;
 use crate::json::Json;
-use crate::model::{Change, Fail};
+use crate::model::{Change, Fail, Service};
 use crate::sha::hex;
 use std::time::{Duration, Instant};
 
@@ -310,7 +313,7 @@ pub fn apply(list: &[Change]) -> (usize, Result<(), Fail>) {
 
 /// Nối lỗi với mã thoát, vì tiến trình có quyền cao chỉ trả lời được bằng một con số. Số 1 là mã thoát khi tiến trình bị dừng
 /// ngang, nên mang nghĩa "không rõ kết quả". Số 2 là lỗi khác của Windows.
-const JOB_FAILS: [Option<Fail>; 12] = [
+const JOB_FAILS: [Option<Fail>; 13] = [
     None,
     Some(Fail::Slow),
     Some(Fail::Busy),
@@ -323,6 +326,7 @@ const JOB_FAILS: [Option<Fail>; 12] = [
     Some(Fail::Protected),
     Some(Fail::Off),
     Some(Fail::NoDelay),
+    Some(Fail::Core),
 ];
 
 pub fn exit_code(done: usize, r: Result<(), Fail>) -> i32 {
@@ -390,8 +394,43 @@ pub fn run_job(arg: &str) -> i32 {
     if list.iter().any(|c| c.kind == "startup" && slot(&c.id).map_or(true, |s| s.root != HKLM)) {
         return exit_code(0, Err(Fail::Gone));
     }
+    if let Err(e) = spare_core(&list) {
+        return exit_code(0, Err(e));
+    }
     let (done, r) = run(&list);
     exit_code(done, r)
+}
+
+/// Từ chối bước tắt phần lõi của Windows. Giao diện đã chặn việc này, nhưng chương trình khác cũng mở được S-ware với danh
+/// sách do nó tự viết, rồi mượn tên S-ware trong hộp xin quyền của Windows. Vì vậy bên có quyền cao phải tự xét lại.
+fn spare_core(list: &[Change]) -> Result<(), Fail> {
+    let off: Vec<&Change> = list.iter().filter(|c| c.to != "running" && c.to != "on").collect();
+    let p = Paths::new();
+    let look = |path: &str| {
+        let nt = p.drives.nt(path);
+        (Some(inspect(&nt, None)), in_system(&WINDOWS_NT, &nt))
+    };
+    let named = |s: &Service| off.iter().any(|c| matches!(&*c.kind, "run" | "mode") && c.id.eq_ignore_ascii_case(&s.name));
+    if off.iter().any(|c| c.kind == "run" || c.kind == "mode") {
+        for mut s in services::all(&p)?.into_iter().filter(named) {
+            (s.file, s.system) = look(&s.path);
+            rules::service(&mut s);
+            if s.locked {
+                return Err(Fail::Core);
+            }
+        }
+    }
+    for c in off.iter().filter(|c| c.kind == "task") {
+        let mut t = tasks::one(&p, &c.id)?;
+        for s in &mut t.steps {
+            (s.file, s.system) = look(&s.program);
+        }
+        rules::task(&mut t);
+        if t.locked {
+            return Err(Fail::Core);
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -421,6 +460,16 @@ mod tests {
         {
             assert_eq!(slot(id).unwrap_err(), want, "{id}");
         }
+    }
+
+    /// Chỉ đọc cấu hình và chữ ký, không đổi gì.
+    #[test]
+    fn elevated_side_spares_core() {
+        let c = |kind: &str, id: &str, to: &str| Change { kind: kind.into(), id: id.into(), from: "x".into(), to: to.into() };
+        for (kind, id, to) in [("run", "RpcSs", "stopped"), ("mode", "rpcss", "disabled"), ("mode", "EventLog", "manual")] {
+            assert_eq!(spare_core(&[c("run", "Spooler", "stopped"), c(kind, id, to)]), Err(Fail::Core), "{id}");
+        }
+        assert_eq!(spare_core(&[c("run", "Spooler", "stopped"), c("mode", "Spooler", "manual"), c("run", "RpcSs", "running")]), Ok(()));
     }
 
     #[test]

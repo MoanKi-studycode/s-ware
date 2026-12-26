@@ -103,11 +103,22 @@ S-ware does not open files that exist only in OneDrive, because that would make 
 
 ### Cleaning up junk files
 
+There are five kinds. The first three are selected for you. The last two come at a cost, so you select them yourself:
+
+| Kind | Where | Condition |
+|---|---|---|
+| Old temporary files | The account's `Temp` folder | Older than 7 days |
+| Old crash reports | `CrashDumps`, stored and queued WER reports | Older than 7 days |
+| Graphics cache | DirectX, NVIDIA, AMD, Intel | Older than 30 days |
+| Browser cache | Chrome, Edge, Brave, Coc Coc, Firefox | The browser is closed |
+| Recycle Bin | All drives | Unchanged since the scan |
+
 A wrong deletion cannot be undone, so this part prefers to miss things:
 
 - Only a few fixed folders are cleaned, with paths taken from Windows. The interface can only choose the name of a kind, never a path.
-- Each item in the temporary folder is removed whole or kept whole. It is removed only when everything inside is older than 7 days, by both creation and modified date, and no file in it is open.
-- Links are not followed. A folder that contains a link pointing elsewhere is left alone.
+- Each item in the temporary folder is removed whole or kept whole. It is removed only when everything inside is older than 7 days, by both creation and modified date, and no file in it is open. It is also kept when it holds a read-only file or a program is working inside that folder.
+- Links are not followed. A folder that contains a link pointing elsewhere is left alone. If the place to clean, or a folder above it, has been redirected, the whole place is skipped.
+- The Recycle Bin is emptied only while it still has the number of files and the size you saw. If anything was added after the scan, you have to scan again.
 - Browsers lose only their cache, and only while they are closed.
 - The registry and Prefetch are not cleaned, because that does not make a PC faster and can break things.
 
@@ -167,6 +178,7 @@ General rules:
 - Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator. S-ware starts itself again with just the steps to perform, and that copy exits when they are done.
 - If the current state differs from what it was when you agreed, stop, so that another program's change is not overwritten.
 - The undo log is stored in the user's folder, so other programs can edit it. That is why the confirmation names the exact item to be changed, and undo can't turn off core parts of Windows either.
+- The copy with administrator rights checks for core parts again before doing anything. A program that borrows S-ware to ask for those rights can't turn them off either.
 - Services protected by Windows will refuse changes. S-ware explains why and does not try to work around it.
 
 ### Services inside `svchost.exe`
@@ -226,6 +238,8 @@ Most RAM does not report its own errors, so "good" only means that Windows has n
 ### Testing
 
 Every rule needs tests for both the "How it is recognized" and the "Likely false alarms" columns.
+
+`src/guard.rs` watches the safety boundaries on every `cargo test`: only a few files may delete, start programs, write to the registry or stop processes, nothing may use the network, and the interface never does those things directly. Contributors find out on their own machine, before anyone reviews the change.
 
 ## Limits
 

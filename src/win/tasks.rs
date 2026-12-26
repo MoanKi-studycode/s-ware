@@ -215,6 +215,11 @@ fn with_task<T>(path: &str, f: impl FnOnce(&Object) -> Result<T, Fail>) -> Resul
     f(&t)
 }
 
+/// Một tác vụ kèm cấu hình, chưa có thông tin file.
+pub fn one(p: &Paths, path: &str) -> Result<Task, Fail> {
+    with_task(path, |t| Ok(read(p, t)))
+}
+
 pub fn is_on(path: &str) -> Result<bool, Fail> {
     with_task(path, |t| {
         let mut on = 0i16;

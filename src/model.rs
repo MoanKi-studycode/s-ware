@@ -491,6 +491,7 @@ pub enum Fail {
     Unsaved,         // không ghi được lựa chọn của người dùng
     NoPick,          // chưa chọn chương trình nào
     Sweeping,        // đang quét hoặc dọn dở
+    Stale,           // Thùng rác đã khác lúc quét
     Os(u32, String), // mã lỗi của Windows và chỗ xảy ra
 }
 
@@ -521,6 +522,7 @@ impl Fail {
             Fail::Unsaved => "unsaved",
             Fail::NoPick => "nopick",
             Fail::Sweeping => "sweeping",
+            Fail::Stale => "stale",
             Fail::Os(..) => "failed",
         }
     }
