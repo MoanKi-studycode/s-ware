@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Silent install and uninstall with `--silent`, so that winget can be used. Windows still asks for administrator rights.
+- The Disk column shows what share of its time the drive works for each program. The PC check tab and the record of slowdowns use the same number to name programs.
+- An SSD with 40% or less of its life left, or expected to reach its end within a year, says "Keep an eye on it".
+- Delete a startup entry in the registry when its program is no longer on the computer, with undo.
+- A "Check as administrator" button that also checks Defender exclusions and hidden tasks.
 - Show sent and received speed separately for each program, turned on in the details panel. Windows asks for administrator rights at that moment. While this is on, S-ware can also recognize more programs that sell your connection: they send out about as much as they take in.
 - Interface laid out like Task Manager with eleven tabs: PC check, Scan and clean, Processes, Performance, Startup apps, Scheduled tasks, Details, Services, Safety, Hardware, Changes.
 - PC check tab: which programs are slowing the computer, based on averages over a few minutes, which services and startup items can be turned off and what you lose, and the results of looking for signs of malware. A WSL virtual machine is named after the app that uses it.

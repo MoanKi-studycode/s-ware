@@ -87,6 +87,7 @@ fn interface_asks_first() {
         "src.trash(",
         "src.stop_linux(",
         "src.split(",
+        "src.look_deeper(",
         "win::change",
         "win::procs",
         "win::tasks",

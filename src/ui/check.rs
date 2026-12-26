@@ -279,7 +279,11 @@ impl Ui {
             );
         }
         let y = y + rows as f32 * 30.0 + 12.0;
-        if partial { self.fine(x, y - 6.0, w, tr("check.blind")) } else { y }
+        if !partial {
+            return y;
+        }
+        let y = self.fine(x, y - 6.0, w, tr("check.blind"));
+        y + self.deeper(x, y, w)
     }
 
     // ---- Đang làm máy nặng ----
@@ -296,7 +300,7 @@ impl Ui {
         let show = |k: &str| match k {
             "cpu" => ("CPU".into(), percent(h.cpu)),
             "gpu" => ("GPU".into(), percent(h.gpu)),
-            "io" => (tr("col.io").into(), speed(h.io)),
+            "disk" => (tr("col.disk").into(), percent(h.disk)),
             "net" => (tr("col.net").into(), bits(h.net)),
             _ => ("RAM".into(), bytes(h.mem as f64)),
         };
@@ -679,7 +683,9 @@ impl Ui {
                 let v = match e.kind.as_str() {
                     "cpu" => percent(c.value),
                     "mem" => bytes(c.value),
-                    _ => speed(c.value),
+                    // Bản trước ghi số byte mỗi giây, và nhật ký giữ 7 ngày nên vẫn có thể còn.
+                    _ if c.value > 100.0 => speed(c.value),
+                    _ => percent(c.value),
                 };
                 let (nw, vw) = (self.c.gear.width(&c.name, Font::Bold).min(200.0), self.c.gear.width(&v, Font::Body));
                 if wx > cols[3] && wx + nw + vw + 32.0 > x + w {

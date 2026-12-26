@@ -6,7 +6,7 @@ use super::lines::*;
 use super::shell::Cmd;
 use super::theme::{Tone, of_start};
 use super::*;
-use crate::lang::{bits, bytes, percent, speed, title};
+use crate::lang::{bits, bytes, percent, title};
 use std::cmp::Ordering;
 
 pub const ROW: f32 = 32.0;
@@ -23,7 +23,7 @@ pub enum C {
     Cpu,
     Gpu,
     Mem,
-    Io,
+    Disk,
     Net,
     User,
     Time,
@@ -76,7 +76,7 @@ const PROCS: &[Col] = &[
     num(C::Cpu, 68.0, 0),
     num(C::Gpu, 60.0, 2),
     num(C::Mem, 80.0, 0),
-    num(C::Io, 108.0, 4),
+    num(C::Disk, 84.0, 4),
     num(C::Net, 108.0, 4),
 ];
 const DETAILS: &[Col] = &[
@@ -96,7 +96,7 @@ const DETAILS: &[Col] = &[
 const STARTUP: &[Col] = &[
     col(C::Name, 0.0, 0),
     col(C::Flip, 140.0, 0),
-    col(C::Now, 116.0, 5),
+    col(C::Now, 130.0, 5),
     col(C::Pub, 170.0, 4),
     col(C::Cat, 178.0, 3),
     col(C::From, 190.0, 2),
@@ -141,7 +141,7 @@ fn key(c: C) -> &'static str {
         C::Cpu => "cpu",
         C::Gpu => "gpu",
         C::Mem => "mem",
-        C::Io => "io",
+        C::Disk => "disk",
         C::Net => "net",
         C::User => "user",
         C::Time => "time",
@@ -258,7 +258,10 @@ impl Ui {
                 C::Cpu => Heat(percent(l.cpu), step(l.cpu, [0.5, 3.0, 10.0, 30.0])),
                 C::Gpu => Heat(if l.gpu > 0.0 { percent(l.gpu) } else { String::new() }, step(l.gpu, [0.5, 5.0, 20.0, 50.0])),
                 C::Mem => Heat(bytes(l.mem), step(100.0 * l.mem / total, [0.4, 1.5, 5.0, 15.0])),
-                C::Io => Heat(if l.io > 0.0 { speed(l.io) } else { "0".into() }, step(l.io, [5e4, 1e6, 1e7, 1e8])),
+                C::Disk => match l.disk {
+                    Some(v) => Heat(if v > 0.0 { percent(v) } else { "0".into() }, step(v, [0.1, 2.0, 10.0, 40.0])),
+                    None => Heat("–".into(), 0),
+                },
                 C::Net => Heat(if l.net > 0.0 { bits(l.net) } else { String::new() }, step(l.net, [1e4, 1.25e5, 1.25e6, 1.25e7])),
                 C::State => match self.state_of(&l.items) {
                     (s, true) => Alert(s.into()),
@@ -297,6 +300,7 @@ impl Ui {
                 match c {
                     C::Flip => Flip(x.enabled, tr(if x.enabled { "onNow" } else { "offNow" }).into()),
                     C::Now if x.from == "store" || x.inline || x.path.is_empty() => Text(String::new()),
+                    C::Now if x.dead => Chip(tr("deadNow").into(), Tone::Warn),
                     C::Now if self.running_now(x) => Chip(tr("running").into(), Tone::On),
                     C::Now => Chip(tr("notRunning").into(), Tone::Off),
                     C::Pub => plain(self.startup_pub(l.first)),
@@ -387,7 +391,7 @@ impl Ui {
                 C::Cpu => return Num(l.cpu),
                 C::Gpu => return Num(l.gpu),
                 C::Mem => return Num(l.mem),
-                C::Io => return Num(l.io),
+                C::Disk => return Num(l.disk.unwrap_or(-1.0)),
                 C::Net => return Num(l.net),
                 C::Started => return Num(r.started as f64),
                 C::Pid => return Num(if l.items.len() > 1 { 0.0 } else { r.id.pid as f64 }),
@@ -605,7 +609,26 @@ impl Ui {
             y += 14.0;
             y += self.c.para(&text, body.x + 18.0, body.y + y - top, (body.w - 36.0).min(760.0), Font::Body, p.muted) + 14.0;
         }
+        if t == Safety {
+            y += self.deeper(body.x + 18.0, body.y + y - top, (body.w - 36.0).min(760.0));
+        }
         self.area_end(VIEW, y);
+    }
+
+    /// Nút xem nốt những chỗ cần quyền quản trị. Trả về chiều cao đã dùng, 0 khi không còn gì để xem.
+    pub fn deeper(&mut self, x: f32, y: f32, w: f32) -> f32 {
+        let Some(s) = self.lists.safety.as_ref() else { return 0.0 };
+        let (deep, hidden) = (s.deep, s.blind.iter().any(|b| matches!(*b, "exclusions" | "tasks")));
+        if deep == 0 && !hidden {
+            return 0.0;
+        }
+        let mut h = 0.0;
+        if deep > 0 {
+            h = self.c.para(&tf!("deepAt", when(deep)), x, y, w, Font::Body, self.p.muted) + 10.0;
+        }
+        let text = tr(if deep > 0 { "deepAgain" } else { "deepLook" });
+        self.button(text, x, y + h, Style::Line, true, "deeper", |ui| ui.act(App::look_deeper, |_, _| tr("did.deep").into()));
+        h + 48.0
     }
 
     fn draw_head(&mut self, r: Rect, slots: &[(C, bool, f32, f32)]) {
@@ -643,7 +666,7 @@ impl Ui {
         Some(match c {
             C::Cpu => percent(self.st.cpu),
             C::Mem => percent(self.st.now.mem),
-            C::Io => speed(self.st.rows.iter().map(|r| (r.read + r.write) as f64).sum()),
+            C::Disk => percent(self.st.now.busiest_disk()),
             C::Net => bits(self.st.now.nets.iter().map(|n| n[0] + n[1]).sum()),
             _ => return None,
         })
@@ -842,6 +865,7 @@ impl Ui {
 pub fn of_state(s: &str) -> Tone {
     match s {
         "good" => Tone::On,
+        "watch" => Tone::Olive,
         "warn" => Tone::Warn,
         "bad" => Tone::Danger,
         _ => Tone::Off,

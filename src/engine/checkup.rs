@@ -14,7 +14,7 @@ const USAGE_MIN: i64 = 20_000;
 const HEAVY_CPU: f64 = 5.0; // phần trăm cả máy
 const HEAVY_GPU: f64 = 30.0; // phần trăm card đồ họa
 const HEAVY_MEM: f64 = 8.0; // phần trăm RAM của máy
-const HEAVY_IO: f64 = (10 << 20) as f64;
+const HEAVY_DISK: f64 = 10.0; // phần trăm thời gian của ổ
 const HEAVY_NET: f64 = (640 << 10) as f64; // khoảng 5 Mbps
 
 // Dưới mức này thì tắt đi cũng không thấy khác, chỉ làm danh sách dài ra.
@@ -22,7 +22,7 @@ const WORTH_MEM: u64 = 5 << 20;
 const WORTH_CPU: f64 = 0.1;
 
 /// Cộng thêm một nhịp. Lúc mới mở thì chia đều cho cả khoảng đã đo, về sau phần cũ mờ dần.
-pub fn add(u: &mut Usage, dt: i64, cpu: f64, gpu: f64, io: f64, net: f64) {
+pub fn add(u: &mut Usage, dt: i64, cpu: f64, gpu: f64, disk: f64, net: f64) {
     let dt = dt.min(10_000); // máy vừa ngủ dậy
     if dt <= 0 {
         return;
@@ -31,7 +31,7 @@ pub fn add(u: &mut Usage, dt: i64, cpu: f64, gpu: f64, io: f64, net: f64) {
     let w = (dt as f64 / u.span as f64).max(1.0 - (-(dt as f64) / (USAGE_OVER / 2) as f64).exp());
     u.cpu += w * (cpu - u.cpu);
     u.gpu += w * (gpu - u.gpu);
-    u.io += w * (io - u.io);
+    u.disk += w * (disk - u.disk);
     u.net += w * (net - u.net);
 }
 
@@ -76,7 +76,7 @@ pub fn check(st: &State, services: &[Service], startup: &[Startup]) -> Checkup {
     out.heavy = groups.iter().filter_map(|(root, g)| heavy(*root, g, st.machine.mem_total)).collect();
     // Quy về cùng thang phần trăm để thứ ảnh hưởng tới máy nhiều nhất đứng đầu.
     let total = st.machine.mem_total.max(1) as f64;
-    let weight = |h: &Heavy| h.cpu + h.gpu / 4.0 + 100.0 * h.mem as f64 / total + h.io / (4 << 20) as f64;
+    let weight = |h: &Heavy| h.cpu + h.gpu / 4.0 + 100.0 * h.mem as f64 / total + h.disk / 2.0;
     out.heavy.sort_by(|a, b| weight(b).total_cmp(&weight(a)).then(a.root.cmp(&b.root)));
 
     out.spare.extend(services.iter().filter_map(|s| spare_service(s, &by_pid, &groups)));
@@ -108,7 +108,7 @@ fn gather(st: &State) -> Groups<'_> {
         }
         g.use_.cpu += u.cpu;
         g.use_.gpu = (g.use_.gpu + u.gpu).min(100.0);
-        g.use_.io += u.io;
+        g.use_.disk = (g.use_.disk + u.disk).min(100.0);
         g.use_.net += u.net;
         g.use_.span = g.use_.span.max(u.span);
         g.mem += r.mem;
@@ -134,7 +134,7 @@ fn heavy(root: Id, g: &Group, mem_total: u64) -> Option<Heavy> {
         ("cpu", g.use_.cpu >= HEAVY_CPU),
         ("gpu", g.use_.gpu >= HEAVY_GPU),
         ("mem", mem_total > 0 && 100.0 * g.mem as f64 / mem_total as f64 >= HEAVY_MEM),
-        ("io", g.use_.io >= HEAVY_IO),
+        ("disk", g.use_.disk >= HEAVY_DISK),
         ("net", g.use_.net >= HEAVY_NET),
     ]
     .iter()
@@ -172,7 +172,7 @@ fn heavy(root: Id, g: &Group, mem_total: u64) -> Option<Heavy> {
         cpu: round1(g.use_.cpu),
         gpu: round1(g.use_.gpu),
         mem: g.mem,
-        io: g.use_.io.round(),
+        disk: round1(g.use_.disk),
         net: g.use_.net.round(),
     })
 }

@@ -16,6 +16,10 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 ### Thêm
 
 - Cài và gỡ im lặng bằng `--silent`, để dùng được với winget. Windows vẫn hỏi quyền quản trị.
+- Cột Ổ đĩa cho biết ổ phải làm việc bao nhiêu phần trăm thời gian cho từng chương trình. Tab Kiểm tra máy và nhật ký máy nặng cũng dùng số này để nêu tên.
+- Ổ SSD còn không quá 40% tuổi thọ, hoặc dự kiến hết trong một năm, được ghi "Nên để ý".
+- Xóa mục khởi động trong registry khi chương trình của nó không còn trên máy, và hoàn tác được.
+- Nút "Kiểm tra bằng quyền quản trị" để xem nốt vùng loại trừ của Defender và các tác vụ bị giấu.
 - Tách riêng tốc độ gửi và nhận của từng chương trình, bật trong bảng chi tiết. Windows hỏi quyền quản trị đúng lúc bật. Khi đang tách, S-ware nhận ra thêm chương trình bán đường mạng của bạn: nó gửi ra gần bằng nhận vào.
 - Giao diện bố trí giống Task Manager với mười một tab: Kiểm tra máy, Quét và dọn, Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ, An toàn, Phần cứng, Đã thay đổi.
 - Tab Kiểm tra máy: chương trình nào đang làm máy nặng tính theo trung bình vài phút, dịch vụ và mục khởi động nào tắt được và tắt thì mất gì, cùng kết quả tìm dấu hiệu mã độc. Máy ảo WSL được gọi theo tên ứng dụng đang dùng nó.

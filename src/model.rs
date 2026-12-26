@@ -53,6 +53,7 @@ pub struct Proc {
     pub commit: u64,  // bộ nhớ đã xin, gồm cả phần nằm trong file trang
     pub read: u64,    // tổng byte đã đọc: đĩa, mạng và đường ống
     pub written: u64,
+    pub disk: Option<u64>,        // công ổ đĩa đã làm cho nó, theo đơn vị riêng của Windows; None khi không được xem
     pub net: u64,                 // tổng byte gửi và nhận qua mạng; 0 khi Windows không cho biết
     pub flow: Option<(u64, u64)>, // tổng byte gửi, tổng byte nhận; None khi người dùng chưa bật việc tách hai chiều
     pub threads: u32,
@@ -259,6 +260,7 @@ pub struct Startup {
     pub guard: bool,
     pub via: Str,     // trình chạy hộ như rundll32.exe; path là file được chạy hộ
     pub inline: bool, // lệnh viết thẳng cho trình chạy hộ, không có file để kiểm tra
+    pub dead: bool,   // chắc chắn chương trình không còn trên máy, nên xóa được mục này
     pub cat: Cat,
     pub file: Option<Arc<FileInfo>>,
     pub risk: Option<Arc<Risk>>,
@@ -350,6 +352,7 @@ pub struct Finding {
 pub struct Audit {
     pub findings: Vec<Finding>,
     pub blind: Vec<&'static str>,
+    pub deep: i64, // lúc soi thêm bằng quyền quản trị, 0 là chưa
 }
 
 /// Một phần cứng, hoặc một loại lỗi phần cứng mà Windows đã ghi lại. Trường bằng 0 hoặc None là không biết, không phải là
@@ -359,7 +362,7 @@ pub struct Part {
     pub kind: &'static str, // disk, battery, ram, gpu, faults
     pub id: String,
     pub name: String,
-    pub state: &'static str, // good, warn, bad, unknown; do engine xét
+    pub state: &'static str, // good, watch, warn, bad, unknown; do engine xét
     pub why: Vec<&'static str>,
     pub model: String,
     pub maker: String,
@@ -555,8 +558,9 @@ pub struct Row {
     pub mem: u64,
     pub working: u64,
     pub commit: u64,
-    pub read: u64, // byte mỗi giây
+    pub read: u64, // byte mỗi giây, gồm cả đường ống và thiết bị khác
     pub write: u64,
+    pub disk: Option<f64>,        // ước tính phần trăm thời gian ổ đĩa làm việc cho nó; None khi Windows không cho xem
     pub net: u64,                 // byte mỗi giây, cả gửi lẫn nhận
     pub flow: Option<(u64, u64)>, // byte gửi và byte nhận mỗi giây
     pub cpu_time: i64,            // giây
@@ -586,7 +590,7 @@ pub struct Row {
 pub struct Usage {
     pub cpu: f64,
     pub gpu: f64,
-    pub io: f64,
+    pub disk: f64, // 0 khi Windows không cho xem
     pub net: f64,
     pub span: i64, // đã theo dõi được bao nhiêu mili giây
 }
@@ -600,6 +604,13 @@ pub struct Point {
     pub cores: Vec<f32>,
     pub disks: Vec<[f64; 3]>, // phần trăm bận, byte đọc và ghi mỗi giây
     pub nets: Vec<[f64; 2]>,  // byte nhận và gửi mỗi giây
+}
+
+impl Point {
+    /// Phần trăm bận của ổ đang bận nhất.
+    pub fn busiest_disk(&self) -> f64 {
+        self.disks.iter().map(|d| d[0]).fold(0.0, f64::max)
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -653,13 +664,13 @@ pub struct State {
 #[derive(Clone, Debug, Default)]
 pub struct Heavy {
     pub root: Id,
-    pub why: Vec<&'static str>, // cpu, gpu, mem, io, net; thứ tự này cũng là thứ tự hiển thị
+    pub why: Vec<&'static str>, // cpu, gpu, mem, disk, net; thứ tự này cũng là thứ tự hiển thị
     pub users: Vec<Id>,         // root của các nhóm đang dùng máy ảo này
     pub say: &'static str,      // nên làm gì
     pub cpu: f64,               // các số dưới là trung bình vài phút gần nhất, trừ mem là lúc này
     pub gpu: f64,
     pub mem: u64,
-    pub io: f64,
+    pub disk: f64,
     pub net: f64,
 }
 

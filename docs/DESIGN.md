@@ -178,6 +178,8 @@ General rules:
 - Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator. S-ware starts itself again with just the steps to perform, and that copy exits when they are done. The one that [splits sent and received](#traffic-per-app) runs until the person turns it off.
 - If the current state differs from what it was when you agreed, stop, so that another program's change is not overwritten.
 - The undo log is stored in the user's folder, so other programs can edit it. That is why the confirmation names the exact item to be changed, and undo can't turn off core parts of Windows either.
+- A startup entry can only be deleted when its program is certainly gone: the path is complete, it is on a drive fixed in the computer, and no other program runs it. Shortcuts in the Startup folder can't be deleted yet, because that means deleting a file.
+- An entry deleted from the part shared by the whole computer is copied to `HKLM\SOFTWARE\S-ware`, where only administrators can write. Undo has to match that copy. If S-ware only trusted its log, another program could edit the log and use the undo button to add a startup entry for every account.
 - The copy with administrator rights checks for core parts again before doing anything. A program that borrows S-ware to ask for those rights can't turn them off either.
 - Services protected by Windows will refuse changes. S-ware explains why and does not try to work around it.
 
@@ -203,7 +205,7 @@ A few details learned on a real machine:
 
 - Windows also hides some of its own services from standard accounts, for example `ZTHELPER`. So a hidden service is reported only when its file is not from Microsoft.
 - A registry key left behind by an uninstalled program is not a hidden service. Windows answers "no such service" instead of "access denied".
-- Only administrators can read Defender exclusions and part of the task list. The Safety tab says these were not checked instead of treating them as clean.
+- Only administrators can read Defender exclusions and part of the task list. The Safety tab says these were not checked instead of treating them as clean, and has a button to check them. A second copy of S-ware then runs with administrator rights, only reads the registry, answers through an [unnamed memory section](#traffic-per-app) and exits. The result stays in RAM: Windows hides the exclusions so that malware can't tell where to hide, so S-ware does not write them to a file.
 - Games slow down when they lose focus, so a program that has a window is not considered to be avoiding Task Manager.
 
 ### Vulnerable drivers
@@ -230,13 +232,23 @@ People can split sent from received in the details panel. That means listening t
 
 Software that sells a connection sends out nearly as much as it takes in. Downloads, uploads and syncing lean heavily one way. When the smaller direction is at least 70% of the larger one for over 10 minutes and the program has no window, S-ware records a sign. A VPN can look the same, so this sign alone is not enough to be suspicious.
 
+### Drive use per app
+
+The bytes that Windows counts as read and written by each process include pipes, devices and data served from the cache. On a real machine, a screen recorder showed 950 MB/s while the drive was only 3.4% busy. Windows shows the bytes that really reach a drive only to administrators.
+
+So the Disk column shows the share of time the drive works for each program, worked out from numbers Windows keeps to estimate battery use. Microsoft does not document these numbers, so S-ware only treats them as an estimate:
+
+- Measured on two NVMe drives with blocks from 4 KB to 1 MB, they grow by 1.2 to 2 units for each microsecond the drive works. S-ware assumes 2, so that it reports too little rather than too much. Compared with bytes they vary by a factor of 35, so they are not turned into MB/s. Hard disks have not been measured.
+- The value for one process is never higher than the real activity of the busiest drive.
+- Processes of other accounts show "–", because Windows does not allow reading them. The record of slowdowns still names them, using what is left of the drive's activity after subtracting the programs that can be read.
+
 ### Hardware
 
 Read only, using what a standard account may see. Missing data is shown as unknown, never as good.
 
 | Part | Source | Warns when |
 |---|---|---|
-| NVMe drives | Health log kept by the drive | The drive reports failure, runs out of spare area, has data errors, has used 90% of its life, or reaches 75 °C |
+| NVMe drives | Health log kept by the drive | The drive reports failure, runs out of spare area, has data errors, has used 90% of its life, or reaches 75 °C. From 60% used, or an expected end within a year, it says "Keep an eye on it" |
 | SATA and USB drives | Windows' own assessment. Detailed data needs administrator rights | Windows reports a problem; hard disks from 60 °C |
 | Battery | Battery driver | Capacity is below 70% of when it was new; below 40% counts as failing |
 | RAM | Table written by the motherboard maker and the Windows error log | Windows logged a memory error in the last 30 days |

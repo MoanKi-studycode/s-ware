@@ -3,14 +3,10 @@
 //! Số có sẵn của Windows chỉ là một tổng. Tách được hai chiều thì phải nghe sự kiện mạng của nhân (ETW), và Windows chỉ cho quản
 //! trị viên nghe. Vì vậy có một S-ware thứ hai chạy bằng quyền quản trị, chỉ làm đúng việc đếm: nó cộng số byte vào một vùng nhớ
 //! chung rồi thoát khi người dùng tắt hoặc khi S-ware chính đóng. Nó không đọc nội dung gói tin; sự kiện không có phần đó.
-//!
-//! Vùng nhớ không có tên và do bên quyền thường tạo. Bên quyền cao chỉ nhân bản handle mà bên kia đã có sẵn, nên không ai mượn nó
-//! để ghi vào chỗ vốn không ghi được.
 
 use super::change::{exit_code, launch_elevated, read_exit};
-use super::detail::is_elevated;
 use super::ffi::*;
-use super::procs::{image_path, open_pid};
+use super::share::Shared;
 use super::sys::*;
 use crate::model::Fail;
 use std::sync::atomic::AtomicU64;
@@ -31,33 +27,16 @@ const HEAD: usize = 8;
 const SLOTS: usize = 8192; // dư nhiều so với số tiến trình từng dùng mạng; Windows cấp lại PID cũ
 const SLOT: usize = 3; // PID, byte gửi, byte nhận
 const WORDS: usize = HEAD + SLOTS * SLOT;
-const BYTES: usize = WORDS * 8;
 
-struct Page {
-    section: Handle,
-    at: *const AtomicU64,
-}
-
-// Chỉ đụng tới vùng nhớ qua số nguyên tử, nên dùng được từ nhiều luồng và nhiều tiến trình.
-unsafe impl Send for Page {}
-unsafe impl Sync for Page {}
+struct Page(Shared);
 
 impl Page {
     fn new() -> Result<Page, Fail> {
-        const READ_WRITE: u32 = 4;
-        let h = unsafe { CreateFileMappingW(-1, 0, READ_WRITE, 0, BYTES as u32, std::ptr::null()) };
-        if h == 0 { Err(os_fail("CreateFileMapping")) } else { Page::map(Handle(h)) }
-    }
-
-    fn map(section: Handle) -> Result<Page, Fail> {
-        const WRITE_READ: u32 = 2 | 4;
-        // Vùng nhỏ hơn BYTES thì Windows từ chối, nên không đọc ghi ra ngoài được.
-        let at = unsafe { MapViewOfFile(section.0, WRITE_READ, 0, 0, BYTES) };
-        if at.is_null() { Err(os_fail("MapViewOfFile")) } else { Ok(Page { section, at: at.cast() }) }
+        Shared::new(WORDS).map(Page)
     }
 
     fn words(&self) -> &[AtomicU64] {
-        unsafe { std::slice::from_raw_parts(self.at, WORDS) }
+        self.0.words()
     }
 
     /// Ô của một tiến trình. Bên đếm là bên duy nhất thêm ô mới, nên PID đã ghi thì không đổi nữa.
@@ -89,12 +68,6 @@ impl Page {
     }
 }
 
-impl Drop for Page {
-    fn drop(&mut self) {
-        unsafe { UnmapViewOfFile(self.at.cast_mut().cast()) };
-    }
-}
-
 // ---- Bên quyền thường ----
 
 /// Đang đếm. Thả ra thì bên có quyền quản trị tự thoát.
@@ -107,7 +80,7 @@ impl Tap {
     pub fn start() -> Result<Tap, Fail> {
         const PATIENCE: Duration = Duration::from_secs(20);
         let page = Page::new()?;
-        let helper = launch_elevated(&format!("{JOB}{}:{}", std::process::id(), page.section.0))?;
+        let helper = launch_elevated(&format!("{JOB}{}", page.0.order()))?;
         let tap = Tap { page, helper };
         let end = Instant::now() + PATIENCE;
         while tap.page.words()[STATE].load(Acquire) == 0 {
@@ -148,28 +121,8 @@ pub fn run_job(arg: &str) -> i32 {
 }
 
 fn serve(arg: &str) -> Result<(), Fail> {
-    const DUP_HANDLE: u32 = 0x40;
-    const SYNCHRONIZE: u32 = 0x10_0000;
-    const SAME_ACCESS: u32 = 2;
-    let (pid, handle) = arg.split_once(':').ok_or(Fail::Gone)?;
-    let (pid, handle): (u32, H) = (pid.parse().map_err(|_| Fail::Gone)?, handle.parse().map_err(|_| Fail::Gone)?);
-    // Handle âm là handle giả, chỉ vào chính tiến trình hoặc luồng.
-    if handle <= 0 {
-        return Err(Fail::Gone);
-    }
-    if !is_elevated() {
-        return Err(Fail::Denied);
-    }
-    let caller = open_pid(pid, DUP_HANDLE | SYNCHRONIZE).ok_or(Fail::Denied)?;
-    // Giữ handle của bên gọi rồi mới hỏi đường dẫn, để PID không kịp được cấp cho chương trình khác.
-    if !image_path(pid).eq_ignore_ascii_case(&image_path(std::process::id())) {
-        return Err(Fail::Denied);
-    }
-    let mut mine = 0;
-    if unsafe { DuplicateHandle(caller.0, handle, GetCurrentProcess(), &mut mine, 0, 0, SAME_ACCESS) } == 0 {
-        return Err(os_fail("DuplicateHandle"));
-    }
-    let page = Page::map(Handle(mine))?;
+    let (caller, page) = Shared::adopt(arg, WORDS)?;
+    let page = Page(page);
     listen(&page, || unsafe { WaitForSingleObject(caller.0, 500) } == 0)
 }
 
@@ -353,7 +306,7 @@ mod tests {
         let sessions = || Command::new(format!(r"{}\logman.exe", *SYS_DIR)).args(["query", "-ets"]).output().unwrap().stdout;
         let has = || String::from_utf8_lossy(&sessions()).contains(SESSION);
         let page = Page::new().unwrap();
-        let order = format!("{}:{}", std::process::id(), page.section.0);
+        let order = page.0.order();
         let work = std::thread::spawn(move || serve(&order));
         while page.words()[STATE].load(Acquire) == 0 {
             assert!(!work.is_finished(), "{:?}", work.join());
@@ -374,15 +327,5 @@ mod tests {
         page.words()[STOP].store(1, Release);
         assert_eq!(work.join().unwrap(), Ok(()));
         assert!(!has(), "phiên nghe phải được đóng, nếu không Windows cứ ghi mãi");
-    }
-
-    #[test]
-    fn bad_orders() {
-        for arg in ["", "1", "1:", "a:b", "1:0", "4:-1", "99999999999:4"] {
-            assert_eq!(serve(arg), Err(Fail::Gone), "{arg}");
-        }
-        if !is_elevated() {
-            assert_eq!(serve("4:4"), Err(Fail::Denied));
-        }
     }
 }

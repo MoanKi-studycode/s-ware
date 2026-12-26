@@ -37,6 +37,7 @@ struct Inner {
     states: HashMap<String, String>, // trạng thái người dùng đã đổi
     gone: HashSet<String>,           // file thừa và file lạ đã dọn
     split: bool,
+    deep: i64,
 }
 
 /// Một máy giả. odd thêm vài chương trình có dấu hiệu lạ.
@@ -168,6 +169,7 @@ impl Inner {
                 busy += spent;
                 a.p.gpu = pct * a.gpu;
                 let moved = a.net * seconds * 2.0 * r();
+                a.p.disk = (!a.p.locked).then(|| a.p.disk.unwrap_or_default() + (pct * 20_000.0 * seconds * r()) as u64);
                 a.p.net += moved as u64;
                 if let Some((up, down)) = &mut a.p.flow {
                     *up += (moved * a.out) as u64;
@@ -258,6 +260,7 @@ impl Demo {
             last: now,
             apps: vec![],
             split: false,
+            deep: 0,
             out: Sample::default(),
             states: HashMap::new(),
             gone: HashSet::new(),
@@ -354,22 +357,26 @@ impl Source for Demo {
         let mut list = vec![
             ("Zalo", format!(r"{HOME}AppData\Local\Programs\Zalo\Zalo.exe"), "user"),
             ("UniKey", r"C:\Program Files\UniKey\UniKeyNT.exe".into(), "machine"),
+            ("Máy in cũ", r"C:\Program Files\May in\tray.exe".into(), "machine"),
             ("WinUpdate", format!(r"{HOME}AppData\Roaming\WinUpdate\updater.exe"), "user"),
         ];
         if self.odd && now_ms() - m.born > NEW_AFTER {
             list.push(("EarnApp", r"C:\Program Files (x86)\EarnApp\EarnApp.exe".into(), "user"));
             list.push(("dllhelper", format!(r"{HOME}AppData\Roaming\dllhelper.exe"), "user"));
         }
+        list.retain(|(name, _, from)| m.state("entry", &format!("{from}|{name}"), "có") != "gone");
         Ok(list
             .into_iter()
             .map(|(name, path, from)| {
                 let id = format!("{from}|{name}");
+                let dead = name == "Máy in cũ";
                 Startup {
                     enabled: m.state("startup", &id, "on") == "on",
                     id: id.into(),
                     name: name.into(),
                     command: format!("\"{path}\"").into(),
-                    file: Some(file_of(&path, false)),
+                    file: Some(if dead { Arc::default() } else { file_of(&path, false) }),
+                    dead,
                     path: path.into(),
                     from,
                     ..Default::default()
@@ -457,7 +464,12 @@ impl Source for Demo {
             ));
         }
         findings.push(at("hosts", "hosts", format!(r"{SYS32}drivers\etc\hosts"), hosts, "", None));
-        Ok(Audit { findings, blind: vec!["exclusions"] })
+        let deep = self.m.lock().unwrap().deep;
+        if deep > 0 && self.odd {
+            let dir = format!(r"{HOME}AppData\Roaming\WinUpdate");
+            findings.push(at("path", &dir, r"HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths".into(), dir.clone(), "", None));
+        }
+        Ok(Audit { findings, blind: if deep > 0 { vec![] } else { vec!["exclusions", "tasks"] }, deep })
     }
 
     fn health(&self) -> Result<Health, Fail> {
@@ -640,6 +652,10 @@ impl Source for Demo {
 
     fn split(&self, on: bool) -> Result<(), Fail> {
         self.m.lock().unwrap().split = on;
+        Ok(())
+    }
+    fn look_deeper(&self) -> Result<(), Fail> {
+        self.m.lock().unwrap().deep = now_ms();
         Ok(())
     }
 }

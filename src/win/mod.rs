@@ -22,6 +22,7 @@ pub mod posture;
 pub mod procs;
 pub mod reg;
 pub mod services;
+pub mod share;
 pub mod startup;
 pub mod sys;
 pub mod tasks;

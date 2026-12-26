@@ -5,6 +5,7 @@ use super::{App, bullets, clip};
 use crate::engine::rules as sort;
 use crate::lang::{maybe, title, tr};
 use crate::model::*;
+use crate::win::change::command_in;
 use crate::win::sys::now_ms;
 use std::collections::HashMap;
 
@@ -56,7 +57,7 @@ impl<'a> Catalog<'a> {
 
     fn list(&mut self, kind: &str) -> Result<&HashMap<String, Target>, Fail> {
         let kind = match kind {
-            "startup" => "startup",
+            "startup" | "entry" => "startup",
             "task" => "task",
             "run" | "mode" => "run",
             _ => return Err(Fail::Gone),
@@ -122,6 +123,12 @@ impl App {
             self.confirm(tr("say.split"), tr("say.splitAsk"))?;
         }
         self.src.split(on)
+    }
+
+    /// Chỉ đọc, nhưng cần một S-ware khác chạy bằng quyền quản trị, nên cũng phải nói trước.
+    pub fn look_deeper(&self) -> Result<(), Fail> {
+        self.confirm(tr("say.deep"), tr("say.deepAsk"))?;
+        self.src.look_deeper()
     }
 
     /// Dừng, tạm dừng hoặc cho chạy tiếp các tiến trình.
@@ -243,7 +250,7 @@ impl App {
         // Nhật ký nằm trong thư mục của người dùng nên chương trình khác sửa được. Nêu đúng mục sẽ bị đổi, không dựa vào
         // tên đã lưu.
         for c in back.iter().take(MOST) {
-            text += &format!("{}: {}\n", clip(&c.id), describe(&c.kind, &c.to));
+            text += &format!("{}: {}\n", clip(&c.id), describe(c));
         }
         if back.len() > MOST {
             text += &(tf!("say.moreItems", back.len() - MOST) + "\n");
@@ -263,7 +270,8 @@ impl App {
     /// Chặn việc mượn nút Hoàn tác để đổi phần lõi của Windows bằng một nhật ký bị sửa.
     fn allowed(&self, list: &[Change]) -> Result<(), Fail> {
         let mut lists = Catalog::new(self);
-        for c in list.iter().filter(|c| c.to != "running" && c.to != "on") {
+        // Mục đã xóa thì không còn trong danh sách nào, và thêm lại nó không tắt gì của Windows.
+        for c in list.iter().filter(|c| c.to != "running" && c.to != "on" && c.kind != "entry") {
             if lists.find(&c.kind, &c.id)?.locked {
                 return Err(Fail::Core);
             }
@@ -272,8 +280,11 @@ impl App {
     }
 }
 
-fn describe(kind: &str, state: &str) -> String {
+fn describe(c: &Change) -> String {
+    let (kind, state) = (&*c.kind, &*c.to);
     match kind {
+        // Lấy dòng lệnh từ chính dữ liệu sắp được ghi, để người dùng thấy đúng thứ sẽ chạy.
+        "entry" => command_in(state).map_or_else(|| tr("say.dropEntry").into(), |cmd| tf!("say.addEntry", clip(&cmd))),
         "startup" => tr("say.pastStartup").into(),
         "mode" => tf!("say.startType", maybe(&format!("say.startTypes.{state}")).unwrap_or("?")),
         _ => maybe(&format!("say.states.{state}")).unwrap_or("?").into(),
