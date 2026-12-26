@@ -72,7 +72,6 @@ pub fn fill(pattern: &str, args: &[String]) -> String {
 }
 
 /// `tf!("khóa", a, b)` điền a và b vào câu.
-#[macro_export]
 macro_rules! tf {
     ($key:expr, $($arg:expr),+ $(,)?) => {
         $crate::lang::fill($crate::lang::tr($key), &[$($arg.to_string()),+])
