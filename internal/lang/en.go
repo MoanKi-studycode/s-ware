@@ -55,8 +55,9 @@ var en = Text{
 	TrustAsk: "Trust this item?\n\n%s\n\nS-ware will stop warning about it, unless there is hard evidence or the file changes. Select Yes only if you are sure what it is.",
 
 	Setup:         "S-ware Setup",
-	InstallAsk:    "Install S-ware %s in this folder?\n\n%s\n\nWindows will ask for administrator rights, because this folder is protected so that other programs cannot replace S-ware. If S-ware is running, it will be closed first.",
-	UpdateAsk:     "S-ware %s is already installed. Replace it with S-ware %s?\n\nYour settings and change history are kept. Windows will ask for administrator rights.",
+	PickFolder:    "Choose where to put the S-ware folder",
+	InstallAsk:    "Install S-ware %s in this folder?\n\n%s\n\nWindows will ask for administrator rights. If S-ware is running, it will be closed first.",
+	UpdateAsk:     "Replace S-ware %s with S-ware %s in this folder?\n\n%s\n\nYour settings and change history are kept. Windows will ask for administrator rights.",
 	InstallFailed: "This could not be finished. Restart the computer, then try again.",
 	Declined:      "You did not grant administrator rights, so nothing was changed.",
 	Remove:        "Uninstall S-ware",

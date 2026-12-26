@@ -21,7 +21,7 @@ The version number lives only in `internal/server/server.go` and must match the 
 
 | File | Purpose |
 |---|---|
-| `S-ware-Setup.exe` | Installs S-ware in Program Files, with a Start menu shortcut and an uninstaller |
+| `S-ware-Setup.exe` | Installs S-ware in the folder you choose, with a Start menu shortcut and an uninstaller |
 | `S-ware.exe` | Runs directly, no installation |
 | `SHA256SUMS.txt` | Hashes for checking the download |
 | GitHub provenance attestation | Proves the file was built from the code in this repository |

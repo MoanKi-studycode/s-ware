@@ -23,8 +23,8 @@ type Text struct {
 
 	Trust, TrustAsk string
 
-	Setup, InstallAsk, UpdateAsk, InstallFailed, Declined string
-	Remove, RemoveAsk, RemoveDone                         string
+	Setup, PickFolder, InstallAsk, UpdateAsk, InstallFailed, Declined string
+	Remove, RemoveAsk, RemoveDone                                     string
 }
 
 var (

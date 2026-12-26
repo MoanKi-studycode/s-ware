@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/MoanKi-studycode/s-ware/assets"
 	"github.com/MoanKi-studycode/s-ware/internal/lang"
 	"github.com/MoanKi-studycode/s-ware/internal/model"
 	"github.com/MoanKi-studycode/s-ware/internal/server"
 	"github.com/MoanKi-studycode/s-ware/internal/win"
+	"github.com/MoanKi-studycode/s-ware/web"
 )
 
 func main() {
@@ -27,7 +29,7 @@ func main() {
 	} else if o.remove {
 		remove()
 	} else if setup == "1" && !win.Installed() {
-		install()
+		err = install(o)
 	} else {
 		err = run(o)
 	}
@@ -78,14 +80,27 @@ func run(o options) error {
 	return err
 }
 
-func install() {
-	words := lang.Now()
-	question := fmt.Sprintf(words.InstallAsk, server.Version, win.InstallDir())
-	if old := win.InstalledVersion(); old != "" {
-		question = fmt.Sprintf(words.UpdateAsk, old, server.Version)
+// install mở giao diện của bộ cài và thoát khi người dùng đóng nó.
+func install(o options) error {
+	s, err := server.NewSetup(win.Setup{}, web.Files, win.DataDir(), win.Ask)
+	if err != nil {
+		return err
 	}
-	if win.Ask(words.Setup, question) {
-		report(win.Install())
+	defer s.Close()
+	failed := make(chan error, 1)
+	go func() { failed <- s.Serve() }()
+	if o.printURL {
+		fmt.Println(s.LoginURL())
+	} else if err := win.OpenSetup(s.LoginURL()); err != nil {
+		return err
+	}
+	closed := make(chan struct{})
+	go func() { s.Wait(2*time.Minute, 5*time.Second); close(closed) }()
+	select {
+	case err := <-failed:
+		return err
+	case <-closed:
+		return nil
 	}
 }
 

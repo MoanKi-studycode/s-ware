@@ -577,7 +577,7 @@ func readExit(code uint32, most int) (int, error) {
 
 // RunJob là phần việc của tiến trình có quyền quản trị. Trả về mã thoát.
 func RunJob(arg, version string) int {
-	if arg == jobInstall || arg == jobUninstall {
+	if strings.HasPrefix(arg, "!") {
 		return runInstallJob(arg, version)
 	}
 	b, err := base64.RawURLEncoding.DecodeString(arg)

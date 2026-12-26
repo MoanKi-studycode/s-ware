@@ -231,3 +231,31 @@ svg.plot { display: block; width: 100%; height: 100%; overflow: hidden; }
   tbody tr.on td { background: Highlight; color: HighlightText; }
   .chart, .device .mini { border-color: CanvasText; }
 }
+
+/* ---- Bộ cài ---- */
+.setup { flex-direction: column; min-height: 100%; height: auto; padding: 28px 32px 24px; background: var(--surface); font-size: 14px; }
+.setup > * { width: 100%; max-width: 620px; margin-inline: auto; }
+.setup header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+.setup header div { flex: 1; min-width: 0; }
+.setup h1 { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.25; }
+.setup p { margin: 0; max-width: 68ch; }
+.setup header p, .setup .quiet { color: var(--muted); }
+.setup main { flex: 1; display: flex; flex-direction: column; }
+.setup form, .setup .form { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.setup label { font-weight: 600; }
+.setup .field { display: flex; gap: 8px; }
+.setup input[type=text] { flex: 1; min-width: 0; height: 36px; padding: 0 11px; border: 1px solid var(--muted); border-radius: 5px; background: var(--raised); }
+.setup input[aria-invalid=true] { border-color: var(--danger); }
+.setup .bad { color: var(--danger); }
+.setup .notice { max-width: none; margin: 4px 0; }
+.setup .check { display: flex; align-items: center; gap: 9px; margin-top: 8px; font-weight: 400; }
+.setup .check input { width: 17px; height: 17px; accent-color: var(--accent); }
+.setup .path { overflow-wrap: anywhere; font-weight: 600; user-select: text; }
+.setup footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding-top: 24px; }
+.setup button { flex: none; height: 36px; padding: 0 18px; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); }
+.setup button:hover:not(:disabled) { background: var(--hover); }
+.setup button.main { min-width: 116px; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.setup button.main:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
+.setup button.plain { margin-right: -18px; align-self: flex-start; border-color: transparent; background: none; color: var(--muted); }
+.setup :disabled { opacity: .55; cursor: default; }
+.setup :focus-visible { outline-offset: 2px; }

@@ -21,7 +21,7 @@ Số phiên bản chỉ nằm ở `internal/server/server.go`, và phải khớp
 
 | File | Để làm gì |
 |---|---|
-| `S-ware-Setup.exe` | Cài S-ware vào Program Files, có lối tắt trong menu Start và gỡ cài đặt được |
+| `S-ware-Setup.exe` | Cài S-ware vào thư mục bạn chọn, có lối tắt trong menu Start và gỡ cài đặt được |
 | `S-ware.exe` | Bản chạy ngay, không cần cài đặt |
 | `SHA256SUMS.txt` | Mã băm để kiểm tra file tải về |
 | Chứng nhận nguồn gốc của GitHub | Chứng minh file được build từ đúng mã trong kho này |

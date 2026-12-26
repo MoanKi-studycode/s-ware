@@ -44,11 +44,13 @@ Cách giữ mục tiêu:
 
 ## Cài đặt
 
-S-ware được cài vào Program Files nên phải xin quyền quản trị một lần. Cài trong thư mục của người dùng thì không phải hỏi, nhưng mã độc chạy bằng quyền thường sẽ thay được `S-ware.exe`, rồi chờ người dùng cấp quyền quản trị cho bản giả. Bản chạy ngay không có lớp bảo vệ này.
+Người dùng tự chọn nơi cài, mặc định là Program Files. Dù ở đâu, S-ware cũng nằm trong một thư mục riêng tên `S-ware`. Chỉ Windows và quản trị viên ghi được vào đó, nên bộ cài phải xin quyền quản trị một lần. Nếu không khóa như vậy, mã độc chạy bằng quyền thường sẽ thay được `S-ware.exe`, rồi chờ người dùng cấp quyền quản trị cho bản giả. Bản chạy ngay không có lớp bảo vệ này.
+
+Ngoài Program Files vẫn còn một điểm yếu: thư mục bên ngoài thư mục `S-ware` thường cho mọi chương trình sửa, nên nó có thể bị đổi tên và thay bằng thư mục giả. Bộ cài nói rõ điều này khi người dùng chọn nơi khác. Nó từ chối ổ mạng, ổ USB, ổ không hỗ trợ phân quyền và thư mục đang chứa file khác, vì Windows nạp cả DLL nằm cạnh chương trình.
 
 Bộ cài là cùng một chương trình với `S-ware.exe`, chỉ khác là mở lên thì tự cài. Nhờ vậy không cần thêm công cụ đóng gói nào.
 
-Gỡ cài đặt giữ lại `%LOCALAPPDATA%\S-ware`, vì nhật ký ở đó ghi những gì đã đổi trên máy. File `.exe` đang chạy không tự xóa được, nên nó được dời vào thư mục tạm của Windows và bị xóa ở lần khởi động sau.
+Gỡ cài đặt giữ lại `%LOCALAPPDATA%\S-ware`, vì nhật ký ở đó ghi những gì đã đổi trên máy. File `.exe` đang chạy không tự xóa được, nên một bản sao tạm trong thư mục Temp của Windows làm việc đó. Windows xóa bản sao này ở lần khởi động sau.
 
 ## Quản lý ứng dụng và dịch vụ
 

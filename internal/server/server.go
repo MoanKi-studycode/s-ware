@@ -60,6 +60,8 @@ type Server struct {
 	now    func() time.Time
 	hub    hub
 	asking sync.Mutex
+	page   string // trang gốc
+	door   string // đường đăng nhập. Edge nhớ kích thước cửa sổ theo đường này
 
 	history *history
 	trust   *trust
@@ -72,42 +74,51 @@ type Server struct {
 	paths    map[string]map[string]string // danh sách -> đường dẫn đã hiện -> đường dẫn thật
 }
 
-// New mở cổng ngẫu nhiên trên 127.0.0.1. Gọi Serve để bắt đầu nhận yêu cầu.
-func New(opt Options) (*Server, error) {
-	at := func(name string) string {
-		if opt.Dir == "" {
-			return ""
-		}
-		return filepath.Join(opt.Dir, name)
+func (o Options) file(name string) string {
+	if o.Dir == "" {
+		return ""
 	}
-	saved := openPrefs(at(prefsFile))
+	return filepath.Join(o.Dir, name)
+}
+
+// listen mở cổng ngẫu nhiên trên 127.0.0.1. Gọi route rồi Serve để bắt đầu nhận yêu cầu.
+func listen(opt Options) (*Server, error) {
+	saved := openPrefs(opt.file(prefsFile))
 	lang.Set(saved.get("lang"))
-	words := lang.Now()
-	past, err := openHistory(at("thay-doi.json"))
-	if err != nil {
-		return nil, fmt.Errorf("%s\n%w", words.NoHistory, err)
-	}
-	known, err := openTrust(at("tin-cay.json"))
-	if err != nil {
-		return nil, fmt.Errorf("%s\n%w", words.NoTrust, err)
-	}
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
 	port := ln.Addr().(*net.TCPAddr).Port
 	s := &Server{
-		opt: opt, ln: ln, now: time.Now, history: past, trust: known, prefs: saved,
-		host: ln.Addr().String(),
+		opt: opt, ln: ln, now: time.Now, prefs: saved,
+		page: "index.html", door: "/login", host: ln.Addr().String(),
 		// Trình duyệt dùng chung cookie giữa các cổng của 127.0.0.1. Có số cổng trong tên
 		// thì bản mô phỏng và bản thật chạy cùng lúc không ghi đè cookie của nhau.
 		cookie: "sware_" + strconv.Itoa(port),
 		logins: map[string]time.Time{}, paths: map[string]map[string]string{},
 	}
+	return s, nil
+}
+
+// New chuẩn bị máy chủ của giao diện chính.
+func New(opt Options) (*Server, error) {
+	past, err := openHistory(opt.file("thay-doi.json"))
+	if err != nil {
+		return nil, fmt.Errorf("%s\n%w", lang.Now().NoHistory, err)
+	}
+	known, err := openTrust(opt.file("tin-cay.json"))
+	if err != nil {
+		return nil, fmt.Errorf("%s\n%w", lang.Now().NoTrust, err)
+	}
+	s, err := listen(opt)
+	if err != nil {
+		return nil, err
+	}
+	s.history, s.trust = past, known
 	s.hub.init()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /login", s.login)
 	mux.HandleFunc("GET /api/stream", s.auth(s.stream))
 	mux.HandleFunc("GET /api/detail", s.auth(s.detail))
 	mux.HandleFunc("GET /api/services", s.auth(s.services))
@@ -122,9 +133,16 @@ func New(opt Options) (*Server, error) {
 	mux.HandleFunc("GET /api/history", s.auth(s.changes))
 	mux.HandleFunc("POST /api/change", s.auth(s.change))
 	mux.HandleFunc("POST /api/undo", s.auth(s.undo))
+	s.route(mux)
+	return s, nil
+}
+
+// route thêm phần mà trang nào cũng cần: đăng nhập, lựa chọn của người dùng và file giao diện.
+func (s *Server) route(mux *http.ServeMux) {
+	mux.HandleFunc("GET "+s.door, s.login)
 	mux.HandleFunc("POST /api/prefs", s.auth(s.setPref))
 	mux.HandleFunc("GET /{$}", s.index)
-	mux.Handle("GET /", http.FileServerFS(opt.Web))
+	mux.Handle("GET /", http.FileServerFS(s.opt.Web))
 	s.http = &http.Server{
 		Handler:           s.guard(mux),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -132,7 +150,6 @@ func New(opt Options) (*Server, error) {
 		IdleTimeout:       time.Minute,
 		MaxHeaderBytes:    16 << 10,
 	}
-	return s, nil
 }
 
 func (s *Server) Serve() error {
@@ -162,7 +179,7 @@ func (s *Server) LoginURL() string {
 		delete(s.logins, oldest)
 	}
 	s.logins[key] = s.now().Add(loginTTL)
-	return "http://" + s.host + "/login?k=" + key
+	return "http://" + s.host + s.door + "?k=" + key
 }
 
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {

@@ -45,8 +45,24 @@ jobs:
         shell: bash
         run: GOOS=linux go vet .
       - name: Cú pháp giao diện
-        run: node --check web/app.js && node scripts/check-lang.mjs
+        shell: bash
+        run: for f in web/*.js; do node --check "$f"; done && node scripts/check-lang.mjs
       - name: Test
         run: go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./internal/win ./scripts/dong-goi
       - name: Đóng gói
         run: go run ./scripts/dong-goi
+      # Cài rồi gỡ bằng đúng file sẽ phát hành. Test Go không thử được việc chương trình tự gỡ chính nó.
+      - name: Cài và gỡ bản đóng gói
+        shell: pwsh
+        run: |
+          function Invoke-Job($exe, $name, $job) {
+            $arg = $name + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($job | ConvertTo-Json -Compress))).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+            $p = Start-Process $exe -ArgumentList '--thuc-hien', $arg -Wait:$false -PassThru
+            if (-not $p.WaitForExit(60000) -or $p.ExitCode) { throw "$name $($p.ExitCode)" }
+          }
+          $dir = 'C:\Programs\S-ware'
+          Invoke-Job "$PWD\dist\S-ware-Setup.exe" '!cai-dat:' @{ Dir = $dir }
+          if ((Get-Item "$dir\S-ware.exe").VersionInfo.ProductName -ne 'S-ware') { throw 'chưa cài' }
+          Invoke-Job "$dir\S-ware.exe" '!go-bo:' @{ Dir = '' }
+          foreach ($i in 1..100) { if (-not (Test-Path $dir)) { break }; Start-Sleep -Milliseconds 200 }
+          if (Test-Path $dir) { throw 'gỡ rồi mà thư mục vẫn còn' }

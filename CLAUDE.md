@@ -21,7 +21,7 @@ go run . --demo --sach                                 # máy mô phỏng, khôn
 go run . --demo --in-url                               # chỉ in URL, không mở cửa sổ
 go test ./internal/engine ./internal/server ./internal/demo ./internal/lang ./scripts/dong-goi   # test an toàn, chạy sau mỗi thay đổi
 go vet . ./internal/engine ./internal/server ./internal/demo ./internal/lang ./scripts/dong-goi
-node --check web/app.js                                # nếu có Node
+for f in web/*.js; do node --check $f; done            # nếu có Node
 node scripts/check-lang.mjs                            # hai bản ngôn ngữ của giao diện có khớp nhau không
 go run ./scripts/dong-goi                              # đóng gói vào dist: S-ware.exe, S-ware-Setup.exe và SHA256SUMS.txt
 ```
@@ -37,7 +37,7 @@ Các test này chạm vào máy thật. **Hỏi người dùng trước khi ch�
 - `TestLive...` đọc danh sách tiến trình thật và dừng một tiến trình do chính test tạo ra.
 - `TestLiveDeep` sửa bộ nhớ của một tiến trình do chính test tạo ra. Chỉ chạy trên máy ảo của GitHub.
 - `TestLiveAudit` tạo rồi giấu một dịch vụ thật, cũng chỉ chạy trên máy ảo của GitHub.
-- `TestLiveInstall` cài rồi gỡ S-ware thật trong Program Files. Chỉ chạy trên máy ảo của GitHub.
+- `TestLiveInstall` cài, chuyển chỗ rồi gỡ S-ware thật. Chỉ chạy trên máy ảo của GitHub.
 - `TestLiveUndo...` đổi mục khởi động, tác vụ và dịch vụ thật rồi hoàn tác. Tự bỏ qua nếu không chạy trên máy ảo của GitHub.
 
 Các test sau chưa có, sẽ viết cùng chức năng tương ứng:
@@ -83,17 +83,20 @@ go test ./internal/win -run "StructSizes|ParseProcs|NTPath|PickIcon|IconPNG|SigS
 | `internal/win/posture_windows.go` | Dữ liệu cho tab An toàn (`Audit`) |
 | `internal/win/gpu_windows.go` | GPU theo từng tiến trình |
 | `internal/win/startup_windows.go` | Mục khởi động, dịch vụ, tìm file thật trong dòng lệnh (`target`) |
-| `internal/win/install_windows.go` | Cài vào Program Files và gỡ cài đặt |
+| `internal/win/install_windows.go` | Cài vào thư mục người dùng chọn, khóa quyền ghi, gỡ cài đặt |
 | `internal/win/hw_windows.go` | Ổ đĩa, pin, RAM, GPU, lỗi phần cứng |
 | `internal/server` | HTTP nội bộ, phiên, hành động, lưu trữ |
 | `internal/server/safety.go` | Tab An toàn và danh sách tin cậy |
 | `internal/server/prefs.go` | Lựa chọn của người dùng (ngôn ngữ, nền, cột đang xếp) |
+| `internal/server/setup.go` | Máy chủ của cửa sổ cài đặt |
 | `internal/server/history.go` | Nhật ký thay đổi trên đĩa, để hoàn tác |
 | `internal/lang` | Câu chữ của hộp xác nhận và khay hệ thống, mỗi thứ tiếng một file |
 | `internal/demo` | Máy mô phỏng |
 | `scripts/release-notes.sh` | Ghi chú phát hành, lấy từ `CHANGELOG.md` |
 | `scripts/dong-goi` | Đóng gói bản phát hành, tự tạo biểu tượng, thông tin phiên bản và manifest cho `.exe` |
 | `web` | HTML, CSS, JS thuần, không có bước build |
+| `web/base.js` | Phần dùng chung của `app.js` và `setup.js` |
+| `web/setup.html`, `web/setup.js` | Cửa sổ cài đặt |
 | `web/vi.js`, `web/en.js` | Mọi câu chữ của giao diện |
 
 Luồng dữ liệu: `Source.Sample()` → `Engine.Feed()` → SSE `/api/stream` → `onState()` trong `web/app.js`. Lấy mẫu mỗi 2 giây khi giao diện mở, 5 giây khi chạy nền.
