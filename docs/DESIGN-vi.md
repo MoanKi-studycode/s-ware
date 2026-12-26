@@ -178,6 +178,8 @@ Quy tắc chung:
 - Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị. S-ware mở lại chính nó với đúng các bước cần làm, làm xong thì thoát. Riêng việc [tách gửi và nhận](#lưu-lượng-của-từng-ứng-dụng) thì phần đó chạy tới khi người dùng tắt.
 - Trạng thái hiện tại khác với lúc bạn đồng ý thì dừng lại, để không ghi đè thay đổi của chương trình khác.
 - Nhật ký hoàn tác nằm trong thư mục của người dùng nên chương trình khác sửa được. Vì vậy hộp xác nhận nêu đúng mục sẽ bị đổi, và hoàn tác cũng không tắt được phần lõi của Windows.
+- Chỉ xóa được mục khởi động khi chương trình của nó chắc chắn không còn: đường dẫn ghi đủ, nằm trên ổ gắn trong máy, và không nhờ chương trình khác chạy hộ. Lối tắt trong thư mục Startup thì chưa xóa được, vì đó là xóa file.
+- Mục đã xóa khỏi phần chung của máy được chép vào `HKLM\SOFTWARE\S-ware`, nơi chỉ quản trị viên ghi được. Hoàn tác phải khớp với bản chép đó. Nếu chỉ tin vào nhật ký, chương trình khác có thể sửa nhật ký rồi mượn nút Hoàn tác để tự thêm mục khởi động cho mọi tài khoản.
 - Phần có quyền quản trị tự xét lại phần lõi trước khi làm. Chương trình khác có mượn S-ware để xin quyền thì cũng không tắt được phần đó.
 - Dịch vụ được Windows bảo vệ sẽ từ chối thay đổi. S-ware báo rõ lý do và không tìm cách lách.
 
@@ -203,7 +205,7 @@ Vài chi tiết rút ra khi thử trên máy thật:
 
 - Windows cũng giấu vài dịch vụ của chính nó khỏi tài khoản thường, ví dụ `ZTHELPER`. Vì vậy chỉ báo khi file của dịch vụ không phải của Microsoft.
 - Khóa registry do phần mềm đã gỡ để lại không phải dịch vụ ẩn. Windows trả lời "không có dịch vụ này" thay vì "không cho xem".
-- Vùng loại trừ của Defender và một phần danh sách tác vụ chỉ quản trị viên đọc được. Tab An toàn nói rõ là chưa kiểm tra được, không coi là sạch.
+- Vùng loại trừ của Defender và một phần danh sách tác vụ chỉ quản trị viên đọc được. Tab An toàn nói rõ là chưa kiểm tra được, không coi là sạch, và có nút xem nốt hai chỗ này. Khi bấm, một S-ware khác chạy bằng quyền quản trị, chỉ đọc registry, trả kết quả qua [vùng nhớ không tên](#lưu-lượng-của-từng-ứng-dụng) rồi thoát. Kết quả chỉ nằm trong RAM: Windows giấu vùng loại trừ để mã độc không biết chỗ mà núp, nên S-ware không ghi nó ra file.
 - Trò chơi giảm tải khi mất tiêu điểm, nên chương trình đang có cửa sổ không bị xét là né Task Manager.
 
 ### Driver có lỗ hổng
@@ -230,13 +232,23 @@ Người dùng tách được gửi và nhận từ bảng chi tiết. Muốn v�
 
 Phần mềm bán đường mạng nhận bao nhiêu thì gửi ra gần bấy nhiêu. Tải về, tải lên và đồng bộ đều lệch hẳn về một chiều. Khi chiều nhỏ bằng ít nhất 70% chiều lớn trong hơn 10 phút, và chương trình không có cửa sổ, S-ware ghi một dấu hiệu. VPN cũng có thể như vậy, nên riêng dấu hiệu này chưa đủ để thành đáng ngờ.
 
+### Ổ đĩa của từng ứng dụng
+
+Số byte đọc và ghi mà Windows đếm cho mỗi tiến trình gồm cả đường ống, thiết bị và dữ liệu lấy từ bộ nhớ đệm. Trên một máy thật, phần mềm quay màn hình hiện 950 MB/s trong khi ổ đĩa chỉ bận 3,4%. Số byte thật sự qua ổ đĩa thì Windows chỉ cho quản trị viên xem.
+
+Vì vậy cột Ổ đĩa hiện phần trăm thời gian ổ làm việc cho từng chương trình, suy ra từ số liệu Windows giữ để tính pin. Số liệu này không có trong tài liệu của Microsoft, nên S-ware chỉ dùng nó như một ước tính:
+
+- Đo trên hai ổ NVMe với khối từ 4 KB tới 1 MB, nó tăng từ 1,2 tới 2 đơn vị cho mỗi micro giây ổ làm việc. S-ware lấy mức 2, để thà báo thấp hơn thật. So với số byte thì nó lệch tới 35 lần, nên không đổi ra MB/s. Chưa đo trên ổ cơ.
+- Số của một tiến trình không bao giờ cao hơn mức bận thật của ổ đang bận nhất.
+- Tiến trình của tài khoản khác hiện dấu "–", vì Windows không cho xem. Nhật ký máy nặng vẫn nêu tên chúng, với phần còn lại của mức bận sau khi trừ các chương trình xem được.
+
 ### Phần cứng
 
 Chỉ đọc, và chỉ dùng những gì tài khoản thường được xem. Không có số liệu thì ghi "Không rõ", không coi là tốt.
 
 | Phần | Nguồn | Cảnh báo khi |
 |---|---|---|
-| Ổ NVMe | Nhật ký sức khỏe do ổ tự ghi | Ổ tự báo hỏng, hết vùng dự phòng, có lỗi dữ liệu, dùng từ 90% tuổi thọ, từ 75 °C |
+| Ổ NVMe | Nhật ký sức khỏe do ổ tự ghi | Ổ tự báo hỏng, hết vùng dự phòng, có lỗi dữ liệu, dùng từ 90% tuổi thọ, từ 75 °C. Dùng từ 60%, hoặc dự kiến hết trong một năm, thì ghi "Nên để ý" |
 | Ổ SATA, USB | Đánh giá của Windows. Số liệu chi tiết cần quyền quản trị | Windows báo có vấn đề; ổ cơ từ 60 °C |
 | Pin | Driver pin | Dung lượng còn dưới 70% so với lúc mới, dưới 40% là hỏng |
 | RAM | Bảng của nhà sản xuất mainboard và nhật ký lỗi của Windows | Windows ghi lại lỗi RAM trong 30 ngày |

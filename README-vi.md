@@ -17,13 +17,13 @@ Giao diện bố trí giống Task Manager, lấy số liệu thật từ máy �
 |---|---|
 | Kiểm tra máy | Chương trình đang làm máy nặng, những thứ tắt được và tắt thì mất gì, dấu hiệu mã độc, mục vừa tự thêm vào khởi động, những lúc máy nặng trong 7 ngày và chế độ chơi game |
 | Quét và dọn | File lạ nằm ở những chỗ mã độc hay nấp, và file thừa dọn được. S-ware chỉ liệt kê, bạn chọn rồi mới dọn |
-| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, gom theo chương trình đã mở chúng hoặc theo lúc mở, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, tốc độ đọc/ghi và tốc độ mạng |
+| Tiến trình | Ứng dụng, tiến trình nền và tiến trình Windows, gom theo chương trình đã mở chúng hoặc theo lúc mở, kèm nhà phát hành lấy từ chữ ký số, CPU, GPU, RAM, phần thời gian ổ đĩa làm việc cho từng chương trình và tốc độ mạng |
 | Hiệu năng | Biểu đồ 60 giây của CPU, từng luồng CPU, RAM, từng ổ đĩa và card mạng |
-| Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup, gói ứng dụng và bộ kích hoạt WMI, có công tắc bật tắt và cho biết ứng dụng có đang chạy không |
+| Ứng dụng khởi động | Mục tự chạy trong registry, thư mục Startup, gói ứng dụng và bộ kích hoạt WMI, có công tắc bật tắt và cho biết ứng dụng có đang chạy không. Mục mà chương trình không còn trên máy thì xóa được |
 | Tác vụ theo lịch | Mọi tác vụ, kể cả tác vụ bị ẩn: chạy khi nào, bằng quyền gì, và file thật được chạy |
 | Chi tiết | PID, tài khoản, thời gian CPU, luồng, handle, kiến trúc, quyền quản trị |
 | Dịch vụ | Trạng thái, kiểu khởi động, nhóm và file thật bên trong `svchost.exe` |
-| An toàn | Những dấu hiệu lạ tìm thấy trên máy, kèm lý do, và những chỗ chưa kiểm tra được |
+| An toàn | Những dấu hiệu lạ tìm thấy trên máy, kèm lý do, và những chỗ chưa kiểm tra được. Bấm một nút để xem nốt phần cần quyền quản trị |
 | Phần cứng | Tình trạng và tuổi thọ còn lại của ổ đĩa, ngày ổ SSD có thể hết tuổi thọ, pin, RAM, card đồ họa, và lỗi phần cứng Windows ghi lại trong 30 ngày |
 | Đã thay đổi | Những gì bạn đã bật, tắt hoặc đổi, và nút hoàn tác cho từng thay đổi |
 

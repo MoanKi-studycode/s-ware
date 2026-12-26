@@ -8,9 +8,9 @@ use super::detail::is_elevated;
 use super::ffi::*;
 use super::identity::inspect;
 use super::paths::Paths;
-use super::reg::{Key, REG_BINARY, REG_DWORD};
+use super::reg::{Key, REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_SZ};
 use super::services::{Config, SERVICES, Sc, delayed, manager, start_name};
-use super::startup::{APPROVED, STORE, approved};
+use super::startup::{APPROVED, RUN, RUN32, STORE, approved, dead};
 use super::sys::*;
 use super::{services, tasks};
 use crate::codec::{base64_url, from_base64_url, from_hex};
@@ -60,30 +60,13 @@ impl Slot {
     }
 
     fn set(&self, state: &str) -> Result<(), Fail> {
-        const WRITE: u32 = 0x20006;
-        const NOT_FOUND: u32 = 2;
-        let path = wide(&self.path);
-        let mut k = 0;
-        let r = unsafe {
-            if self.store {
-                // Khóa của gói do Windows tạo. Thiếu khóa nghĩa là gói đã bị gỡ, không tự tạo lại.
-                RegOpenKeyExW(self.root, path.as_ptr(), 0, WRITE, &mut k)
-            } else {
-                RegCreateKeyExW(self.root, path.as_ptr(), 0, std::ptr::null(), 0, WRITE, 0, &mut k, std::ptr::null_mut())
-            }
-        };
-        check(r, "RegCreateKeyEx")?;
-        let k = Key(k);
-        let name = wide(&self.name);
+        // Khóa của gói do Windows tạo. Thiếu khóa nghĩa là gói đã bị gỡ, không tự tạo lại.
+        let k = writable(self.root, &self.path, !self.store)?;
         if state == ABSENT {
-            return match unsafe { RegDeleteValueW(k.0, name.as_ptr()) } {
-                NOT_FOUND => Ok(()),
-                r => check(r, "RegDeleteValue"),
-            };
+            return drop_value(&k, &self.name);
         }
         let b = from_hex(state).filter(|b| !b.is_empty() && (!self.store || b.len() == 4)).ok_or(Fail::Gone)?;
-        let kind = if self.store { REG_DWORD } else { REG_BINARY };
-        check(unsafe { RegSetValueExW(k.0, name.as_ptr(), 0, kind, b.as_ptr(), b.len() as u32) }, "RegSetValueEx")
+        put_value(&k, &self.name, if self.store { REG_DWORD } else { REG_BINARY }, &b)
     }
 
     /// Trạng thái mới khi bật hoặc tắt.
@@ -115,6 +98,105 @@ impl Slot {
         }
         Ok(hex(&out))
     }
+}
+
+fn writable(root: H, path: &str, create: bool) -> Result<Key, Fail> {
+    const WRITE: u32 = 0x20006;
+    let path = wide(path);
+    let mut k = 0;
+    let r = unsafe {
+        if create {
+            RegCreateKeyExW(root, path.as_ptr(), 0, std::ptr::null(), 0, WRITE, 0, &mut k, std::ptr::null_mut())
+        } else {
+            RegOpenKeyExW(root, path.as_ptr(), 0, WRITE, &mut k)
+        }
+    };
+    check(r, "RegCreateKeyEx")?;
+    Ok(Key(k))
+}
+
+fn put_value(k: &Key, name: &str, kind: u32, b: &[u8]) -> Result<(), Fail> {
+    check(unsafe { RegSetValueExW(k.0, wide(name).as_ptr(), 0, kind, b.as_ptr(), b.len() as u32) }, "RegSetValueEx")
+}
+
+fn drop_value(k: &Key, name: &str) -> Result<(), Fail> {
+    const NOT_FOUND: u32 = 2;
+    match unsafe { RegDeleteValueW(k.0, wide(name).as_ptr()) } {
+        NOT_FOUND => Ok(()),
+        r => check(r, "RegDeleteValue"),
+    }
+}
+
+// ---- Xóa mục khởi động đã hỏng ----
+
+/// Bản sao các mục đã xóa khỏi phần chung của máy. Chỉ quản trị viên ghi được chỗ này. Hoàn tác phải khớp với nó, vì nhật ký của
+/// S-ware nằm trong thư mục người dùng: tin vào nhật ký là để kẻ xấu mượn nút Hoàn tác mà tự thêm mục khởi động cho cả máy.
+pub const REMOVED: &str = r"SOFTWARE\S-ware";
+
+/// Một dòng lệnh trong khóa Run. Trạng thái của nó là kiểu dữ liệu rồi tới nguyên các byte, viết dạng hex.
+struct Entry<'a> {
+    id: &'a str,
+    root: H,
+    path: &'static str,
+    name: &'a str,
+}
+
+fn entry(id: &str) -> Result<Entry<'_>, Fail> {
+    let (from, name) = id.split_once('|').filter(|(_, n)| !n.is_empty()).ok_or(Fail::Gone)?;
+    let (root, path) = match from {
+        "user" => (HKCU, RUN),
+        "machine" => (HKLM, RUN),
+        "machine32" => (HKLM, RUN32),
+        _ => return Err(Fail::ViewOnly),
+    };
+    Ok(Entry { id, root, path, name })
+}
+
+impl Entry<'_> {
+    fn get(&self) -> String {
+        const LONGEST: usize = 4096; // đi vừa trong dòng lệnh của tiến trình có quyền cao
+        match Key::open(self.root, self.path).and_then(|k| k.raw(self.name)) {
+            Some((kind @ (REG_SZ | REG_EXPAND_SZ), b)) if b.len() <= LONGEST => hex(&[&kind.to_le_bytes()[..], &b].concat()),
+            _ => ABSENT.into(),
+        }
+    }
+
+    /// Chỉ xóa được mục mà chương trình của nó chắc chắn không còn. Bên có quyền cao cũng đi qua đây.
+    fn set(&self, state: &str) -> Result<(), Fail> {
+        let shared = self.root == HKLM;
+        let run = writable(self.root, self.path, false)?;
+        if state == ABSENT {
+            let command = Key::open(self.root, self.path).map_or(String::new(), |k| k.text(self.name));
+            if !dead(&Paths::new(), &command) {
+                return Err(Fail::Changed);
+            }
+            if shared {
+                put_value(&writable(HKLM, REMOVED, true)?, self.id, REG_SZ, &bytes_of(&self.get()))?;
+            }
+            return drop_value(&run, self.name);
+        }
+        let b = from_hex(state).filter(|b| b.len() > 4).ok_or(Fail::Gone)?;
+        let kind = u32at(&b, 0);
+        let kept = || Key::open(HKLM, REMOVED).is_some_and(|k| k.text(self.id) == state);
+        if !matches!(kind, REG_SZ | REG_EXPAND_SZ) || shared && !kept() {
+            return Err(Fail::Gone);
+        }
+        put_value(&run, self.name, kind, &b[4..])?;
+        if shared {
+            _ = writable(HKLM, REMOVED, false).and_then(|k| drop_value(&k, self.id));
+        }
+        Ok(())
+    }
+}
+
+/// Dòng lệnh nằm trong trạng thái của một mục đã xóa.
+pub fn command_in(state: &str) -> Option<String> {
+    let b = from_hex(state).filter(|b| b.len() > 4)?;
+    Some(decode(&b[4..]).trim_end_matches('\0').into())
+}
+
+fn bytes_of(s: &str) -> Vec<u8> {
+    wide(s).iter().flat_map(|c| c.to_le_bytes()).collect()
 }
 
 // ---- Dịch vụ ----
@@ -226,6 +308,7 @@ fn current(kind: &str, id: &str) -> Result<String, Fail> {
     let pick = |on: bool, yes: &str, no: &str| if on { yes } else { no }.to_string();
     match kind {
         "startup" => Ok(slot(id)?.get()),
+        "entry" => Ok(entry(id)?.get()),
         "task" => Ok(pick(tasks::is_on(id)?, "on", "off")),
         "run" => Ok(pick(is_running(id)?, "running", "stopped")),
         "mode" => Ok(mode_of(id)?.into()),
@@ -236,6 +319,7 @@ fn current(kind: &str, id: &str) -> Result<String, Fail> {
 fn set(c: &Change) -> Result<(), Fail> {
     match c.kind.as_str() {
         "startup" => slot(&c.id)?.set(&c.to),
+        "entry" => entry(&c.id)?.set(&c.to),
         "task" => tasks::set(&c.id, c.to == "on"),
         "run" => set_running(&c.id, c.to == "running"),
         "mode" => set_mode(&c.id, &c.to),
@@ -249,6 +333,7 @@ pub fn plan(kind: &str, id: &str, to: &str) -> Result<Vec<Change>, Fail> {
     let mut to = to.to_string();
     match (kind, to.as_str()) {
         ("startup", _) => to = slot(id)?.want(&from, to == "on")?,
+        ("entry", "gone") => to = ABSENT.into(),
         ("mode", _) => {
             start_code(&to).ok_or(Fail::Gone)?;
             // "CDPUserSvc_3a5f2" được tạo lại từ mẫu "CDPUserSvc" mỗi lần đăng nhập, đổi nó không có tác dụng.
@@ -387,6 +472,9 @@ pub fn run_job(arg: &str) -> i32 {
     if let Some(rest) = arg.strip_prefix(super::traffic::JOB) {
         return super::traffic::run_job(rest);
     }
+    if let Some(rest) = arg.strip_prefix(super::posture::JOB) {
+        return super::posture::run_job(rest);
+    }
     if arg.starts_with('!') {
         return super::install::run_job(arg, crate::VERSION);
     }
@@ -396,7 +484,8 @@ pub fn run_job(arg: &str) -> i32 {
     })();
     let Some(list) = list.filter(|l| (1..=200).contains(&l.len())) else { return exit_code(0, Err(Fail::Gone)) };
     // Khi người dùng nhập tài khoản quản trị khác, phần "của bạn" ở đây là của tài khoản đó.
-    if list.iter().any(|c| c.kind == "startup" && slot(&c.id).map_or(true, |s| s.root != HKLM)) {
+    let root = |c: &Change| if c.kind == "entry" { entry(&c.id).map(|e| e.root) } else { slot(&c.id).map(|s| s.root) };
+    if list.iter().any(|c| matches!(&*c.kind, "startup" | "entry") && root(c) != Ok(HKLM)) {
         return exit_code(0, Err(Fail::Gone));
     }
     if let Err(e) = spare_core(&list) {
@@ -467,6 +556,17 @@ mod tests {
         }
     }
 
+    #[test]
+    fn removed_entries() {
+        let state = hex(&[&[2, 0, 0, 0][..], &bytes_of(r"%x%\a.exe -b")].concat());
+        assert_eq!(command_in(&state).as_deref(), Some(r"%x%\a.exe -b"));
+        assert_eq!((command_in(ABSENT), command_in("01000000")), (None, None));
+        for (id, want) in [("folder|x.lnk", Fail::ViewOnly), ("store|a!b", Fail::ViewOnly), ("user|", Fail::Gone), ("x", Fail::Gone)] {
+            assert_eq!(entry(id).err(), Some(want), "{id}");
+        }
+        assert_eq!(plan("entry", "user|S-ware khong co", "gone").err(), Some(Fail::Same), "không có gì để xóa");
+    }
+
     /// Chỉ đọc cấu hình và chữ ký, không đổi gì.
     #[test]
     fn elevated_side_spares_core() {
@@ -488,7 +588,8 @@ mod tests {
         assert!(read_exit(exit_code(9, Ok(())) as u32, 5).1.is_err(), "số bước vô lý phải bị từ chối");
         // Tiến trình có quyền cao không nhận việc ở phần của người dùng, vì có thể là tài khoản khác.
         let user = base64_url(br#"[{"kind":"startup","id":"user|x"}]"#);
-        for arg in ["", "!!", &base64_url(b"[]"), &user] {
+        let entry = base64_url(br#"[{"kind":"entry","id":"user|x"}]"#);
+        for arg in ["", "!!", &base64_url(b"[]"), &user, &entry] {
             assert_eq!(read_exit(run_job(arg) as u32, 5), (0, Err(Fail::Gone)), "{arg}");
         }
     }

@@ -17,13 +17,13 @@ The layout follows Task Manager and shows real numbers from the running machine.
 |---|---|
 | PC check | Programs slowing the computer, what can be turned off and what you lose, signs of malware, items that just added themselves to startup, slowdowns over the last 7 days, and game mode |
 | Scan and clean | Strange files in the places malware likes to hide, and junk files that can be removed. S-ware only lists them; nothing is removed until you choose |
-| Processes | Apps, background processes and Windows processes, grouped by the program that opened them or by start time, with the publisher taken from the digital signature, CPU, GPU, RAM, read/write speed and network speed |
+| Processes | Apps, background processes and Windows processes, grouped by the program that opened them or by start time, with the publisher taken from the digital signature, CPU, GPU, RAM, how much of the drive's time each program takes, and network speed |
 | Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
-| Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, with an on/off switch and whether the app is running now |
+| Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, with an on/off switch and whether the app is running now. Entries whose program is gone can be deleted |
 | Scheduled tasks | Every task, including hidden ones: when it runs, with what rights, and the real file it runs |
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |
-| Safety | Unusual signs found on the machine, with reasons, and what could not be checked |
+| Safety | Unusual signs found on the machine, with reasons, and what could not be checked. One button also checks the parts that need administrator rights |
 | Hardware | Health and remaining life of drives, the date an SSD may reach its end of life, battery, RAM and graphics cards, and the hardware errors Windows logged in the last 30 days |
 | Changes | What you have turned on, turned off or changed, with an undo button for each change |
 

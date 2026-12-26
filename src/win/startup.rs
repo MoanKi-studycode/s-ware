@@ -42,6 +42,22 @@ fn aim(s: &mut Startup, t: paths::Target) {
     (s.path, s.via, s.inline) = (t.path.into(), t.via.into(), t.inline);
 }
 
+/// Chương trình mà dòng lệnh này mở chắc chắn không còn. Không chắc thì trả lời là còn: ổ rút ra được, ổ mạng, lệnh nhờ chương
+/// trình khác chạy hộ, và lệnh không ghi đủ đường dẫn đều có thể vẫn chạy được vào lúc khác.
+pub fn dead(p: &Paths, command: &str) -> bool {
+    const FIXED: u32 = 3;
+    let t = p.target(command);
+    let full = t.path.as_bytes();
+    if !t.via.is_empty() || full.len() < 4 || !full[0].is_ascii_alphabetic() || &full[1..3] != br":\" {
+        return false;
+    }
+    let base = t.path.to_lowercase();
+    let said = p.expand(command).to_lowercase();
+    said.contains(base.strip_suffix(".exe").unwrap_or(&base))
+        && unsafe { GetDriveTypeW(wide(&t.path[..3]).as_ptr()) } == FIXED
+        && matches!(std::fs::symlink_metadata(&t.path), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+}
+
 fn registry(p: &Paths) -> Vec<Startup> {
     let mut out = vec![];
     for (root, path, list, from) in [(HKCU, RUN, "Run", "user"), (HKLM, RUN, "Run", "machine"), (HKLM, RUN32, "Run32", "machine32")] {
@@ -53,6 +69,7 @@ fn registry(p: &Paths) -> Vec<Startup> {
             }
             let mut s = Startup { id: format!("{from}|{name}").into(), enabled: is_on(root, list, &name), name: name.into(), from, ..Default::default() };
             aim(&mut s, p.target(&cmd));
+            s.dead = dead(p, &cmd);
             s.command = cmd.into();
             out.push(s);
         }
@@ -242,6 +259,17 @@ mod tests {
     fn approved_states() {
         for (b, want) in [(&[][..], true), (&[2, 0, 0, 0], true), (&[6, 0], true), (&[3, 0, 0, 0, 1], false), (&[7], false)] {
             assert_eq!(approved(b), want, "{b:?}");
+        }
+    }
+
+    #[test]
+    fn only_sure_things_are_dead() {
+        let p = Paths::new();
+        let here = std::env::current_exe().unwrap().to_string_lossy().into_owned();
+        let gone = format!("{here}.khong-co.exe");
+        assert!(dead(&p, &format!("\"{gone}\" -min")) && dead(&p, &gone));
+        for alive in [here.as_str(), &format!("rundll32.exe \"{gone}\",x"), "khongco.exe -a", r"\\may-khac\x\a.exe", r"%KHONG_CO%\a.exe", ""] {
+            assert!(!dead(&p, alive), "{alive}");
         }
     }
 

@@ -54,6 +54,7 @@ pub enum Cmd {
     Wsl,
     Enable,
     Disable,
+    Discard,
     Start,
     Halt,
     Mode,
@@ -82,6 +83,7 @@ impl Cmd {
             Wsl => ("wsl", CROSS),
             Enable => ("enable", "M3 9.5l4 4 8-9"),
             Disable => ("disable", CROSS),
+            Discard => ("discard", "M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10"),
             Start => ("start", PLAY),
             Halt => ("halt", "M5 5h8v8H5z"),
             Mode => ("mode", POWER),
@@ -510,8 +512,10 @@ impl Ui {
                 vec![(if frozen { Resume } else { Suspend }, can), (Stop, can), (Reveal, path)]
             }
             Boot => {
-                let on = l.is_none_or(|l| self.lists.startup.as_ref().unwrap()[l.first].enabled);
-                vec![(if on { Disable } else { Enable }, l.is_some_and(|l| self.blocked(l).is_none())), (Reveal, path)]
+                let x = l.map(|l| &self.lists.startup.as_ref().unwrap()[l.first]);
+                let flip = (if x.is_none_or(|x| x.enabled) { Disable } else { Enable }, l.is_some_and(|l| self.blocked(l).is_none()));
+                // File không còn thì không có vị trí nào để mở.
+                if x.is_some_and(|x| x.dead) { vec![flip, (Discard, true)] } else { vec![flip, (Reveal, path)] }
             }
             Tasks => {
                 let on = l.is_none_or(|l| self.lists.tasks.as_ref().unwrap()[l.first].enabled);
@@ -580,6 +584,7 @@ impl Ui {
             Wsl => self.stop_wsl(),
             Enable => self.change("enable", self.kind(), l_id(self, &l), "on", name),
             Disable => self.change("disable", self.kind(), l_id(self, &l), "off", name),
+            Discard => self.change("discard", "entry", l_id(self, &l), "gone", name),
             Start => self.change("start", "run", l.key, "running", name),
             Halt => self.change("halt", "run", l.key, "stopped", name),
             Mode => {

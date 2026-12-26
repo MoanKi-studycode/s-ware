@@ -7,6 +7,9 @@ const HOT_SSD: f64 = 75.0;
 const HOT_HDD: f64 = 60.0;
 const HOT_GPU: f64 = 95.0;
 const WORN_OUT: i64 = 90; // phần trăm tuổi thọ ổ đã dùng
+/// Từ đây nên bắt đầu để ý, khi còn đủ thời gian chọn ổ mới và chép dữ liệu thong thả.
+const WORN_MOSTLY: i64 = 60;
+const ENDS_SOON: i64 = 365; // ngày
 const BATTERY_TIRED: u64 = 70; // phần trăm dung lượng còn lại so với lúc mới
 const BATTERY_DEAD: u64 = 40;
 const MANY_RESETS: i64 = 3; // card đồ họa treo rồi được Windows khởi động lại, trong 30 ngày
@@ -20,13 +23,14 @@ fn known(p: &mut Part, ok: bool) {
 fn flag(p: &mut Part, when: bool, state: &'static str, why: &'static str) {
     if when {
         p.why.push(why);
-        if p.state != "bad" {
+        let rank = |s: &str| ["watch", "warn", "bad"].iter().position(|x| *x == s);
+        if rank(state) > rank(p.state) {
             p.state = state;
         }
     }
 }
 
-/// Xét từng phần cứng. Không có số liệu thì ghi "unknown", không coi là tốt.
+/// Xét từng phần cứng, sau khi đã ước tính tuổi thọ của ổ. Không có số liệu thì ghi "unknown", không coi là tốt.
 pub fn health_of(h: &mut Health) {
     let faults: Vec<(String, i64)> = h.parts.iter().filter(|p| p.kind == "faults").map(|p| (p.id.clone(), p.count)).collect();
     let count = |id: &str| faults.iter().find(|f| f.0 == id).map_or(0, |f| f.1);
@@ -76,6 +80,9 @@ fn disk(p: &mut Part) {
     flag(p, p.critical & LOW_SPARE != 0 || p.spare_min > 0 && p.spare.is_some_and(|s| s < p.spare_min), "bad", "spare");
     flag(p, p.reported == "warn", "warn", "windows");
     flag(p, p.errors > 0, "warn", "errors");
-    flag(p, p.wear.is_some_and(|w| w >= WORN_OUT), "warn", "worn");
+    let wear = p.wear.unwrap_or(0);
+    flag(p, wear >= WORN_OUT, "warn", "worn");
+    flag(p, (WORN_MOSTLY..WORN_OUT).contains(&wear), "watch", "used");
+    flag(p, wear < WORN_OUT && (1..=ENDS_SOON).contains(&p.left), "watch", "soon");
     flag(p, p.temp >= if p.media == "hdd" { HOT_HDD } else { HOT_SSD }, "warn", "hot");
 }

@@ -2,15 +2,17 @@
 
 use super::Machine;
 use super::blocklist::{MICROSOFT, is_driver};
-use super::change::QUERY_STATUS;
+use super::change::{QUERY_STATUS, exit_code, read_exit, run_elevated};
 use super::ffi::*;
 use super::paths::Paths;
 use super::reg::Key;
 use super::services::{SERVICES, Sc, list, manager, service_file};
+use super::share::Shared;
 use super::startup::ansi;
 use super::sys::*;
 use super::watch::TASK_TREE;
 use crate::engine::text::file_name;
+use crate::json::{Json, obj};
 use crate::model::{Audit, Fail, Finding, SigState};
 use std::collections::HashSet;
 
@@ -30,12 +32,15 @@ impl Machine {
         a.winlogon();
         a.app_init();
         a.com();
-        a.exclusions();
+        exclusions(&mut a.out);
         a.hosts();
         a.pasted();
         a.services()?;
-        a.tasks();
+        tasks(&mut a.out);
         a.drivers();
+        if let Some(more) = &*self.deeper.lock().unwrap() {
+            merge(&mut a.out, more);
+        }
         Ok(a.out)
     }
 }
@@ -64,7 +69,7 @@ impl Auditor<'_> {
 
     /// Chỉ ghi lại, không có file nào để xét.
     fn note(&mut self, kind: &'static str, name: &str, place: String, value: String) {
-        self.out.findings.push(Finding { kind, name: name.into(), place: place.into(), value, ..Default::default() });
+        note(&mut self.out, kind, name, place, value);
     }
 
     /// Đọc IFEO: ghi một chương trình vào đây là nó được chạy thay cho chương trình trùng tên.
@@ -130,26 +135,6 @@ impl Auditor<'_> {
         }
     }
 
-    fn exclusions(&mut self) {
-        const OWN: &str = r"SOFTWARE\Microsoft\Windows Defender\Exclusions";
-        const POLICY: &str = r"SOFTWARE\Policies\Microsoft\Windows Defender";
-        for place in [OWN.to_string(), format!(r"{POLICY}\Exclusions")] {
-            for (kind, name) in [("path", "Paths"), ("extension", "Extensions"), ("process", "Processes")] {
-                match Key::open(HKLM, &format!(r"{place}\{name}")) {
-                    Some(k) => k.values().into_iter().for_each(|v| self.note(kind, &v, format!(r"HKLM\{place}\{name}"), v.clone())),
-                    // Windows giấu danh sách này khỏi tài khoản thường, để mã độc không biết chỗ mà núp.
-                    None if place == OWN && kind == "path" => self.blind("exclusions"),
-                    None => {}
-                }
-            }
-        }
-        for (path, name) in [(POLICY.to_string(), "DisableAntiSpyware"), (format!(r"{POLICY}\Real-Time Protection"), "DisableRealtimeMonitoring")] {
-            if Key::open(HKLM, &path).is_some_and(|k| k.number(name) == 1) {
-                self.note("policy", name, format!(r"HKLM\{path}"), format!("{name} = 1"));
-            }
-        }
-    }
-
     fn hosts(&mut self) {
         const MOST: u64 = 4 << 20;
         let path = format!(r"{}\drivers\etc\hosts", *SYS_DIR);
@@ -210,27 +195,6 @@ impl Auditor<'_> {
         Ok(())
     }
 
-    /// Tìm tác vụ bị xóa phần mô tả quyền (SD). Thiếu nó, tác vụ vẫn chạy nhưng không công cụ nào của Windows liệt kê ra.
-    fn tasks(&mut self) {
-        let mut todo = vec![(String::new(), 0)];
-        let mut denied = false;
-        while let Some((at, depth)) = todo.pop() {
-            let Some(k) = Key::open(HKLM, &format!("{TASK_TREE}{at}")) else {
-                denied = true;
-                continue;
-            };
-            if !k.text("Id").is_empty() && k.raw("SD").is_none_or(|(_, b)| b.is_empty()) {
-                self.note("task", &at, format!(r"HKLM\{TASK_TREE}{at}"), String::new());
-            }
-            if depth < 16 {
-                todo.extend(k.keys().iter().map(|name| (format!(r"{at}\{name}"), depth + 1)));
-            }
-        }
-        if denied {
-            self.blind("tasks");
-        }
-    }
-
     /// Gom file của mọi driver đã cài hoặc đang nạp trong nhân. Phải xét cả hai: kẻ xấu hay nạp một driver có lỗ hổng rồi xóa
     /// ngay phần khai báo.
     fn drivers(&mut self) {
@@ -262,6 +226,112 @@ impl Auditor<'_> {
         // File không còn thường là của phần mềm đã gỡ.
         self.out.findings.retain(|f| f.kind != "driver" || f.file.as_ref().is_none_or(|i| i.sig.state != SigState::Unknown));
     }
+}
+
+fn note(out: &mut Audit, kind: &'static str, name: &str, place: String, value: String) {
+    out.findings.push(Finding { kind, name: name.into(), place: place.into(), value, ..Default::default() });
+}
+
+fn exclusions(out: &mut Audit) {
+    const OWN: &str = r"SOFTWARE\Microsoft\Windows Defender\Exclusions";
+    const POLICY: &str = r"SOFTWARE\Policies\Microsoft\Windows Defender";
+    for place in [OWN.to_string(), format!(r"{POLICY}\Exclusions")] {
+        for (kind, name) in [("path", "Paths"), ("extension", "Extensions"), ("process", "Processes")] {
+            match Key::open(HKLM, &format!(r"{place}\{name}")) {
+                Some(k) => k.values().into_iter().for_each(|v| note(out, kind, &v, format!(r"HKLM\{place}\{name}"), v.clone())),
+                // Windows giấu danh sách này khỏi tài khoản thường, để mã độc không biết chỗ mà núp.
+                None if place == OWN && kind == "path" => out.blind.push("exclusions"),
+                None => {}
+            }
+        }
+    }
+    for (path, name) in [(POLICY.to_string(), "DisableAntiSpyware"), (format!(r"{POLICY}\Real-Time Protection"), "DisableRealtimeMonitoring")] {
+        if Key::open(HKLM, &path).is_some_and(|k| k.number(name) == 1) {
+            note(out, "policy", name, format!(r"HKLM\{path}"), format!("{name} = 1"));
+        }
+    }
+}
+
+/// Tìm tác vụ bị xóa phần mô tả quyền (SD). Thiếu nó, tác vụ vẫn chạy nhưng không công cụ nào của Windows liệt kê ra.
+fn tasks(out: &mut Audit) {
+    let mut todo = vec![(String::new(), 0)];
+    let mut denied = false;
+    while let Some((at, depth)) = todo.pop() {
+        let Some(k) = Key::open(HKLM, &format!("{TASK_TREE}{at}")) else {
+            denied = true;
+            continue;
+        };
+        if !k.text("Id").is_empty() && k.raw("SD").is_none_or(|(_, b)| b.is_empty()) {
+            note(out, "task", &at, format!(r"HKLM\{TASK_TREE}{at}"), String::new());
+        }
+        if depth < 16 {
+            todo.extend(k.keys().iter().map(|name| (format!(r"{at}\{name}"), depth + 1)));
+        }
+    }
+    if denied {
+        out.blind.push("tasks");
+    }
+}
+
+// ---- Soi bằng quyền quản trị ----
+
+/// Tên việc trong tham số của tiến trình có quyền quản trị.
+pub const JOB: &str = "!soi:";
+
+const ROOM: usize = (1 << 20) / 8;
+const KINDS: [&str; 5] = ["path", "extension", "process", "policy", "task"];
+const PLACES: [&str; 2] = ["exclusions", "tasks"]; // những chỗ mà quyền thường không xem hết được
+
+impl Machine {
+    /// Đọc những chỗ Windows chỉ cho quản trị viên xem. Một S-ware khác có quyền đó đọc, trả lời rồi thoát ngay. Kết quả chỉ nằm
+    /// trong RAM: Windows giấu vùng loại trừ để mã độc không biết chỗ mà núp, nên không được ghi nó ra file.
+    pub fn look_deeper(&self) -> Result<(), Fail> {
+        let page = Shared::new(ROOM)?;
+        read_exit(run_elevated(&format!("{JOB}{}", page.order()))?, 0).1?;
+        let mut a = page.text().and_then(|s| Json::parse(&s)).map(|v| from_json(&v)).ok_or(Fail::Slow)?;
+        a.deep = now_ms();
+        *self.deeper.lock().unwrap() = Some(a);
+        Ok(())
+    }
+}
+
+/// Phần việc của tiến trình có quyền quản trị: chỉ đọc registry. Trả về mã thoát.
+pub fn run_job(arg: &str) -> i32 {
+    exit_code(0, report(arg))
+}
+
+fn report(arg: &str) -> Result<(), Fail> {
+    let (_caller, page) = Shared::adopt(arg, ROOM)?;
+    let mut a = Audit::default();
+    exclusions(&mut a);
+    tasks(&mut a);
+    page.put_text(&to_json(&a).to_string())
+}
+
+fn to_json(a: &Audit) -> Json {
+    let found = a.findings.iter().map(|f| obj([("k", f.kind.into()), ("n", (&*f.name).into()), ("p", (&*f.place).into()), ("v", (&*f.value).into())]));
+    let blind = a.blind.iter().map(|b| (*b).into());
+    obj([("found", Json::List(found.collect())), ("blind", Json::List(blind.collect()))])
+}
+
+fn from_json(v: &Json) -> Audit {
+    let mut a = Audit::default();
+    for f in v.get("found").list() {
+        if let Some(kind) = KINDS.into_iter().find(|k| *k == f.get("k").str()) {
+            note(&mut a, kind, f.get("n").str(), f.get("p").str().into(), f.get("v").str().into());
+        }
+    }
+    a.blind = PLACES.into_iter().filter(|p| v.get("blind").list().iter().any(|b| b.str() == *p)).collect();
+    a
+}
+
+/// Thêm vào phần vừa đọc bằng quyền thường những gì chỉ quản trị viên mới thấy.
+fn merge(a: &mut Audit, more: &Audit) {
+    a.blind.retain(|b| !PLACES.contains(b) || more.blind.contains(b));
+    let new: Vec<Finding> =
+        more.findings.iter().filter(|f| !a.findings.iter().any(|o| (o.kind, &o.name, &o.place) == (f.kind, &f.name, &f.place))).cloned().collect();
+    a.findings.extend(new);
+    a.deep = more.deep;
 }
 
 /// Phân biệt dịch vụ bị giấu với khóa registry bỏ lại của phần mềm đã gỡ: khóa bỏ lại thì Windows trả lời "không có dịch vụ
@@ -310,6 +380,39 @@ mod tests {
         }
         assert_eq!(parse_modules(&b), want);
         assert!(parse_modules(&b[..4]).is_empty());
+    }
+
+    #[test]
+    fn deeper_look() {
+        let mut far = Audit { blind: vec!["tasks"], ..Default::default() };
+        note(&mut far, "path", r"C:\Lạ", "HKLM".into(), r"C:\Lạ".into());
+        note(&mut far, "policy", "DisableRealtimeMonitoring", "HKLM".into(), "x = 1".into());
+        note(&mut far, "ifeo", "không thuộc phần này", String::new(), String::new());
+        let page = Shared::new(ROOM).unwrap();
+        page.put_text(&to_json(&far).to_string()).unwrap();
+        let mut got = from_json(&Json::parse(&page.text().unwrap()).unwrap());
+        got.deep = 9;
+        assert_eq!((got.findings.len(), &*got.findings[0].name, &got.blind[..]), (2, r"C:\Lạ", &["tasks"][..]));
+        let mut near = Audit { blind: vec!["exclusions", "tasks", "drivers"], ..Default::default() };
+        note(&mut near, "policy", "DisableRealtimeMonitoring", "HKLM".into(), "x = 1".into());
+        merge(&mut near, &got);
+        assert_eq!(
+            (near.findings.len(), &near.blind[..], near.deep),
+            (2, &["tasks", "drivers"][..], 9),
+            "không lặp, và chỗ nào vẫn không đọc được thì vẫn phải nói"
+        );
+    }
+
+    /// Đi đúng đường của tiến trình có quyền quản trị, trên máy mà test đang có quyền đó. Chỉ đọc.
+    #[test]
+    #[ignore = "chỉ chạy trên máy ảo của GitHub"]
+    fn live_deeper() {
+        crate::win::live::on_ci();
+        let page = Shared::new(ROOM).unwrap();
+        report(&page.order()).unwrap();
+        let got = from_json(&Json::parse(&page.text().unwrap()).unwrap());
+        println!("còn thiếu {:?}, thấy {:?}", got.blind, got.findings.iter().map(|f| (f.kind, &f.name)).collect::<Vec<_>>());
+        assert!(!got.blind.contains(&"exclusions"), "quản trị viên phải đọc được vùng loại trừ");
     }
 
     #[test]

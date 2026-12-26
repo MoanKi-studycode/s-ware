@@ -38,8 +38,9 @@ struct Track {
     written: u64,
     rd: f64,
     wr: f64,
-    sent: u64, // tổng byte qua mạng ở lần chụp trước
-    net: f64,  // byte mỗi giây
+    disk: Option<(u64, f64)>, // số của lần chụp trước, và phần trăm
+    sent: u64,                // tổng byte qua mạng ở lần chụp trước
+    net: f64,                 // byte mỗi giây
     relay: i64,
     flow: Option<Flow>,
     mirror: i64, // thời gian gửi ra gần bằng nhận vào
@@ -127,6 +128,7 @@ impl Engine {
         let mut st = State { ready: valid || (!first && self.turn > 2), cpu: round1(self.cpu), ..Default::default() };
         st.rows.reserve(s.procs.len());
         self.machine(s, &mut st, valid, cpu_now, seconds);
+        let disk_busy = st.now.busiest_disk();
 
         self.before(s);
         let mut loads: HashMap<Str, Load> = HashMap::new();
@@ -165,6 +167,11 @@ impl Engine {
                 Some(f) => Flow { last: now, ..f },
                 None => Flow { last: now, up: 0.0, down: 0.0 },
             });
+            t.disk = p.disk.map(|now| match t.disk {
+                Some((last, v)) if valid => (now, v + weight * (disk_share(now, last, seconds).min(disk_busy) - v)),
+                Some((_, v)) => (now, v),
+                None => (now, 0.0),
+            });
             (t.seen, t.gpu) = (self.turn, p.gpu);
             t.exempt = p.locked || signs::genuine(p.system, p.file.as_deref()) || behavior::shown(p, &s.procs, &self.index);
             if valid {
@@ -179,7 +186,7 @@ impl Engine {
             }
             t.risk = behavior::risk(p, t, &self.habits, &self.trusted);
             if valid {
-                checkup::add(&mut t.usage, dt, percent(spent, total), t.gpu, t.rd + t.wr, t.net);
+                checkup::add(&mut t.usage, dt, percent(spent, total), t.gpu, t.disk.map_or(0.0, |d| d.1), t.net);
             }
             st.usage.push(t.usage);
 
@@ -199,6 +206,7 @@ impl Engine {
                 commit: p.commit,
                 read: t.rd as u64,
                 write: t.wr as u64,
+                disk: t.disk.map(|d| round1(d.1)),
                 net: t.net as u64,
                 flow: t.flow.map(|f| (f.up as u64, f.down as u64)),
                 cpu_time: p.cpu_time / SECOND,
@@ -305,6 +313,14 @@ fn percent(part: Ticks, whole: Ticks) -> f64 {
 
 pub fn round1(v: f64) -> f64 {
     (v * 10.0).round() / 10.0
+}
+
+/// Phần trăm thời gian ổ đĩa làm việc cho một tiến trình. Windows giữ số này để tính pin và không ghi trong tài liệu. Đo trên hai
+/// ổ NVMe với khối từ 4 KB tới 1 MB thì nó đi theo thời gian ổ làm việc, từ 1,2 tới 2 đơn vị mỗi micro giây, còn so với số byte
+/// thì lệch tới 35 lần. Lấy mức cao nhất làm chuẩn để thà báo thấp hơn thật.
+fn disk_share(now: u64, before: u64, seconds: f64) -> f64 {
+    const PER_SECOND: f64 = 2e6;
+    100.0 * rate(now, before, seconds) / PER_SECOND
 }
 
 /// Số byte mỗi giây giữa hai lần đọc bộ đếm.

@@ -38,8 +38,9 @@ pub struct Info {
     side: Arc<Vec<Module>>,
     side_nt: Vec<String>,
     swapped: bool,
+    disk: u64,
     net: u64,
-    no_net: bool, // tài khoản này không hỏi được, khỏi thử lại mỗi nhịp
+    no_energy: bool, // tài khoản này không hỏi được, khỏi thử lại mỗi nhịp
 }
 
 #[derive(Default)]
@@ -57,7 +58,8 @@ pub struct Machine {
     sids: SyncSender<String>,
     disks: Arc<perf::Disks>,
     gpu: Arc<perf::Gpu>,
-    tap: Mutex<Option<Tap>>, // chỉ có khi người dùng bật tách hai chiều mạng
+    pub(super) deeper: Mutex<Option<Audit>>, // chỉ có khi người dùng đã soi bằng quyền quản trị
+    tap: Mutex<Option<Tap>>,                 // chỉ có khi người dùng bật tách hai chiều mạng
     /// Không có ai đang nhìn S-ware. Suy ra từ nhịp lấy mẫu: có người xem thì 2 giây một lần, không thì 5 giây.
     quiet: Arc<AtomicBool>,
 }
@@ -89,6 +91,7 @@ impl Machine {
             sids,
             disks: Arc::default(),
             gpu: Arc::default(),
+            deeper: Mutex::default(),
             tap: Mutex::default(),
             quiet,
         });
@@ -316,6 +319,7 @@ impl Sampler {
                     commit: p.commit,
                     read: p.read,
                     written: p.written,
+                    disk: (!i.no_energy).then_some(i.disk),
                     net: i.net,
                     flow: tap.as_ref().map(|t| t.of(p.id.pid)),
                     threads: p.threads,
@@ -366,21 +370,23 @@ fn describe(p: &Raw, drives: &mut Drives, guards: &[String], files: &Files) -> I
     i
 }
 
-/// Hỏi tổng số byte một tiến trình đã gửi và nhận. Windows giữ sẵn con số này để tính pin, và là cách duy nhất không cần quyền
-/// quản trị. Nó không tách riêng chiều gửi với chiều nhận.
+/// Hỏi tổng số byte một tiến trình đã gửi và nhận, và công ổ đĩa đã làm cho nó. Windows giữ sẵn các số này để tính pin, và là
+/// cách duy nhất không cần quyền quản trị. Số byte mạng không tách riêng chiều gửi với chiều nhận.
 fn traffic(pid: u32, i: &mut Info, buf: &mut Blob) {
     const CLASS_ENERGY: u32 = 76;
+    const OFF_DISK: usize = 64;
     const OFF_NETWORK: usize = 88;
     const OFF_MOBILE: usize = 96;
-    if i.no_net {
+    if i.no_energy {
         return;
     }
     let mut n = 0;
     let ok = open_pid(pid, QUERY).is_some_and(|h| unsafe { NtQueryInformationProcess(h.0, CLASS_ENERGY, buf.ptr().cast(), buf.len() as u32, &mut n) } == 0);
     if !ok || (n as usize) < OFF_MOBILE + 8 {
-        i.no_net = true;
+        i.no_energy = true;
         return;
     }
+    i.disk = u64at(buf.bytes(), OFF_DISK);
     i.net = u64at(buf.bytes(), OFF_NETWORK) + u64at(buf.bytes(), OFF_MOBILE);
 }
 

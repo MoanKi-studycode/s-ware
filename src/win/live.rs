@@ -99,6 +99,34 @@ fn live_undo_startup() {
 
 #[test]
 #[ignore = "chỉ chạy trên máy ảo của GitHub"]
+fn live_removed_entry() {
+    on_ci();
+    const NAME: &str = "S-ware test cu";
+    let gone = format!(r"{}\s-ware-khong-co.exe -min", *SYS_DIR);
+    let m = Machine::new();
+    let _kept = Undo::new("reg.exe", &["delete", r"HKLM\SOFTWARE\S-ware", "/f"]);
+    for (hive, id) in [("HKCU", format!("user|{NAME}")), ("HKLM", format!("machine|{NAME}"))] {
+        let run = format!(r"{hive}\Software\Microsoft\Windows\CurrentVersion\Run");
+        let _undo = Undo::new("reg.exe", &["delete", &run, "/v", NAME, "/f"]);
+        let write = |data: &str| tool("reg.exe", &["add", &run, "/v", NAME, "/t", "REG_EXPAND_SZ", "/d", data, "/f"]);
+        // Chương trình còn trên máy thì không xóa được, kể cả khi giao diện bị qua mặt.
+        write(&format!(r"{}\notepad.exe", *SYS_DIR));
+        assert_eq!(apply(&plan("entry", &id, "gone").unwrap()).1, Err(Fail::Changed), "{id}");
+        write(&gone);
+        assert!(m.startup().iter().any(|s| *s.id == *id && s.dead), "{id} phải được coi là đã hỏng");
+        let steps = plan("entry", &id, "gone").unwrap();
+        round_trip("entry", &id, "gone", &|| tool("reg.exe", &["query", &run]));
+        // Hoàn tác xong thì bản sao cũng hết, nên không thêm lại được bằng một nhật ký bịa.
+        go(&steps);
+        let mut fake = reverse(&steps);
+        fake[0].to = format!("{}41004100", fake[0].to);
+        let r = apply(&fake).1;
+        assert_eq!(r, if hive == "HKLM" { Err(Fail::Gone) } else { Ok(()) }, "phần chung của máy chỉ nhận đúng thứ đã xóa");
+    }
+}
+
+#[test]
+#[ignore = "chỉ chạy trên máy ảo của GitHub"]
 fn live_undo_task() {
     on_ci();
     const NAME: &str = r"\S-ware test";

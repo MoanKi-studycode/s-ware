@@ -28,7 +28,8 @@ pub struct Strain {
 
 impl Engine {
     pub(super) fn slow(&mut self, at: i64, st: &mut State) {
-        let disk = st.now.disks.iter().map(|d| d[0]).fold(0.0, f64::max);
+        let disk = st.now.busiest_disk();
+        let hidden = Hidden::of(st);
         for ((kind, on, off), (x, now)) in KINDS.iter().zip(self.strains.iter_mut().zip([self.cpu, st.now.mem, disk])) {
             if x.since != 0 && at - x.last > GAP {
                 x.end(kind, st);
@@ -49,12 +50,31 @@ impl Engine {
                 continue;
             }
             (x.last, x.peak) = (at, x.peak.max(now));
-            x.blame(kind, &st.rows);
+            x.blame(kind, &st.rows, &hidden);
             if at - x.since >= HOLD && (x.saved == 0 || at - x.saved >= AGAIN) {
                 x.saved = at;
                 st.slow.push(x.episode(kind, true));
             }
         }
+    }
+}
+
+/// Phần việc của ổ đĩa không thuộc về tiến trình nào xem được. Dịch vụ của hệ thống hay làm ổ bận nhất lại là thứ Windows không cho
+/// xem, nên bỏ qua chúng thì nhật ký sẽ đổ lỗi cho chương trình khác.
+struct Hidden {
+    busy: f64,
+    bytes: f64,
+}
+
+impl Hidden {
+    fn of(st: &State) -> Hidden {
+        let known: f64 = st.rows.iter().filter_map(|r| r.disk).sum();
+        Hidden { busy: (st.now.busiest_disk() - known).max(0.0), bytes: st.now.disks.iter().map(|d| d[1] + d[2]).sum() }
+    }
+
+    /// Nhiều nhất là chừng này: số byte của nó có thể gồm cả thứ không đi qua ổ đĩa.
+    fn guess(&self, r: &Row) -> f64 {
+        if self.bytes <= 0.0 { 0.0 } else { self.busy * ((r.read + r.write) as f64 / self.bytes).min(1.0) }
     }
 }
 
@@ -67,13 +87,13 @@ impl Strain {
     }
 
     /// Cộng phần của từng nhóm chương trình vào đợt này.
-    fn blame(&mut self, kind: &str, rows: &[Row]) {
+    fn blame(&mut self, kind: &str, rows: &[Row], hidden: &Hidden) {
         self.ticks += 1.0;
         let mut names: Option<HashMap<Id, &Row>> = None;
         for r in rows {
             let v = match kind {
                 "mem" => r.mem as f64,
-                "disk" => (r.read + r.write) as f64,
+                "disk" => r.disk.unwrap_or_else(|| hidden.guess(r)),
                 _ => r.cpu,
             };
             if v <= 0.0 {

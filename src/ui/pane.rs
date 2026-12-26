@@ -217,6 +217,8 @@ impl Ui {
                 let x = &self.lists.startup.as_ref().unwrap()[l.first];
                 if x.from == "store" {
                     String::new()
+                } else if x.dead {
+                    tr("deadHint").into()
                 } else if x.inline {
                     inline()
                 } else {
@@ -329,6 +331,7 @@ impl Ui {
             f(tr("col.mem"), bytes(l.mem)),
             f(tr("d.ws"), bytes(sum(|r| r.working as f64))),
             f(tr("d.commit"), bytes(sum(|r| r.commit as f64))),
+            f(tr("col.disk"), l.disk.map_or(tr("d.noDisk").into(), percent)),
             f(tr("d.read"), speed(sum(|r| r.read as f64))),
             f(tr("d.write"), speed(sum(|r| r.write as f64))),
             f(tr("col.net"), bits(l.net)),
@@ -444,7 +447,7 @@ impl Ui {
                     .changes
                     .iter()
                     .map(|c| {
-                        let what = if c.kind == "startup" { title(&x.title) } else { format!("{}, {}", word(&c.from), word(&c.to)) };
+                        let what = if c.kind == "startup" || c.kind == "entry" { title(&x.title) } else { format!("{}, {}", word(&c.from), word(&c.to)) };
                         format!("{}: {what}", c.id)
                     })
                     .collect();

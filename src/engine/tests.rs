@@ -153,6 +153,42 @@ fn rates() {
     assert!(st.rows[0].read <= 1 << 20 && st.now.nets[0][0] == 0.0);
 }
 
+/// Chương trình chép dữ liệu trong RAM hoặc qua thiết bị khác không được tính là làm bận ổ đĩa.
+#[test]
+fn disk_share_is_not_all_reads() {
+    let mut e = engine();
+    // Ổ bận 25% trong 2 giây. Số đơn vị ứng với 10%, rồi 80% nhưng ổ chỉ bận 25%.
+    let mut at = |n: i64, reads: u64, units: [Option<u64>; 3]| {
+        let mut s = sample(n, SECOND, (0..3).map(|i| Proc { read: reads, disk: units[i], ..proc(i as u32 + 1, 1, 0) }).collect());
+        s.disks = vec![Disk { name: "Ổ 0".into(), idle: n * 75, clock: n * 100, ..Default::default() }];
+        e.feed(&s)
+    };
+    at(1, 0, [Some(7), Some(0), Option::None]);
+    let st = at(3, 2 << 30, [Some(7), Some(400_000), Option::None]);
+    assert_eq!(st.rows.iter().map(|r| r.disk).collect::<Vec<_>>(), [Some(0.0), Some(10.0), Option::None], "đọc 1 GB/s ngoài ổ đĩa vẫn là 0%");
+    let st = at(5, 4 << 30, [Some(7), Some(400_000 + 320_000_000), Option::None]);
+    assert!(st.rows[1].disk.unwrap() <= 25.0, "không được cao hơn mức bận thật của ổ");
+}
+
+/// Chương trình hệ thống bị Windows giấu số thì vẫn phải có tên trong nhật ký, nhưng không nhận phần của chương trình khác.
+#[test]
+fn slow_disk_names_hidden_programs() {
+    let mut e = engine();
+    let r = |n, name: &str, disk, read| Row { id: id(n), root: id(n), disk, read, ..row(name, Cat::App) };
+    let run = |e: &mut Engine, rows: Vec<Row>| {
+        let mut out = vec![];
+        for i in 0..8 {
+            let now = Arc::new(Point { disks: vec![[100.0, 50e6, 0.0]], ..Default::default() });
+            let mut st = State { now, rows: rows.clone(), ..Default::default() };
+            e.slow(AT + i * 5000, &mut st);
+            out.append(&mut st.slow);
+        }
+        out[0].top.iter().map(|c| (c.name.clone(), c.value)).collect::<Vec<_>>()
+    };
+    let got = run(&mut e, vec![r(1, "ong.exe", Some(0.0), 950 << 20), r(2, "tai.exe", Some(20.0), 0), r(3, "an.exe", Option::None, 25_000_000)]);
+    assert_eq!(got, [("an.exe".to_string(), 40.0), ("tai.exe".to_string(), 20.0)]);
+}
+
 #[test]
 fn history() {
     let mut e = engine();
@@ -1058,7 +1094,10 @@ fn hardware_health() {
         ("ổ có lỗi đọc", Part { errors: 2, ..disk("good", Some(3)) }, &[], "warn errors"),
         ("ổ cơ quá nóng", Part { media: "hdd", temp: 62.0, ..disk("good", Option::None) }, &[], "warn hot"),
         ("ổ SSD ấm khi chép file", Part { media: "ssd", temp: 68.0, ..disk("good", Option::None) }, &[], "good"),
-        ("ổ tốt", Part { spare: Some(100), spare_min: 5, temp: 43.0, ..disk("good", Some(68)) }, &[], "good"),
+        ("ổ tốt", Part { spare: Some(100), spare_min: 5, temp: 43.0, ..disk("good", Some(59)) }, &[], "good"),
+        ("ổ còn 32% tuổi thọ", Part { left: 2000, ..disk("good", Some(68)) }, &[], "watch used"),
+        ("ổ mới dùng nhưng bị ghi quá nhiều", Part { left: 200, ..disk("good", Some(20)) }, &[], "watch soon"),
+        ("ổ mòn vừa mà có lỗi đọc", Part { errors: 1, ..disk("good", Some(68)) }, &[], "warn errors used"),
         ("ổ không có số liệu", disk("", Option::None), &[], "unknown"),
         ("pin chai", battery(50000, 30000), &[], "warn tired"),
         ("pin hỏng", battery(50000, 15000), &[], "bad dead"),

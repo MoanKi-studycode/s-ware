@@ -40,7 +40,7 @@ fn kind_of(name: &str) -> Option<&'static str> {
 /// Đổi loại thay đổi thành loại mục tự chạy.
 fn of_change(kind: &str) -> Option<&'static str> {
     match kind {
-        "startup" => Some("startup"),
+        "startup" | "entry" => Some("startup"),
         "task" => Some("task"),
         "mode" => Some("service"),
         _ => None,

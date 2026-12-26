@@ -23,7 +23,7 @@ pub struct Line {
     pub cpu: f64,
     pub gpu: f64,
     pub mem: f64,
-    pub io: f64,
+    pub disk: Option<f64>,
     pub net: f64,
 }
 
@@ -182,8 +182,12 @@ impl Ui {
             l.gpu = (l.gpu + r.gpu).min(100.0);
             l.cpu += r.cpu;
             l.mem += r.mem as f64;
-            l.io += (r.read + r.write) as f64;
+            l.disk = r.disk.map_or(l.disk, |v| Some((l.disk.unwrap_or(0.0) + v).min(100.0)));
             l.net += r.net as f64;
+        }
+        // Nhóm có phần bị giấu mà phần xem được không làm gì thì không được nói là 0.
+        for l in &mut out {
+            l.disk = l.disk.filter(|v| *v > 0.0 || l.items.iter().all(|i| self.st.rows[*i].disk.is_some()));
         }
         out
     }
@@ -308,7 +312,7 @@ impl Ui {
             cpu: r.cpu,
             gpu: r.gpu,
             mem: r.mem as f64,
-            io: (r.read + r.write) as f64,
+            disk: r.disk,
             net: r.net as f64,
             ..Default::default()
         }
@@ -539,7 +543,7 @@ impl Ui {
                     .parts
                     .iter()
                     .enumerate()
-                    .filter(|(_, x)| which == "all" || matches!(x.state, "warn" | "bad"))
+                    .filter(|(_, x)| which == "all" || matches!(x.state, "watch" | "warn" | "bad"))
                     .map(|(i, x)| {
                         let sub = if x.kind == "disk" { x.model.clone() } else { String::new() };
                         Line { key: x.id.clone(), name: part_name(x), sub, first: i, ..Default::default() }

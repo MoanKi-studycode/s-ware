@@ -312,9 +312,11 @@ fn take_away() -> Result<(), Fail> {
     }
     gone(fs::remove_file(menu_link()))?;
     gone(fs::remove_file(desktop_link()))?;
-    match unsafe { RegDeleteTreeW(HKLM, wide(UNINSTALL).as_ptr()) } {
-        NOT_FOUND => {}
-        r => check(r, "RegDeleteTree")?,
+    for key in [UNINSTALL, super::change::REMOVED] {
+        match unsafe { RegDeleteTreeW(HKLM, wide(key).as_ptr()) } {
+            NOT_FOUND => {}
+            r => check(r, "RegDeleteTree")?,
+        }
     }
     if std::env::current_exe().is_ok_and(|e| same(dir_of(&e.to_string_lossy()), &dir)) {
         return clean_later(&dir);

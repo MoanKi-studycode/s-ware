@@ -17,6 +17,7 @@ pub struct Safety {
     pub items: Vec<Finding>,
     pub blind: Vec<&'static str>,
     pub pending: bool,
+    pub deep: i64, // lúc soi thêm bằng quyền quản trị, 0 là chưa
     /// Đã xét bao nhiêu tiến trình, dịch vụ, mục khởi động và tác vụ, để người dùng biết "chưa thấy gì" dựa trên đâu.
     pub seen: [usize; 4],
 }
@@ -65,8 +66,8 @@ impl App {
 
     pub fn hardware(&self) -> Result<Health, Fail> {
         let mut h = self.src.health()?;
-        health::health_of(&mut h);
         self.wear.fill(&mut h.parts, now_ms());
+        health::health_of(&mut h);
         Ok(h)
     }
 
@@ -90,7 +91,7 @@ impl App {
     /// Gom mọi dấu hiệu lạ trên máy vào một danh sách.
     pub fn safety(&self) -> Result<Safety, Fail> {
         let audit = self.src.audit()?;
-        let mut out = Safety { blind: audit.blind, ..Default::default() };
+        let mut out = Safety { blind: audit.blind, deep: audit.deep, ..Default::default() };
         let mut once = HashSet::new();
         let st = self.state();
         out.seen[0] = st.rows.len();

@@ -63,7 +63,7 @@ impl Source for Fake {
         Ok(vec![])
     }
     fn audit(&self) -> Result<Audit, Fail> {
-        Ok(Audit { findings: self.d.lock().unwrap().findings.clone(), blind: vec!["exclusions"] })
+        Ok(Audit { findings: self.d.lock().unwrap().findings.clone(), blind: vec!["exclusions"], ..Default::default() })
     }
     fn health(&self) -> Result<Health, Fail> {
         Ok(Health::default())
@@ -141,6 +141,10 @@ impl Source for Fake {
     }
     fn split(&self, on: bool) -> Result<(), Fail> {
         self.note(format!("split {on}"));
+        Ok(())
+    }
+    fn look_deeper(&self) -> Result<(), Fail> {
+        self.note("deeper".into());
         Ok(())
     }
 }
@@ -511,6 +515,31 @@ fn report_offers_only_what_runs() {
     let r = f.app.report().unwrap();
     assert!(r.check.spare.len() == 1 && *r.check.spare[0].id == *"Kho" && r.check.spare[0].mem == 300 << 20, "{:?}", r.check.spare);
     assert!(f.asked().is_empty() && f.did().is_empty(), "kiểm tra không được hỏi hay làm gì");
+}
+
+#[test]
+fn looking_deeper_asks_first() {
+    let f = Fixture::new(None);
+    f.yes.store(false, Relaxed);
+    assert_eq!(f.app.look_deeper(), Err(Fail::Cancelled));
+    assert!(f.did().is_empty() && f.asked().len() == 1);
+    f.yes.store(true, Relaxed);
+    assert_eq!((f.app.look_deeper(), f.did()), (Ok(()), vec!["deeper".to_string()]));
+}
+
+/// Nhật ký bị chương trình khác sửa thì hộp hỏi vẫn phải nói đúng dòng lệnh sắp được thêm lại.
+#[test]
+fn undoing_a_removed_entry_shows_the_command() {
+    let f = Fixture::new(None);
+    let command = r"D:\cu\UniKeyNT.exe -min";
+    let raw: Vec<u8> = [1, 0, 0, 0].into_iter().chain(command.encode_utf16().flat_map(u16::to_le_bytes)).collect();
+    let was = crate::sha::hex(&raw);
+    let c = Change { kind: "entry".into(), id: "user|UniKey".into(), from: was.clone(), to: "-".into() };
+    let id = f.app.history.add(super::history::Entry { title: "Xóa".into(), name: "Tên bịa".into(), changes: vec![c], ..Default::default() }).unwrap();
+    assert_eq!(f.app.undo(id), Ok(()));
+    let asked = f.asked().join(" ");
+    assert!(asked.contains(command) && asked.contains("user|UniKey"), "{asked}");
+    assert_eq!(f.did(), [format!("entry user|UniKey {was}")]);
 }
 
 #[test]

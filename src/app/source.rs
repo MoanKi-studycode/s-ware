@@ -42,6 +42,8 @@ pub trait Source: Send + Sync {
     fn stop_linux(&self) -> Result<(), Fail>;
     /// Bật hoặc tắt việc đếm riêng byte gửi và byte nhận của từng tiến trình.
     fn split(&self, on: bool) -> Result<(), Fail>;
+    /// Đọc thêm những chỗ Windows chỉ cho quản trị viên xem. Kết quả có trong lần gọi `audit` kế tiếp.
+    fn look_deeper(&self) -> Result<(), Fail>;
 }
 
 impl Sampling for Sampler {
@@ -122,5 +124,8 @@ impl Source for Arc<Machine> {
     }
     fn split(&self, on: bool) -> Result<(), Fail> {
         Machine::split(self, on)
+    }
+    fn look_deeper(&self) -> Result<(), Fail> {
+        Machine::look_deeper(self)
     }
 }
