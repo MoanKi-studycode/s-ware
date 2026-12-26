@@ -34,7 +34,7 @@ const fn num(c: C, w: f32, keep: u8) -> Col {
 }
 
 const PROCS: &[Col] = &[
-    col(C::Name, 0.0, 0), col(C::State, 108.0, 1), col(C::By, 128.0, 3), col(C::Pub, 150.0, 2), num(C::Started, 92.0, 1), num(C::Pid, 66.0, 1), num(C::Cpu, 68.0, 0),
+    col(C::Name, 0.0, 0), col(C::State, 108.0, 1), col(C::By, 142.0, 3), col(C::Pub, 150.0, 2), num(C::Started, 92.0, 1), num(C::Pid, 66.0, 1), num(C::Cpu, 68.0, 0),
     num(C::Gpu, 60.0, 2), num(C::Mem, 80.0, 0), num(C::Io, 108.0, 4), num(C::Net, 108.0, 4),
 ];
 const DETAILS: &[Col] = &[

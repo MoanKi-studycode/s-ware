@@ -19,6 +19,7 @@ pub mod window;
 pub mod change;
 pub mod clean;
 pub mod hw;
+pub mod install;
 pub mod linux;
 pub mod posture;
 pub mod startup;

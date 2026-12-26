@@ -10,9 +10,11 @@ pub mod grid;
 pub mod lines;
 pub mod pane;
 pub mod perf;
+pub mod setup;
 pub mod shell;
 pub mod sweep;
 pub mod theme;
+pub mod tray;
 pub mod window;
 
 use crate::app::App;

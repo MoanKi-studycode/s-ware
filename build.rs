@@ -5,7 +5,7 @@ use std::path::Path;
 use std::{env, fs};
 
 /// asInvoker để S-ware không bao giờ tự xin quyền quản trị; Common-Controls 6 để hộp xác nhận theo giao diện hiện tại của
-/// Windows; PerMonitorV2 để chữ không bị nhòe khi chuyển sang màn hình có độ phóng khác.
+/// Windows; PerMonitorV2 để chữ không bị nhòe khi chuyển sang màn hình có độ phóng khác; SegmentHeap để trả lại RAM đã dùng xong.
 const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
   <assemblyIdentity type="win32" name="S-ware" version="VERSION" processorArchitecture="amd64"/>
@@ -30,6 +30,7 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
     <windowsSettings>
       <dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/pm</dpiAware>
       <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+      <heapType xmlns="http://schemas.microsoft.com/SMI/2020/WindowsSettings">SegmentHeap</heapType>
     </windowsSettings>
   </application>
 </assembly>
@@ -42,6 +43,7 @@ fn main() {
         println!("cargo::rerun-if-changed={f}");
     }
     println!("cargo::rerun-if-env-changed=SWARE_VERSION");
+    println!("cargo::rerun-if-env-changed=SWARE_SETUP");
     if env::var("CARGO_CFG_TARGET_OS").unwrap() != "windows" {
         return;
     }

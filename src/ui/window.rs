@@ -21,6 +21,7 @@ use std::path::PathBuf;
 use std::ptr::null;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicIsize, Ordering::Relaxed};
 
 pub const FRAME: &str = "SwareWindow";
 const WAKE: u32 = 0x8010; // có việc nền vừa xong
@@ -48,6 +49,9 @@ struct Shell {
     app: RefCell<Option<Arc<App>>>,
 }
 
+/// Cửa sổ đang mở, để luồng lấy mẫu biết mà báo.
+static NOW: AtomicIsize = AtomicIsize::new(0);
+
 thread_local! {
     static SHELL: Shell = Shell::default();
 }
@@ -62,8 +66,11 @@ pub fn wake(h: H) {
 }
 
 /// Báo cửa sổ có số liệu mới. Gọi được từ mọi luồng; không có cửa sổ thì thôi.
-pub fn new_state(h: H) {
-    unsafe { PostMessageW(h, STATE, 0, 0) };
+pub fn new_state() {
+    let h = NOW.load(Relaxed);
+    if h != 0 {
+        unsafe { PostMessageW(h, STATE, 0, 0) };
+    }
 }
 
 pub fn invalidate(h: H) {
@@ -394,6 +401,7 @@ pub fn open(o: Open) -> Result<H, Fail> {
         ShowWindow(h, if zoomed { 3 } else { 1 });
         SetForegroundWindow(h);
         SetTimer(h, TICK, 1500, 0);
+        NOW.store(h, Relaxed);
         Ok(h)
     }
 }
@@ -656,6 +664,7 @@ unsafe extern "system" fn frame_proc(h: H, id: u32, w: usize, l: isize) -> isize
                 return 0;
             }
             0x02 => {
+                NOW.store(0, Relaxed);
                 watch(false);
                 drop(UI.with(|u| u.borrow_mut().take()));
                 SHELL.with(|s| {

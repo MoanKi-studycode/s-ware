@@ -378,6 +378,9 @@ pub fn run_elevated(job: &str) -> Result<u32, Fail> {
 
 /// Phần việc của tiến trình có quyền quản trị. Trả về mã thoát.
 pub fn run_job(arg: &str) -> i32 {
+    if arg.starts_with('!') {
+        return super::install::run_job(arg, crate::VERSION);
+    }
     let list: Option<Vec<Change>> = (|| {
         let raw = String::from_utf8(from_base64_url(arg)?).ok()?;
         Some(Json::parse(&raw)?.list().iter().map(Change::from_json).collect())

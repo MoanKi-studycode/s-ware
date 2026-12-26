@@ -206,6 +206,12 @@ pub fn harden() {
     unsafe { SetDefaultDllDirectories(SEARCH_SYSTEM32) };
 }
 
+/// Trả lại cho Windows phần bộ nhớ đã dùng xong mà bộ cấp phát còn giữ.
+pub fn give_back_memory() {
+    const OPTIMIZE: u32 = 3;
+    unsafe { HeapSetInformation(0, OPTIMIZE, [1, 0].as_ptr(), 8) };
+}
+
 /// Chạy một công cụ có sẵn trong System32 và trả về những gì nó in ra. Dùng đường dẫn tuyệt đối và môi trường sạch, vì biến
 /// môi trường của người dùng có thể đã bị sửa để trỏ sang chỗ khác.
 pub fn run(limit: Duration, name: &str, args: &[&str]) -> Result<Vec<u8>, Fail> {

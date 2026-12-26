@@ -845,4 +845,42 @@ fn gui_struct_sizes() {
     assert_eq!(size_of::<BitmapHeader>(), 40);
     assert_eq!(size_of::<NotifyIcon>(), 976);
     assert_eq!(size_of::<NotifyPlace>(), 40);
+    assert_eq!(size_of::<SecurityAttributes>(), 24);
 }
+
+/// SECURITY_ATTRIBUTES.
+#[repr(C)]
+pub struct SecurityAttributes {
+    pub size: u32,
+    pub descriptor: usize,
+    pub inherit: i32,
+}
+
+dll!("kernel32" {
+    pub fn HeapSetInformation(heap: H, what: u32, v: *const u32, n: usize) -> i32;
+    pub fn GetDriveTypeW(root: W) -> u32;
+    pub fn GetVolumeInformationW(root: W, name: usize, n: u32, serial: usize, longest: usize, flags: *mut u32, system: usize, m: u32) -> i32;
+    pub fn GetDiskFreeSpaceExW(dir: W, free: *mut u64, total: usize, all: usize) -> i32;
+    pub fn CreateDirectoryW(dir: W, security: *const SecurityAttributes) -> i32;
+    pub fn MoveFileExW(from: W, to: W, flags: u32) -> i32;
+});
+
+dll!("advapi32" {
+    pub fn ConvertStringSecurityDescriptorToSecurityDescriptorW(text: W, version: u32, out: *mut usize, n: usize) -> i32;
+    pub fn RegDeleteTreeW(root: H, path: W) -> u32;
+});
+
+dll!("shell32" {
+    pub fn SHCreateItemFromParsingName(path: W, context: usize, iid: *const Guid, out: *mut P) -> i32;
+});
+
+dll!("user32" {
+    pub fn GetForegroundWindow() -> H;
+    pub fn EnableWindow(h: H, on: i32) -> i32;
+    pub fn FillRect(dc: H, r: *const RectI, brush: H) -> i32;
+});
+
+dll!("gdi32" {
+    pub fn CreateCompatibleBitmap(dc: H, w: i32, h: i32) -> H;
+    pub fn BitBlt(to: H, x: i32, y: i32, w: i32, h: i32, from: H, fx: i32, fy: i32, how: u32) -> i32;
+});
