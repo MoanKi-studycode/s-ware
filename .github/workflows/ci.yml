@@ -79,6 +79,7 @@ jobs:
             $dir = 'C:\Programs\S-ware'
             winget install --manifest dist/winget --silent --location $dir --accept-package-agreements --accept-source-agreements --disable-interactivity
             if (-not (Test-Path "$dir\S-ware.exe")) { throw 'winget báo xong mà chưa cài' }
+            winget list --name S-ware --accept-source-agreements --disable-interactivity
             winget uninstall --manifest dist/winget --silent --accept-source-agreements --disable-interactivity
             foreach ($i in 1..100) { if (-not (Test-Path $dir)) { break }; Start-Sleep -Milliseconds 200 }
             if (Test-Path $dir) { throw 'winget gỡ rồi mà thư mục vẫn còn' }

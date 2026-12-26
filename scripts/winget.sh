@@ -44,6 +44,7 @@ ExpectedReturnCodes:
 - InstallerReturnCode: 1602
   ReturnResponse: cancelledByUser
 UpgradeBehavior: install
+ProductCode: S-ware
 ElevationRequirement: elevatesSelf
 AppsAndFeaturesEntries:
 - DisplayName: S-ware
