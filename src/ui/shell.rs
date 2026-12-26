@@ -471,6 +471,7 @@ impl Ui {
     pub fn path_of(&self, l: &Line) -> Str {
         match self.tab {
             Procs | Details => self.st.rows[l.first].path.clone(),
+            Boot => self.lists.startup.as_ref().unwrap()[l.first].path.clone(),
             _ => l.icon.clone(),
         }
     }

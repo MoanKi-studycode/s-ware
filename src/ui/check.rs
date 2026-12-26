@@ -51,6 +51,8 @@ const PROBES: [(&str, &[&str], &[&str]); 8] = [
     ("guard", &["weakened"], &["exclusions", "hosts"]),
 ];
 
+use crate::app::lists::Safety as Safe;
+
 const DAY: i64 = 86_400_000;
 
 impl Ui {
@@ -103,12 +105,10 @@ impl Ui {
         if !rep.news.is_empty() {
             y = self.news_part(x, y, w, &rep.news);
         }
-        let seen = safe.seen.map(|n| whole(n as f64));
-        let note = if safe.pending { tr("check.stillChecking").into() } else { tf!("check.seen", seen[0], seen[1], seen[2], seen[3]) };
-        y = self.heading(x, y, w, tr("check.bad"), &note);
+        y = self.heading(x, y, w, tr("check.bad"), &Self::seen_note(&safe));
         let rows = alarms.iter().map(|x| self.alarm(x)).collect();
         y = self.entries(x, y, w, rows);
-        y = self.probes(x, y, w, &alarms, &safe);
+        y = self.probes(x, y, w, &safe);
 
         y = self.heading(x, y, w, tr("check.heavy"), tr("check.heavyNote"));
         if c.heavy.is_empty() {
@@ -241,8 +241,25 @@ impl Ui {
         }
     }
 
-    fn probes(&mut self, x: f32, y: f32, w: f32, alarms: &[&Finding], safe: &crate::app::lists::Safety) -> f32 {
+    fn probes(&mut self, x: f32, y: f32, w: f32, safe: &Safe) -> f32 {
+        let (y, partial) = self.probe_list(x, y, w, safe);
+        if !partial {
+            return y;
+        }
+        let y = self.fine(x, y - 6.0, w, tr("check.blind"));
+        y + self.deeper(x, y, w)
+    }
+
+    /// Đã xét bao nhiêu thứ, để người dùng biết kết quả dựa trên đâu.
+    pub fn seen_note(safe: &Safe) -> String {
+        let n = safe.seen.map(|n| whole(n as f64));
+        if safe.pending { tr("check.stillChecking").into() } else { tf!("check.seen", n[0], n[1], n[2], n[3]) }
+    }
+
+    /// Từng nhóm dấu hiệu đã tìm và kết quả. Trả về chỗ vẽ tiếp, và còn nhóm nào chưa xem được hết không.
+    pub fn probe_list(&mut self, x: f32, y: f32, w: f32, safe: &Safe) -> (f32, bool) {
         let p = self.p;
+        let alarms: Vec<&Finding> = safe.items.iter().filter(|x| level(&x.risk) != Level::Calm).collect();
         let across = if w >= 860.0 { 2 } else { 1 };
         let each = (w + 40.0) / across as f32;
         let rows = PROBES.len().div_ceil(across);
@@ -278,12 +295,7 @@ impl Ui {
                 Align::Right,
             );
         }
-        let y = y + rows as f32 * 30.0 + 12.0;
-        if !partial {
-            return y;
-        }
-        let y = self.fine(x, y - 6.0, w, tr("check.blind"));
-        y + self.deeper(x, y, w)
+        (y + rows as f32 * 30.0 + 12.0, partial)
     }
 
     // ---- Đang làm máy nặng ----

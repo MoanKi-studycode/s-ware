@@ -118,14 +118,9 @@ pub fn about(name: &str) -> Option<&'static str> {
     maybe(&format!("about.{}", name.to_lowercase()))
 }
 
-/// Mất gì khi tắt một dịch vụ của Windows. Dịch vụ theo người dùng có thêm đuôi _ và mã phiên.
+/// Mất gì khi tắt một dịch vụ của Windows.
 pub fn lose(service: &str) -> Option<&'static str> {
-    let low = service.to_lowercase();
-    let base = match low.rsplit_once('_') {
-        Some((a, b)) if !b.is_empty() && b.bytes().all(|c| c.is_ascii_hexdigit()) => a,
-        _ => &low,
-    };
-    maybe(&format!("lose.{base}"))
+    maybe(&format!("lose.{}", super::svc::base(service)))
 }
 
 /// File không còn trên đĩa: mã 2 và 3 của Windows.

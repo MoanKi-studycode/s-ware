@@ -1046,6 +1046,9 @@ fn autorun_counts_only_what_runs_by_itself() {
     assert!(of_task(&Task { path: r"\A".into(), enabled: true, ..Default::default() }).is_none(), "tác vụ không có lịch thì không tự chạy");
     let ps =
         |cmd: &str| of_startup(&Startup { path: r"C:\Windows\powershell.exe".into(), command: cmd.into(), inline: true, enabled: true, ..Default::default() });
+    let store = |path: &str| of_startup(&Startup { path: path.into(), command: "A_x!T".into(), from: "store", enabled: true, ..Default::default() }).unwrap();
+    let (old, new) = (store(r"C:\WindowsApps\A_1.0_x64__x\a.exe"), store(r"C:\WindowsApps\A_1.1_x64__x\a.exe"));
+    assert!(old.mark == new.mark && old.path != new.path, "ứng dụng Store tự cập nhật mà bị coi là mục mới");
     assert_ne!(ps("powershell a").unwrap().mark, ps("powershell b").unwrap().mark, "lệnh viết thẳng đổi nội dung mà không nhận ra");
 }
 

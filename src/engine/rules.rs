@@ -113,8 +113,8 @@ fn locked(cat: Cat, core: bool) -> bool {
 
 /// Xếp nhóm một mục khởi động.
 pub fn startup(s: &mut Startup) {
-    s.cat = if s.from == "store" {
-        Cat::App // Windows chỉ cài gói đã ký, và gói không có một file chạy duy nhất
+    s.cat = if s.from == "store" && s.path.is_empty() {
+        Cat::App // không đọc được gói, nhưng Windows chỉ cài gói đã ký
     } else {
         Thing { path: &s.path, system: s.system, guard: s.guard, inline: s.inline, file: s.file.as_deref(), ..Default::default() }.category()
     };

@@ -16,6 +16,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Silent install and uninstall with `--silent`, so that winget can be used. Windows still asks for administrator rights.
+- The Services tab says what each service does in one plain sentence, with a picture for its kind of work.
+- Store apps in the Startup apps tab have an icon, a publisher, and show whether they are running.
+- The Safety tab lists what was checked. The Scan and clean tab says where it will look and remembers the last scan.
 - The Disk column shows what share of its time the drive works for each program. The PC check tab and the record of slowdowns use the same number to name programs.
 - An SSD with 40% or less of its life left, or expected to reach its end within a year, says "Keep an eye on it".
 - Delete a startup entry in the registry when its program is no longer on the computer, with undo.

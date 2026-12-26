@@ -160,6 +160,8 @@ Một tác vụ có thể chạy nhiều lệnh. S-ware xét từng lệnh và x
 
 Nhiều ứng dụng Store không ký từng file `.exe`. Chữ ký nằm ở `AppxSignature.p7x`, ký cho mã băm của `AppxBlockMap.xml`, và file này ghi mã băm từng khúc 64 KB của mọi file trong gói. S-ware kiểm tra đủ ba bước, nên một file bị thay trong thư mục của gói sẽ không khớp.
 
+Mục khởi động của ứng dụng Store chỉ ghi tên gói. S-ware đọc `AppxManifest.xml` để biết file nào sẽ chạy, rồi kiểm tra file đó như mọi file khác. Bản kê trỏ ra ngoài thư mục của gói thì bỏ qua. Thư mục của gói đổi theo từng phiên bản, nên việc báo mục mới dựa vào tên gói để không báo nhầm sau mỗi lần cập nhật.
+
 ### Thao tác
 
 | Đối tượng | Bật và tắt bằng cách nào |
@@ -186,6 +188,8 @@ Quy tắc chung:
 ### Dịch vụ dùng `svchost.exe`
 
 Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của Microsoft. S-ware phải đọc `ServiceDll` trong registry rồi kiểm tra chữ ký của DLL đó. Nếu không, một dịch vụ độc hại sẽ trông như của Windows.
+
+Tên và mô tả của dịch vụ do chính nó khai, nên ai cũng đặt được tên giống Windows. Câu giải thích và hình của S-ware chỉ dùng khi file có chữ ký đã đối chiếu với chứng chỉ gốc của Microsoft. Dịch vụ khác thì hiện lời của nó; nếu chữ ký không hợp lệ, câu đó có thêm "Tự giới thiệu".
 
 ## Nhận diện mã độc
 

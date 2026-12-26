@@ -12,6 +12,7 @@ pub mod pane;
 pub mod perf;
 pub mod setup;
 pub mod shell;
+pub mod svc;
 pub mod sweep;
 pub mod theme;
 pub mod tray;
@@ -860,6 +861,11 @@ impl Ui {
     // ---- Các mảnh dùng chung ----
 
     pub fn icon(&mut self, path: &Str, r: Rect, empty: Color) {
+        self.icon_or(path, r, empty, None);
+    }
+
+    /// Như `icon`, nhưng file không có biểu tượng thì vẽ hình này thay cho khung trống.
+    pub fn icon_or(&mut self, path: &Str, r: Rect, empty: Color, other: Option<&'static str>) {
         let size = (r.w * self.c.scale).round() as u32;
         let found = if path.is_empty() {
             None
@@ -875,6 +881,7 @@ impl Ui {
         };
         match found {
             Some(p) => self.c.image(&p, r),
+            None if other.is_some() => self.c.glyph(other.unwrap(), r.x, r.y, r.w, empty),
             None => {
                 let r = r.inset(0.0, r.h / 16.0);
                 self.c.frame(r, 3.0, 1.5, alpha(empty, 0.7));
