@@ -65,7 +65,8 @@ type group struct {
 	window bool
 	locked bool
 	vm     bool // có máy ảo
-	hosts  int  // số tiến trình là dịch vụ
+	users  []string
+	hosts  int // số tiến trình là dịch vụ
 	cats   map[string]bool
 	signer map[string]bool
 }
@@ -127,6 +128,7 @@ func gather(st *model.State) (map[string]*group, map[uint32]*model.Row, map[uint
 		g.window, g.locked = g.window || r.Window != "", g.locked || r.Locked
 		// Tên thì ai cũng đặt được, nhưng chỉ tiến trình của nhân Windows mới bị khóa mà không có file.
 		g.vm = g.vm || r.System && strings.HasPrefix(strings.ToLower(r.Name), "vmmem") || r.Microsoft && r.System && strings.EqualFold(r.Name, "vmwp.exe")
+		g.users = append(g.users, strings.Fields(r.VMFor)...)
 		if r.Services != "" {
 			g.hosts++
 		}
@@ -156,7 +158,7 @@ func heavy(root string, g *group, memTotal uint64) (model.Heavy, bool) {
 	case g.cats[CatUnknown]:
 		h.Say = "unknown"
 	case g.vm:
-		h.Say = "vm"
+		h.Say, h.Users = "vm", g.users
 	case g.locked || g.cats[CatCore]:
 		h.Say = "core"
 	case g.cats[CatSecurity]:

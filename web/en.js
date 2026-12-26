@@ -21,7 +21,7 @@ const T = {
   col: {
     name: 'Name', state: 'State', pub: 'Publisher', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Read/write', net: 'Network',
     user: 'Account', arch: 'Architecture', thr: 'Threads', hnd: 'Handles', time: 'CPU time', admin: 'Administrator',
-    about: 'Description', from: 'Declared in', cat: 'Group', start: 'Startup', path: 'File', when: 'Runs when', last: 'Last run', what: 'Action', at: 'Time', undone: 'Undo', life: 'Life left', by: 'Opened by', started: 'Opened at', kind: 'Found in', level: 'Level', score: 'Score', temp: 'Temperature', note: 'Details',
+    about: 'Description', from: 'Declared in', cat: 'Group', start: 'Startup', path: 'File', when: 'Runs when', last: 'Last run', what: 'Action', at: 'Time', undone: 'Undo', now: 'Right now', life: 'Life left', by: 'Opened by', started: 'Opened at', kind: 'Found in', level: 'Level', score: 'Score', temp: 'Temperature', note: 'Details',
   },
   tip: {
     cpu: 'Share of the whole computer, averaged over the last few seconds',
@@ -112,9 +112,10 @@ const T = {
     heavy: 'Slowing your PC now', heavyNote: 'Includes the programs each one started.', noHeavy: 'No program is using a lot of resources.', seeGroup: 'View in Processes',
     say: {
       core: 'A core part of Windows, it cannot be turned off.', security: 'Protects your PC or runs a device. It is often busy during a scan, so let it finish.', yours: 'You have it open. Close it when you are done to free up your PC.',
-      vm: 'This is a virtual machine, usually started by WSL or Docker. Close Docker or run wsl --shutdown to get the RAM back.',
+      vm: 'This is a virtual machine, but S-ware has not seen any app using it. If you use WSL, run wsl --shutdown to get the RAM back.',
       windows: 'Part of Windows, it usually calms down after a few minutes.', idle: 'Running in the background with no window. You can stop it if you do not need it.', unknown: 'This group contains a file from an unknown maker. Take a look before you decide.',
     },
+    vmName: (names) => `Virtual machine of ${names}`, vmText: (names) => `${names} is using this WSL virtual machine. Quit ${names}, then run wsl --shutdown to get the RAM back. That command stops every open Linux distribution.`, seeUser: (names) => `View ${names}`,
     spare: 'Can be turned off', spareNote: (m) => `These items are holding about ${m} of RAM. You can turn them back on in the Changes tab.`, noSpare: 'Nothing in the background is worth turning off.',
     blind: 'A ? marks what Windows only lets administrators read. The Safety tab lists each one.',
     why: { startup: 'It will no longer open by itself when you sign in. You can still open it yourself.', optional: 'A Windows feature that few people use.', updater: 'An updater or launcher. The main app still works but may not update by itself.', app: 'Came with software you installed. Software that needs it will not work until you turn it back on.' },
@@ -159,7 +160,10 @@ const T = {
   svcHost: (s) => `Services: ${s}`,
   svc: { running: 'Running', stopped: 'Stopped', paused: 'Paused', pending: 'Changing' },
   startType: { auto: 'Automatic', delayed: 'Automatic (delayed)', trigger: 'When needed', manual: 'Manual', disabled: 'Disabled' },
-  on: 'On', off: 'Off', yes: 'Yes', no: 'No',
+  onNow: 'On', offNow: 'Off', notRunning: 'Not running', flipOn: 'Click to turn on. S-ware asks before anything changes.', flipOff: 'Click to turn off. S-ware asks before anything changes.',
+  halves: { startup: ['Starts when you sign in', 'Does not start by itself'], services: ['Running', 'Not running'], tasks: ['On', 'Off'] },
+  vmFor: (names) => `virtual machine of ${names}`,
+  yes: 'Yes', no: 'No',
   from: { user: 'Your registry', machine: 'Computer registry', machine32: 'Computer registry (32-bit)', folder: 'Your Startup folder', folderAll: 'Shared Startup folder', store: 'Windows app package', wmi: 'WMI event consumer' },
   prio: { idle: 'Very low', below: 'Below normal', normal: 'Normal', above: 'Above normal', high: 'High', realtime: 'Real time' },
   tcp: { listen: 'waiting for connections', established: 'connected', syn: 'opening', closing: 'closing', closed: 'closed', udp: 'UDP, port open' },

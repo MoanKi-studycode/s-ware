@@ -9,13 +9,15 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 ### Thêm
 
 - Giao diện bố trí giống Task Manager với mười tab: Kiểm tra máy, Tiến trình, Hiệu năng, Ứng dụng khởi động, Tác vụ theo lịch, Chi tiết, Dịch vụ, An toàn, Phần cứng, Đã thay đổi.
-- Tab Kiểm tra máy: chương trình nào đang làm máy nặng tính theo trung bình vài phút, dịch vụ và mục khởi động nào tắt được và tắt thì mất gì, cùng kết quả tìm dấu hiệu mã độc.
+- Tab Kiểm tra máy: chương trình nào đang làm máy nặng tính theo trung bình vài phút, dịch vụ và mục khởi động nào tắt được và tắt thì mất gì, cùng kết quả tìm dấu hiệu mã độc. Máy ảo WSL được gọi theo tên ứng dụng đang dùng nó.
 - Tab Tiến trình gom mỗi chương trình với mọi thứ nó kéo theo, cho biết ai đã mở nó. Đổi sang "Theo lúc mở" để xem những gì đã bật lên cùng lúc.
 - Tên, biểu tượng, nhà phát hành và phiên bản của từng chương trình. Nhà phát hành lấy từ chữ ký số đã kiểm tra.
 - Biểu đồ CPU, từng luồng CPU, RAM, ổ đĩa và mạng trong 60 giây gần nhất.
 - Bảng chi tiết: dòng lệnh, chữ ký, tài khoản, quyền quản trị, dịch vụ bên trong, kết nối mạng.
 - Xem dịch vụ, tác vụ theo lịch, mục khởi động và bộ kích hoạt WMI.
 - Bật, tắt mục khởi động và tác vụ mà không xóa chúng. Dừng, chạy và đổi kiểu khởi động dịch vụ, nêu rõ dịch vụ khác bị dừng theo.
+- Công tắc bật tắt ngay trên từng dòng, thứ đang bật và đang tắt nằm ở hai phần riêng. Nhóm, kiểu khởi động và trạng thái có nhãn màu kèm chữ.
+- Mục khởi động cho biết ứng dụng lúc này có đang chạy không.
 - Tab Đã thay đổi: hoàn tác từng thay đổi về đúng trạng thái cũ, kể cả sau khi khởi động lại máy.
 - Chỉ xin quyền quản trị cho đúng thao tác Windows đòi hỏi. Cửa sổ chính không chạy bằng quyền quản trị.
 - Bảy nhóm cho mọi mục, kèm giải thích tắt đi có sao không. Phần mềm điều khiển từ xa đang chạy luôn được nhắc.

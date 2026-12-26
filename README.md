@@ -16,7 +16,7 @@ The layout follows Task Manager and shows real numbers from the running machine.
 | PC check | Programs slowing the computer, what can be turned off and what you lose, signs of malware, and what was checked |
 | Processes | Apps, background processes and Windows processes, grouped by the program that opened them or by start time, with the publisher taken from the digital signature, CPU, GPU, RAM, read/write speed and network speed |
 | Performance | 60-second charts for CPU, each CPU thread, RAM, each disk and each network card |
-| Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, enabled or disabled |
+| Startup apps | Items in the registry, the Startup folders, app packages and WMI event consumers, with an on/off switch and whether the app is running now |
 | Scheduled tasks | Every task, including hidden ones: when it runs, with what rights, and the real file it runs |
 | Details | PID, account, CPU time, threads, handles, architecture, administrator rights |
 | Services | State, startup type, group and the real file inside `svchost.exe` |

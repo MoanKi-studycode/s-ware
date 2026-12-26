@@ -22,7 +22,7 @@ const T = {
   col: {
     name: 'Tên', state: 'Trạng thái', pub: 'Nhà phát hành', pid: 'PID', cpu: 'CPU', gpu: 'GPU', mem: 'RAM', io: 'Đọc/ghi', net: 'Mạng',
     user: 'Tài khoản', arch: 'Kiến trúc', thr: 'Luồng', hnd: 'Handle', time: 'Thời gian CPU', admin: 'Quyền quản trị',
-    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', life: 'Tuổi thọ còn lại', by: 'Ai mở', started: 'Mở lúc', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm', temp: 'Nhiệt độ', note: 'Chi tiết',
+    about: 'Mô tả', from: 'Nơi khai báo', cat: 'Nhóm', start: 'Khởi động', path: 'File', when: 'Chạy khi', last: 'Lần chạy cuối', what: 'Đã làm', at: 'Lúc', undone: 'Hoàn tác', now: 'Lúc này', life: 'Tuổi thọ còn lại', by: 'Ai mở', started: 'Mở lúc', kind: 'Chỗ tìm thấy', level: 'Mức', score: 'Điểm', temp: 'Nhiệt độ', note: 'Chi tiết',
   },
   tip: {
     cpu: 'Phần trăm trên cả máy, trung bình vài giây gần nhất',
@@ -113,9 +113,10 @@ const T = {
     heavy: 'Đang làm máy nặng', heavyNote: 'Tính cả những chương trình con mà nó mở.', noHeavy: 'Không có chương trình nào chiếm nhiều tài nguyên.', seeGroup: 'Xem trong Tiến trình',
     say: {
       core: 'Phần lõi của Windows, không tắt được.', security: 'Phần mềm bảo vệ máy hoặc driver. Nó thường nặng trong lúc quét, bạn nên để nó chạy xong.', yours: 'Bạn đang mở nó. Nếu dùng xong thì đóng lại là nhẹ máy.',
-      vm: 'Đây là máy ảo, thường do WSL hoặc Docker mở. Đóng Docker hoặc chạy lệnh wsl --shutdown thì RAM được trả lại.',
+      vm: 'Đây là máy ảo, nhưng S-ware chưa thấy ứng dụng nào đang dùng nó. Nếu bạn có dùng WSL thì chạy lệnh wsl --shutdown để lấy lại RAM.',
       windows: 'Của Windows, thường tự nhẹ lại sau vài phút.', idle: 'Đang chạy ngầm, không có cửa sổ nào. Nếu không cần thì dừng được.', unknown: 'Trong nhóm này có file không rõ ai làm ra. Hãy xem trước khi quyết định.',
     },
+    vmName: (names) => `Máy ảo của ${names}`, vmText: (names) => `${names} đang dùng máy ảo WSL này. Thoát ${names} rồi chạy lệnh wsl --shutdown thì RAM được trả lại. Lệnh này dừng mọi bản Linux đang mở.`, seeUser: (names) => `Xem ${names}`,
     spare: 'Có thể tắt cho nhẹ máy', spareNote: (m) => `Các mục này đang giữ khoảng ${m} RAM. Đổi ý thì bật lại trong tab Đã thay đổi.`, noSpare: 'Không có gì chạy ngầm mà đáng tắt.',
     blind: 'Dấu ? là phần Windows chỉ cho quản trị viên đọc. Tab An toàn ghi rõ từng chỗ.',
     why: { startup: 'Máy sẽ không tự mở nó lúc bạn đăng nhập nữa. Khi cần, bạn vẫn mở bằng tay được.', optional: 'Tính năng của Windows mà ít người dùng tới.', updater: 'Trình cập nhật hoặc khởi chạy. Ứng dụng chính vẫn dùng được, nhưng có thể không tự cập nhật.', app: 'Đi kèm phần mềm bạn đã cài. Phần mềm nào cần tới nó sẽ không dùng được cho tới khi bật lại.' },
@@ -160,7 +161,10 @@ const T = {
   svcHost: (s) => `Dịch vụ: ${s}`,
   svc: { running: 'Đang chạy', stopped: 'Đã dừng', paused: 'Tạm dừng', pending: 'Đang chuyển' },
   startType: { auto: 'Tự động', delayed: 'Tự động (trễ)', trigger: 'Khi cần', manual: 'Thủ công', disabled: 'Vô hiệu hóa' },
-  on: 'Bật', off: 'Tắt', yes: 'Có', no: 'Không',
+  onNow: 'Đang bật', offNow: 'Đang tắt', notRunning: 'Không chạy', flipOn: 'Bấm để bật. S-ware sẽ hỏi lại trước khi đổi.', flipOff: 'Bấm để tắt. S-ware sẽ hỏi lại trước khi đổi.',
+  halves: { startup: ['Tự chạy khi đăng nhập', 'Không tự chạy'], services: ['Đang chạy', 'Không chạy'], tasks: ['Đang bật', 'Đang tắt'] },
+  vmFor: (names) => `máy ảo của ${names}`,
+  yes: 'Có', no: 'Không',
   from: { user: 'Registry của bạn', machine: 'Registry của máy', machine32: 'Registry của máy (32 bit)', folder: 'Thư mục Startup của bạn', folderAll: 'Thư mục Startup chung', store: 'Gói ứng dụng Windows', wmi: 'Bộ kích hoạt WMI' },
   prio: { idle: 'Rất thấp', below: 'Dưới bình thường', normal: 'Bình thường', above: 'Trên bình thường', high: 'Cao', realtime: 'Thời gian thực' },
   tcp: { listen: 'đang chờ kết nối tới', established: 'đang kết nối', syn: 'đang mở', closing: 'đang đóng', closed: 'đã đóng', udp: 'UDP, đang mở cổng' },

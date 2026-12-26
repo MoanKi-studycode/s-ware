@@ -68,6 +68,7 @@ The PC check is a set of rules that run on the computer, not a language model:
 
 - **Slowing your PC** looks at the 5-minute average of the whole group: CPU from 5% of the machine, GPU from 30%, RAM from 8%, disk from 10 MB/s, network from about 5 Mbps. It gives no result before 20 seconds of readings.
 - **Can be turned off** only covers installed software and a short list of Windows services that home computers rarely need. It never suggests core parts, security software, suspicious items, or services of an app that is open.
+- **The WSL virtual machine** is opened by a Windows service, so its parent process doesn't tell who is using it. S-ware names the groups that hold a `wsl.exe` signed by Microsoft. The memory of the machine (`vmmemWSL`) has no file whose signature could be checked, so it is only accepted when the real `vmwp.exe` of Windows started it. When no user is found, S-ware says so and does not guess.
 
 ## Managing apps and services
 
@@ -109,6 +110,7 @@ Many Store apps don't sign each `.exe`. The signature is in `AppxSignature.p7x`,
 General rules:
 
 - Every action needs confirmation.
+- The switch on each row only moves after the state has been read back from Windows, not at the click. Items that can't be changed have a dotted outline and give the reason.
 - Before stopping a service, list the other services that depend on it.
 - Save the previous state before each change, so every item can be undone.
 - Ask for administrator rights only for actions that need them. The app as a whole does not run as administrator. S-ware starts itself again with just the steps to perform, and that copy exits when they are done.

@@ -17,6 +17,13 @@
   --warn: #8a4b00;
   --warn-bg: #fff4ce;
   --danger: #b3261e;
+  --on: #0f7030;
+  --blue: #0b5cad;
+  --slate: #475a7d;
+  --violet: #5b3fc4;
+  --magenta: #9c1f68;
+  --olive: #5c6400;
+  --teal: #0b6b75;
   --cpu: #257de0;
   --mem: #6a4ce2;
   --disk: #008a17;
@@ -40,6 +47,13 @@
   --warn: #ffcf7a;
   --warn-bg: #433519;
   --danger: #ff9e94;
+  --on: #74d68d;
+  --blue: #8ec5ff;
+  --slate: #b4c4e4;
+  --violet: #c0b1ff;
+  --magenta: #ff9fd0;
+  --olive: #d0d870;
+  --teal: #6fd0d9;
   --cpu: #338ced;
   --mem: #9887ef;
   --disk: #0aac23;
@@ -150,7 +164,37 @@ td[data-heat="1"] { background: color-mix(in srgb, var(--heat) 16%, var(--surfac
 td[data-heat="2"] { background: color-mix(in srgb, var(--heat) 28%, var(--surface)); }
 td[data-heat="3"] { background: color-mix(in srgb, var(--heat) 42%, var(--surface)); }
 td[data-heat="4"] { background: color-mix(in srgb, var(--heat) 58%, var(--surface)); }
+tbody tr:not(.section) td { border-bottom: 1px solid var(--veil); }
 tbody tr.on td { background: var(--select); }
+tr.is-on td { color: var(--on) !important; }
+tr.is-off td { color: var(--muted) !important; }
+
+/* Nhãn màu cho những giá trị lặp lại nhiều. Màu chỉ giúp lướt nhanh, chữ mới là thứ nói lên trạng thái. */
+[data-tone] { --tint: var(--muted); }
+:is([data-tone=on], [data-tone=start-auto]) { --tint: var(--on); }
+:is([data-tone=windows], [data-tone=by-logon], [data-tone=start-delayed]) { --tint: var(--blue); }
+:is([data-tone=core], [data-tone=by-windows]) { --tint: var(--slate); }
+:is([data-tone=security], [data-tone=by-service], [data-tone=start-trigger]) { --tint: var(--violet); }
+[data-tone=remote] { --tint: var(--magenta); }
+:is([data-tone=background], [data-tone=by-task], [data-tone=start-manual]) { --tint: var(--olive); }
+:is([data-tone=app], [data-tone=by-you]) { --tint: var(--teal); }
+:is([data-tone=unknown], [data-tone=warn]) { --tint: var(--warn); }
+[data-tone=danger] { --tint: var(--danger); }
+.chip { display: inline-block; max-width: 100%; padding: 1px 8px; border-radius: 4px; background: color-mix(in srgb, var(--tint) 14%, transparent); color: var(--tint); overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.chip:empty { display: none; }
+
+.flip { display: inline-flex; align-items: center; gap: 9px; height: 26px; padding: 0; border: 0; background: none; color: var(--muted); }
+.flip i { flex: none; position: relative; width: 34px; height: 18px; border: 1.5px solid var(--muted); border-radius: 9px; }
+.flip i::before { content: ""; position: absolute; left: 3px; top: 2.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transition: transform .12s; }
+.flip[aria-checked=true] { color: var(--on); font-weight: 600; }
+.flip[aria-checked=true] i { border-color: var(--on); background: var(--on); }
+.flip[aria-checked=true] i::before { background: var(--surface); transform: translateX(15px); }
+.flip:not([aria-disabled=true]):hover i { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+/* Không bấm được thì bỏ nền đặc và nút tròn, để không nhầm với công tắc đang chờ được bấm. */
+.flip[aria-disabled=true] { cursor: default; }
+.flip[aria-disabled=true] i { border-style: dotted; background: none; }
+.flip[aria-disabled=true][aria-checked=true] i::before { background: var(--on); }
+@media (prefers-reduced-motion: reduce) { .flip i::before { transition: none; } }
 tr.section td { overflow: visible; height: 42px; padding: 12px 10px 0 18px; font-size: 14px; font-weight: 600; color: var(--accent); background: var(--surface) !important; }
 .what { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .what .t { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
@@ -166,7 +210,7 @@ tr.section td { overflow: visible; height: 42px; padding: 12px 10px 0 18px; font
 .twist:hover { background: var(--line); }
 .twist.off { visibility: hidden; }
 .ico { flex: none; width: 16px; height: 16px; }
-.ico.none { border: 1.5px solid var(--muted); border-top-width: 4px; border-radius: 3px; height: 14px; opacity: .7; }
+.ico.none { border: 1.5px solid var(--tint, var(--muted)); border-top-width: 4px; border-radius: 3px; height: 14px; opacity: .7; }
 .empty { padding: 40px 16px; color: var(--muted); }
 
 /* ---- Bảng chi tiết ---- */
@@ -303,6 +347,8 @@ svg.plot { display: block; width: 100%; height: 100%; overflow: hidden; }
 }
 @media (forced-colors: active) {
   tbody tr.on td { background: Highlight; color: HighlightText; }
+  .chip { border: 1px solid; }
+  .flip[aria-checked=true] i { background: Highlight; forced-color-adjust: none; }
   .chart, .device .mini { border-color: CanvasText; }
 }
 

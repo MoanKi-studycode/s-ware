@@ -172,3 +172,33 @@ func within(path, main string) bool {
 	dir := strings.ToLower(main[:strings.LastIndexByte(main, '\\')+1])
 	return strings.Count(dir, `\`) >= 3 && strings.HasPrefix(strings.ToLower(path), dir)
 }
+
+// vmUsers ghi vào máy ảo WSL xem chương trình nào đang dùng nó. Máy ảo do dịch vụ của Windows mở nên nhìn tiến trình cha
+// không biết được, nhưng ai dùng WSL thì phải giữ một wsl.exe đang chạy. Không thấy wsl.exe nào thì để trống, không đoán.
+//
+// Phần bộ nhớ của máy ảo (vmmem...) không có file nên không có chữ ký để xét, và tên thì ai cũng đặt được. Chỉ nhận nó khi
+// chính vmwp.exe của Windows đã mở ra nó.
+func vmUsers(rows []model.Row) {
+	hosts := map[string]bool{}
+	var roots []string
+	for i := range rows {
+		switch r := &rows[i]; {
+		case !r.Microsoft:
+		case r.System && strings.EqualFold(r.Name, "vmwp.exe"):
+			hosts[r.ID.String()] = true
+		case strings.EqualFold(r.Name, "wsl.exe") && !slices.Contains(roots, r.Root):
+			roots = append(roots, r.Root)
+		}
+	}
+	slices.Sort(roots)
+	for i := range rows {
+		r := &rows[i]
+		if r.Path != "" || !hosts[r.Parent] || !strings.HasPrefix(strings.ToLower(r.Name), "vmmem") {
+			continue
+		}
+		r.Category = CatWindows
+		if strings.EqualFold(r.Name, "vmmemWSL") {
+			r.VMFor = strings.Join(roots, " ")
+		}
+	}
+}
