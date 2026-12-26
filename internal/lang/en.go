@@ -84,6 +84,15 @@ var en = Text{
 	GameNoPick: "You have not picked any program to suspend. Pick some in the PC check tab.",
 	GameLeft:   "Windows would not let S-ware touch:",
 
+	LinuxOff:     "Turn off the WSL virtual machine",
+	LinuxAsk:     "Turn off the WSL virtual machine to get %s of RAM back?",
+	LinuxNone:    "No Linux distribution is running in it.",
+	LinuxStops:   "These Linux distributions are running and will be stopped:",
+	LinuxApps:    "Apps that are using Linux:",
+	LinuxNote:    "Unsaved work inside Linux will be lost. Your distributions and files stay, and you can open them again as usual.",
+	LinuxHeld:    "Restart the WSL service",
+	LinuxHeldAsk: "Linux is off, but Windows still holds %s of RAM for the virtual machine.\n\nRestart the WSL service to try to get it back? Windows will ask for administrator rights. If that does not work, you need to restart the computer.",
+
 	Clean:     "Clean up junk files",
 	CleanAsk:  "Permanently delete %s of junk files?",
 	CleanNote: "These files skip the Recycle Bin and cannot be restored. Files in use are left alone.",

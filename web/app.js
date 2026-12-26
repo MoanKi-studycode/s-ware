@@ -13,7 +13,7 @@ const GLYPH = {
   hardware: 'M5 5h8v8H5zM7 2v3M11 2v3M7 13v3M11 13v3M2 7h3M2 11h3M13 7h3M13 11h3',
   lang: 'M9 2.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM2.5 9h13M9 2.5c-4 4-4 9 0 13M9 2.5c4 4 4 9 0 13',
   theme: 'M9 2.5a6.5 6.5 0 1 0 0 13zM9 2.5a6.5 6.5 0 0 1 0 13',
-  stop: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', safety: 'M9 2l6 2v5c0 3.5-2.5 5.800-6 7-3.500-1.200-6-3.500-6-7V4z', trust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM6 9l2 2 4-4', untrust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM7 7l4 4M11 7l-4 4', goItem: 'M3 9h11M10 5l4 4-4 4', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
+  stop: 'M4 4l10 10M14 4 4 14', wsl: 'M4 4l10 10M14 4 4 14', suspend: 'M6 4v10M12 4v10', resume: 'M6 4l8 5-8 5z', reveal: 'M2 14V4h5l2 2h7v8z', enable: 'M3 9.5l4 4 8-9', disable: 'M4 4l10 10M14 4 4 14', start: 'M6 4l8 5-8 5z', halt: 'M5 5h8v8H5z', mode: 'M9 2v7M5 4.5a6 6 0 1 0 8 0', undo: 'M6 4 3 7l3 3M3 7h7a4 4 0 0 1 0 8H7', safety: 'M9 2l6 2v5c0 3.5-2.5 5.800-6 7-3.500-1.200-6-3.500-6-7V4z', trust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM6 9l2 2 4-4', untrust: 'M9 2l6 2v5c0 3.500-2.500 5.800-6 7-3.500-1.200-6-3.500-6-7V4zM7 7l4 4M11 7l-4 4', goItem: 'M3 9h11M10 5l4 4-4 4', history: 'M3 9a6 6 0 1 0 2-4.5M3 3v3h3M9 6v3.5l2.5 1.5', goProc: 'M3 9h11M10 5l4 4-4 4',
 };
 const glyph = (name) => svg('svg', { class: 'glyph', viewBox: '0 0 18 18', 'aria-hidden': 'true' }, svg('path', { d: GLYPH[name] }));
 
@@ -55,7 +55,7 @@ const filter = { procs: 'all', details: 'all', services: 'all', startup: 'all', 
 const ofWindows = (cat) => cat === 'windows' || cat === 'core';
 const pidOf = (id) => id.slice(0, id.indexOf('-'));
 const titleOf = (r) => r.title || r.name;
-const aboutOf = (r) => (r.sys && ABOUT[low(r.name)]) || '';
+const aboutOf = (r) => (isWSL(r) ? T.wslIs : r.sys && ABOUT[low(r.name)]) || '';
 function publisher(x, path) {
   if (!path) return [x.lock ? T.kernel : x.sig ? T.noFile : '', 'quiet'];
   if (!x.sig) return [T.checking, 'quiet'];
@@ -65,6 +65,8 @@ function publisher(x, path) {
 const stateOf = (list) => (list.some((r) => r.hung) ? T.hung : list.every((r) => r.susp) ? T.suspended : '');
 
 const vmNames = (roots) => [...new Set(roots.map((k) => groupLine(k)?.name).filter(Boolean))].join(', ');
+// Phần bộ nhớ của máy ảo WSL. Dừng thẳng thì Windows không cho, nên nó có nút riêng.
+const isWSL = (r) => !r.path && low(r.name) === 'vmmemwsl';
 const nameOf = (r) => (r.svc && low(r.name) === 'svchost.exe' ? T.svcHost(r.svc) : titleOf(r));
 
 // gather cộng số liệu của các tiến trình có cùng khóa thành một dòng.
@@ -190,7 +192,11 @@ function setIcon(el, path) {
 // opt là thứ tự nhường chỗ khi bảng hẹp: số nhỏ ẩn trước, 0 không bao giờ ẩn.
 const cls = (c) => (c.num ? 'num' : null);
 const NAME_WIDTH = 230;
+const ROW = 32, SECTION = 42, SPARE = 8; // chiều cao dòng khớp với style.css; SPARE là số dòng vẽ dư ở mỗi đầu
+const tall = (l) => (l.section ? SECTION : ROW);
 
+// Bảng chỉ dựng những dòng đang nằm trong khung nhìn. Dựng cả vài trăm dòng, mỗi dòng một biểu tượng, từng làm WebView2
+// giữ thêm gần 100 MB RAM.
 class Grid {
   constructor(name, cols, sort, down) {
     this.name = name; this.cols = cols;
@@ -198,10 +204,13 @@ class Grid {
     const known = cols.some((c) => c.k === saved[0]);
     this.sort = known ? saved[0] : sort;
     this.down = known ? saved[1] === 'down' : !!down;
-    this.open = new Set(); this.shown = new Map(); this.sel = null; this.hover = false;
+    this.open = new Set(); this.shown = new Map(); this.lines = []; this.at = new Map(); this.sel = null; this.hover = false;
     this.head = h('tr'); this.body = h('tbody');
+    this.above = h('tr', { class: 'gap', 'aria-hidden': 'true' }, h('td')); this.below = this.above.cloneNode(true);
+    this.body.append(this.above, this.below);
     this.none = h('p', { class: 'empty', hidden: true });
-    this.el = h('div', { class: `list-${name}` }, h('table', null, h('thead', null, this.head), this.body), this.none);
+    this.table = h('table', null, h('thead', null, this.head), this.body);
+    this.el = h('div', { class: `list-${name}`, tabindex: -1 }, this.table, this.none);
     for (const c of cols) {
       c.total = h('b'); c.total.hidden = !c.sum;
       const th = h('th', { scope: 'col', class: cls(c) },
@@ -212,7 +221,7 @@ class Grid {
     }
     this.body.addEventListener('pointerenter', () => { this.hover = true; });
     this.body.addEventListener('pointerleave', () => { this.hover = false; });
-    this.body.addEventListener('keydown', (e) => this.key(e));
+    this.el.addEventListener('keydown', (e) => this.key(e));
     this.mark();
   }
   // fit ẩn bớt cột phụ để cột Tên luôn đọc được.
@@ -248,8 +257,7 @@ class Grid {
     list.sort(by);
     // Đang rê chuột trên bảng thì giữ nguyên thứ tự, để dòng không chạy mất đúng lúc bấm.
     if (this.hover) {
-      const at = new Map([...this.shown.keys()].map((k, i) => [k, i]));
-      list.sort((a, b) => (at.get(a.key) ?? 1e9) - (at.get(b.key) ?? 1e9));
+      list.sort((a, b) => (this.at.get(a.key) ?? 1e9) - (this.at.get(b.key) ?? 1e9));
     }
     return list;
   }
@@ -271,47 +279,91 @@ class Grid {
     return e;
   }
   toggle(key) {
-    const e = this.shown.get(key);
-    if (!e || e.line.items.length < 2 || e.line.leaf) return;
+    const line = this.find(key);
+    if (!line || line.items.length < 2 || line.leaf) return;
     if (!this.open.delete(key)) this.open.add(key);
     render();
   }
   select(key) { this.sel = key; more = null; render(); }
-  get line() { return this.shown.get(this.sel)?.line || null; }
+  find(key) { return this.lines[this.at.get(key)] || null; }
+  get line() { return this.find(this.sel); }
   key(ev) {
-    const keys = [...this.shown.values()].filter((e) => !e.line.section).map((e) => e.line.key);
+    if (ev.target.closest('thead')) return;
+    const keys = this.lines.filter((l) => !l.section).map((l) => l.key);
     const at = keys.indexOf(this.sel);
     const go = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: keys.length - 1, PageDown: at + 15, PageUp: at - 15 }[ev.key];
     if (go !== undefined) {
       ev.preventDefault();
       this.select(keys[Math.min(keys.length - 1, Math.max(0, go))]);
-      this.shown.get(this.sel)?.tr.focus();
+      this.reveal(this.sel);
     } else if ((ev.key === 'ArrowRight' && !this.open.has(this.sel)) || (ev.key === 'ArrowLeft' && this.open.has(this.sel))) {
       ev.preventDefault(); this.toggle(this.sel);
     } else if (ev.key === 'Delete') run('stop');
   }
-  // paint chỉ sửa những ô đã đổi, để bảng vài trăm dòng cập nhật liên tục mà vẫn nhẹ.
+  // paint nhận danh sách mới, draw dựng phần đang nhìn thấy. Cả hai chỉ sửa những ô đã đổi, để cập nhật liên tục mà vẫn nhẹ.
   paint(lines, empty) {
-    const keep = new Set(lines.map((l) => l.key));
-    for (const [k, e] of this.shown) if (!keep.has(k)) { e.tr.remove(); this.shown.delete(k); }
-    if (this.sel && !keep.has(this.sel)) this.sel = null;
-    let at = this.body.firstElementChild;
-    const next = new Map();
-    const first = this.sel || lines.find((l) => !l.section)?.key;
-    for (const line of lines) {
-      const e = this.shown.get(line.key) || this.make(line);
-      e.line = line;
-      if (line.section) setText(e.td, line.name);
-      else this.update(e, line, first);
-      if (e.tr === at) at = at.nextElementSibling;
-      else this.body.insertBefore(e.tr, at);
-      next.set(line.key, e);
-    }
-    this.shown.clear();
-    for (const [k, e] of next) this.shown.set(k, e); // giữ đúng thứ tự đang hiện
+    this.lines = lines;
+    this.at = new Map(lines.map((l, i) => [l.key, i]));
+    if (this.sel && !this.at.has(this.sel)) this.sel = null;
+    setAttr(this.table, 'aria-rowcount', String(lines.length + 1));
+    this.draw(true);
     for (const c of this.cols) if (c.sum) setText(c.total, c.sum());
     this.none.hidden = lines.length > 0;
     setText(this.none, empty);
+  }
+  draw(all) {
+    const view = $('view'), seen = view.scrollTop, top = seen - SPARE * ROW, end = seen + view.clientHeight + SPARE * ROW;
+    let y = 0, over = 0, under = 0;
+    const want = [];
+    for (const l of this.lines) {
+      const next = y + tall(l);
+      if (next <= top) over = next;
+      else if (y >= end) under += tall(l);
+      else want.push(l);
+      y = next;
+    }
+    const keep = new Set(want.map((l) => l.key));
+    let lost = false;
+    for (const [k, e] of this.shown) {
+      if (keep.has(k)) continue;
+      lost ||= e.tr.contains(document.activeElement);
+      e.tr.remove(); this.shown.delete(k);
+    }
+    const first = keep.has(this.sel) ? this.sel : want.find((l) => !l.section)?.key;
+    let at = this.above.nextElementSibling;
+    for (const line of want) {
+      const old = this.shown.get(line.key), e = old || this.make(line);
+      e.line = line;
+      if (line.section) setText(e.td, line.name);
+      else if (all || !old) this.update(e, line, first);
+      setAttr(e.tr, 'aria-rowindex', String(this.at.get(line.key) + 2));
+      if (e.tr === at) at = at.nextElementSibling;
+      else this.body.insertBefore(e.tr, at);
+      this.shown.set(line.key, e);
+    }
+    for (const [gap, px] of [[this.above, over], [this.below, under]]) {
+      gap.hidden = !px;
+      gap.firstChild.style.height = `${px}px`;
+    }
+    // Giữa lúc thay dòng, bảng có thể ngắn đi trong chốc lát và trình duyệt kéo thanh cuộn ngược lên.
+    if (view.scrollTop !== seen) view.scrollTop = seen;
+    // Dòng đang giữ con trỏ bàn phím đã cuộn đi thì chuyển con trỏ sang bảng, để phím mũi tên vẫn dùng được.
+    if (lost) this.el.focus({ preventScroll: true });
+  }
+  // reveal cuộn tới một dòng rồi đặt con trỏ bàn phím vào đó.
+  reveal(key, center) {
+    const at = this.at.get(key), view = $('view');
+    if (at === undefined) return;
+    const y = this.lines.slice(0, at).reduce((t, l) => t + tall(l), 0), room = view.clientHeight - this.head.offsetHeight - ROW;
+    if (center) view.scrollTop = y - room / 2;
+    else view.scrollTop = Math.max(y - room, Math.min(y, view.scrollTop));
+    this.draw();
+    this.shown.get(key)?.tr.focus({ preventScroll: true });
+  }
+  // rest bỏ các dòng đã dựng khi người dùng sang tab khác.
+  rest() {
+    for (const e of this.shown.values()) e.tr.remove();
+    this.shown.clear();
   }
   update(e, line, first) {
     const many = line.items.length > 1 && !line.leaf;
@@ -551,7 +603,7 @@ const lockedLine = (l) => l.items.some((r) => r.lock);
 function commandsFor(l) {
   const frozen = l && isProc() && l.items.every((r) => r.susp);
   const canAct = !!l && isProc() && !lockedLine(l) && !asking;
-  const act = isProc() ? [[frozen ? 'resume' : 'suspend', canAct], ['stop', canAct]] : [];
+  const act = isProc() ? l?.items.some(isWSL) ? [['wsl', !asking]] : [[frozen ? 'resume' : 'suspend', canAct], ['stop', canAct]] : [];
   const x = l?.data, may = !!x && !x.lock && !x.prot && !asking;
   if (tab === 'startup' || tab === 'tasks') act.push([x && !x.on ? 'enable' : 'disable', may && x.from !== 'wmi']);
   if (tab === 'services') act.push([x && x.state === 'stopped' ? 'start' : 'halt', may && x.state !== 'pending' && !(x.state === 'stopped' && x.start === 'disabled')], ['mode', may], ['goProc', !!x?.pid]);
@@ -573,7 +625,7 @@ const ACT = {
     const hit = x.kind === 'startup' ? lists.startup?.find((s) => s.id === x.where) : null;
     jump(to, x.kind === 'startup' ? hit && startupKey(hit) : x.where);
   },
-  stop: () => send('stop'), suspend: () => send('suspend'), resume: () => send('resume'),
+  wsl: () => stopWSL(), stop: () => send('stop'), suspend: () => send('suspend'), resume: () => send('resume'),
   enable: () => change('enable', kindOf(), 'on'), disable: () => change('disable', kindOf(), 'off'),
   start: () => change('start', 'run', 'running'), halt: () => change('halt', 'run', 'stopped'),
   mode() {
@@ -601,9 +653,7 @@ function jump(name, key) {
   query = ''; $('search').value = ''; filter[name] = 'all';
   render();
   grids[name].select(key);
-  const e = grids[name].shown.get(key);
-  e?.tr.scrollIntoView({ block: 'center' });
-  e?.tr.focus({ preventScroll: true });
+  grids[name].reveal(key, true);
 }
 
 function renderCommands() {
@@ -655,6 +705,7 @@ function closeMenu() {
 function send(action, line) {
   return act(action, '/api/process', (l) => ({ ids: [...l.items].sort((a, b) => a.at - b.at).map((r) => r.id), action }), (l) => T.did[action](l.name), line);
 }
+const stopWSL = (line) => act('wsl', '/api/linux', () => ({}), () => T.did.wsl(), line);
 const kindOf = () => (tab === 'tasks' ? 'task' : 'startup');
 const change = (name, kind, to, line) => act(name, '/api/change', (l) => ({ kind, id: kind === 'run' || kind === 'mode' ? l.data.name : l.data.id, to }),
   (l) => T.did[name](l.name) + (kind === 'mode' && l.data.state === 'running' && to === 'disabled' ? `. ${T.stillRuns}` : ''), line);
@@ -752,7 +803,7 @@ function renderDetail() {
   setIcon(panel.icon, pathOf(l)); panel.icon.hidden = tab === 'hardware';
   setText(panel.name, l.name);
   setText(panel.sub, l.data ? l.data.about || l.sub || '' : aboutOf(l.first) || l.first.name);
-  const tip = isProc() && lockedLine(l) ? T.locked : hintOf(l);
+  const tip = isProc() && l.items.some(isWSL) ? T.wslHint : isProc() && lockedLine(l) ? T.locked : hintOf(l);
   panel.hint.hidden = !tip;
   setText(panel.hint, tip);
   for (const p of parts) {
@@ -817,6 +868,7 @@ function aboutProc(l) {
   if (r.user) proc.push([T.col.user, r.user], [T.col.admin, r.elev ? T.yes : T.no]);
   if (r.arch) proc.push([T.col.arch, r.arch]);
   if (d?.prio) proc.push([T.d.prio, T.prio[d.prio]]);
+  if (d?.linux) proc.push([T.d.linux, d.linux.join(', ') || T.d.noLinux]);
   const parts = [{ title: T.d.use, list: use }, ...(kin.length > 1 ? [{ title: T.d.kin, list: kin.slice(0, 12).map((g) => [`${nameOf(g.first)}${g.items.length > 1 ? ` (${g.items.length})` : ''}`, `${bytes(g.mem)}, CPU ${pct(g.cpu)}`]) }] : []), { title: T.d.file, list: fileFacts(d?.file, r.path, d?.cmd) }, { title: T.d.proc, list: proc }];
   if (d) parts.push({ title: T.d.net, list: [['', JSON.stringify(d.conns), () => connList(d.conns)]] });
   return parts;
@@ -1116,10 +1168,9 @@ function finding(key, path, name, tag, text, facts, buttons) {
 const groupLine = (root) => { const items = [...rows.values()].filter((r) => r.root === root), first = items.length && faceOf(items, root); return first ? { items, first, name: nameOf(first) } : null; };
 const seeGroup = (root) => { filter.procs = 'all'; go('procs'); jump('procs', root); };
 function alarmRow(x) {
-  const line = grids.safety.shown.get(x.risk.key + x.kind + x.where);
   const name = x.kind === 'proc' ? titleOf(rows.get(x.where) || x) : x.kind === 'run' ? x.value : x.kind === 'tasks' || x.kind === 'task' ? base(x.name) : x.name;
   return finding(x.risk.key + x.where, x.path, name, [T.level[x.risk.lv], x.risk.lv], x.risk.signs.map((s) => T.sign[s.k][0]).join('. '), [[T.hw.f.kind, T.kind[x.kind]], [T.col.score, String(x.risk.score)]],
-    [[T.check.see, () => { go('safety'); jump('safety', line?.line.key || x.risk.key + x.kind + x.where); }, true]]);
+    [[T.check.see, () => { go('safety'); jump('safety', x.risk.key + x.kind + x.where); }, true]]);
 }
 function heavyRow(x) {
   const l = groupLine(x.root);
@@ -1129,7 +1180,7 @@ function heavyRow(x) {
   const users = x.users ? vmNames(x.users) : '';
   const buttons = users ? [[T.check.seeUser(users), () => seeGroup(x.users[0])]] : [[T.check.seeGroup, () => seeGroup(x.root)]];
   if (!lockedLine(l) && (x.say === 'yours' || x.say === 'idle' || x.say === 'unknown')) buttons.push([T.stop, () => send('stop', l), x.say === 'idle' || x.say === 'unknown']);
-  if (users) return finding(x.root, groupLine(x.users[0]).first.path, T.check.vmName(users), null, T.check.vmText(users), why.map((k) => show[k]), buttons);
+  if (x.say === 'wsl') return finding(x.root, users ? groupLine(x.users[0]).first.path : '', T.check.vmName(users), null, T.check.vmText(users, checkup.linux), why.map((k) => show[k]), [...buttons, [T.wsl, () => stopWSL(l), true]]);
   return finding(x.root, l.first.path, l.name, null, `${aboutOf(l.first) ? `${aboutOf(l.first)}. ` : ''}${T.check.say[x.say]}`, why.map((k) => show[k]), buttons);
 }
 function spareRow(x) {
@@ -1200,6 +1251,7 @@ function refresh() {
 }
 
 function go(name) {
+  if (name !== tab) grid()?.rest();
   tab = name;
   closeMenu();
   more = null; panel = null; loadedAt = 0; checkedAt = 0;
@@ -1207,8 +1259,8 @@ function go(name) {
   renderRisk();
   setText($('title'), T.tabs[name]);
   for (const b of $('tabs').querySelectorAll('button')) setAttr(b, 'aria-current', b.dataset.tab === name ? 'page' : null);
+  $('view').scrollTop = 0; // trước khi vẽ, vì bảng chỉ dựng phần đang nhìn thấy
   render();
-  $('view').scrollTop = 0;
   refresh();
 }
 
@@ -1313,7 +1365,7 @@ function start() {
   $('search').setAttribute('aria-label', T.search);
   $('search').addEventListener('input', (e) => { query = e.target.value.trim().toLowerCase(); render(); });
   document.addEventListener('pointerdown', (e) => { if (!$('menu').contains(e.target)) closeMenu(); });
-  $('view').addEventListener('scroll', closeMenu);
+  $('view').addEventListener('scroll', () => { closeMenu(); grid()?.draw(); });
   addEventListener('blur', closeMenu);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeMenu();
@@ -1324,7 +1376,7 @@ function start() {
     list[(at + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length]?.focus();
   });
   document.addEventListener('visibilitychange', () => { render(); refresh(); });
-  new ResizeObserver(() => grid()?.fit($('view').clientWidth)).observe($('view'));
+  new ResizeObserver(() => { grid()?.fit($('view').clientWidth); grid()?.draw(); }).observe($('view'));
   setInterval(refresh, 1500);
   const saved = store.get('tab');
   go(saved in T.tabs ? saved : 'procs');

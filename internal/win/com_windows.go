@@ -48,7 +48,7 @@ func withCOM(do func() error) error {
 }
 
 // object là con trỏ tới một đối tượng COM.
-type object struct{ vtbl *[64]uintptr }
+type object struct{ vtbl *[128]uintptr }
 
 // Tham số có thể là địa chỉ biến của Go. Chỉ thị bên dưới giữ các biến đó đứng yên tới khi gọi xong,
 // nhưng chỉ có tác dụng khi phép đổi sang uintptr nằm ngay trong lời gọi.

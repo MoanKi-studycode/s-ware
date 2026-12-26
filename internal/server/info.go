@@ -45,6 +45,9 @@ func (s *Server) detail(w http.ResponseWriter, r *http.Request) {
 	}
 	d.File = tidyFile(d.File)
 	tidy(&d.CommandLine)
+	if row, ok := s.hub.find(id); ok && engine.IsWSL(&row) {
+		d.Linux = s.linux.now(s.opt.Source)
+	}
 	reply(w, d)
 }
 

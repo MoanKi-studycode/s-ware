@@ -4,6 +4,7 @@ package demo
 import (
 	"math"
 	"math/rand/v2"
+	"slices"
 	"sync"
 	"time"
 
@@ -119,6 +120,8 @@ func (m *Machine) user() {
 	m.add(5900, 3100, "Code.exe", home+`AppData\Local\Programs\Microsoft VS Code\Code.exe`, 1.4, 1, 326*mb, 34)
 	m.add(6100, 3100, "UniKeyNT.exe", `C:\Program Files\UniKey\UniKeyNT.exe`, 0, 0, 3*mb, 2)
 	m.add(2400, 850, "MsMpEng.exe", `C:\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.6-0\MsMpEng.exe`, 0.9, 0.9, 204*mb, 36).Locked = true
+	vm := m.add(6400, 850, "vmmemWSL", "", 0.3, 0.2, 4800*mb, 26)
+	vm.System, vm.Locked = true, true
 	m.add(6300, 3100, "EVKey64.exe", `D:\Tien ich\EVKey\EVKey64.exe`, 0, 0, 4*mb, 3).Suspended = true
 }
 
@@ -194,6 +197,25 @@ func (m *Machine) with(id model.ID, do func(i int, a *app)) error {
 func (m *Machine) Stop(id model.ID) error {
 	return m.with(id, func(i int, _ *app) { m.apps = append(m.apps[:i], m.apps[i+1:]...) })
 }
+
+// Linux và StopLinux giả một bản Ubuntu đang chạy.
+func (m *Machine) Linux() ([]string, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if slices.ContainsFunc(m.apps, isVM) {
+		return []string{"Ubuntu"}, nil
+	}
+	return []string{}, nil
+}
+
+func (m *Machine) StopLinux() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.apps = slices.DeleteFunc(m.apps, isVM)
+	return nil
+}
+
+func isVM(a *app) bool { return a.Name == "vmmemWSL" }
 
 func (m *Machine) Suspend(id model.ID) error {
 	return m.with(id, func(_ int, a *app) { a.Suspended = true })

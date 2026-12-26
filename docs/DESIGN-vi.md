@@ -22,18 +22,20 @@ Chọn Go vì một công cụ bảo mật càng ít phụ thuộc càng dễ ki
 | Chỉ số | Chạy nền | Đang mở giao diện |
 |---|---|---|
 | Mục tiêu CPU, trung bình trên toàn máy | dưới 0,5% | dưới 2% |
-| Đo được | 0,02% | 0,05% |
+| Đo được | 0,02% | 0,15%, gồm cả WebView2 |
 | Mục tiêu RAM riêng của `S-ware.exe` | dưới 40 MB | dưới 80 MB |
-| Đo được | 17,1 MB | 19,3 MB |
+| Đo được | 17,1 MB | 21,5 MB |
 | Chu kỳ lấy mẫu | 5 giây | 2 giây |
 
 Đo ngày 26/12/2026 trên một máy Windows 11 (bản dựng 26300, 12 luồng CPU, khoảng 270 tiến trình) với mã của v0.5.0, từ 14 đến 25 giây mỗi trường hợp, sau khi lượt kiểm tra chữ ký lúc mới mở đã xong. Lượt này tốn khoảng 5 giây CPU trên một luồng, trong chưa đầy một phút, vì phải xét cả dịch vụ, tác vụ và mục khởi động. Phải đo lại ở mỗi bản.
 
-Lần chạy đầu tiên của một file `.exe` mới, RAM có thể lên khoảng 42 MB. Phần dư là vùng đệm 32 MB cho chế độ FIPS trong thư viện chuẩn của Go. S-ware không dùng tới vùng này, và từ lần chạy sau nó không chiếm RAM nữa.
+Thư viện chuẩn của Go giữ sẵn một vùng đệm 32 MB cho chế độ FIPS. S-ware không dùng tới, nhưng phần mềm diệt virus đọc qua nó khi quét một file `.exe` mới, và từ đó vùng này chiếm RAM cho tới lúc S-ware thoát. Vì vậy S-ware trả nó lại cho Windows mỗi phút một lần.
 
 RAM riêng ở đây là phần thật sự nằm trong RAM (Private Working Set), cũng là con số Task Manager hiển thị. Cột "Commit size" cao hơn nhiều, khoảng 55 MB, vì tính cả vùng đệm nói trên dù không dùng tới.
 
-Phần hiển thị trang (WebView2) đo riêng, không tính vào bảng: khoảng 77 MB RAM và 0,05% CPU khi cửa sổ đang mở, bằng 0 khi đã đóng cửa sổ.
+Phần hiển thị trang (WebView2) đo riêng, không tính vào bảng. Khi cửa sổ đang mở nó chiếm khoảng 75 MB, nên cả S-ware vào khoảng 97 MB, so với 92 MB của Task Manager trên cùng máy. Vừa xem qua hết các tab thì có thể lên 120 MB rồi giảm lại. Thu nhỏ cửa sổ thì còn ít hơn, đóng cửa sổ thì bằng 0.
+
+Trước khi tối ưu, con số này là 199 MB. Phần lớn chỗ giảm được nằm ở giao diện, không nằm ở mã Go: bảng chỉ dựng những dòng đang nhìn thấy, tab đã rời đi thì bỏ, trang vẽ bằng CPU thay cho card đồ họa, và WebView2 được nhắc trả phần RAM lâu không dùng. Viết lại bằng Rust mà vẫn dùng WebView2 thì phần này giữ nguyên.
 
 Cách giữ mục tiêu:
 
@@ -108,6 +110,12 @@ Xóa nhầm thì không lấy lại được, nên phần này thà bỏ sót:
 ### Tuổi thọ ổ SSD
 
 Mỗi ngày S-ware ghi lại một lần lượng đã ghi và phần trăm hao mòn mà ổ tự báo. Đủ 7 ngày thì tính lượng ghi trung bình của tối đa 30 ngày gần nhất, rồi suy ra ngày hết tuổi thọ. Chưa đủ thì chỉ nói số giờ bật máy còn lại, tính theo cả đời ổ. Đây là ước tính, không phải ngày ổ hỏng: ổ có thể chạy lâu hơn nhiều hoặc hỏng sớm hơn.
+
+### Tắt máy ảo WSL
+
+Tiến trình `vmmemWSL` thuộc về Windows nên không dừng thẳng được, kể cả bằng quyền quản trị. Cách đúng là `wsl --shutdown`, và lệnh này không cần quyền gì. S-ware nêu tên các bản Linux sẽ bị dừng rồi mới chạy lệnh.
+
+Có trường hợp mọi bản Linux đã tắt, `vmwp.exe` cũng đã thoát, mà Windows vẫn giữ RAM của máy ảo. S-ware chờ 15 giây để xem RAM có được trả lại không. Nếu không, nó hỏi thêm một lần rồi khởi động lại dịch vụ WSL bằng quyền quản trị. Vẫn không được thì nói là phải khởi động lại máy, không báo là đã xong.
 
 ## Quản lý ứng dụng và dịch vụ
 

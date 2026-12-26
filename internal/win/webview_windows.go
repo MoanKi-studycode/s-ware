@@ -25,6 +25,7 @@ var (
 	iidEnvironmentDone  = syscall.GUID{Data1: 0x4E8A3389, Data2: 0xC9D8, Data3: 0x4BD2, Data4: [8]byte{0xB6, 0xB5, 0x12, 0x4F, 0xEE, 0x6C, 0xC1, 0x4D}}
 	iidControllerDone   = syscall.GUID{Data1: 0x6C4819F3, Data2: 0xC9B7, Data3: 0x4260, Data4: [8]byte{0x81, 0x27, 0xC9, 0xF5, 0xBD, 0xE7, 0xF6, 0x8C}}
 	iidController2      = syscall.GUID{Data1: 0xC979903E, Data2: 0xD4CA, Data3: 0x4228, Data4: [8]byte{0x92, 0xEB, 0x47, 0xEE, 0x3F, 0xA9, 0x6E, 0xAB}}
+	iidWebView19        = syscall.GUID{Data1: 0x6921F954, Data2: 0x79B0, Data3: 0x437F, Data4: [8]byte{0xA9, 0x97, 0xC8, 0x58, 0x11, 0x89, 0x7C, 0x68}}
 	iidWebViewSettings9 = syscall.GUID{Data1: 0x0528A73B, Data2: 0xE92D, Data3: 0x49F4, Data4: [8]byte{0x92, 0x7A, 0xE5, 0x47, 0xDD, 0xDA, 0xA3, 0x7D}}
 	webViewLibrary      = sync.OnceValues(loadWebView)
 	procLoadLibraryEx   = kernel32.NewProc("LoadLibraryExW")
@@ -111,7 +112,10 @@ func newWaiter(iid *syscall.GUID, done func(result, object uintptr)) uintptr {
 func dropWaiter(at uintptr) { syscall.SyscallN(waiters[at].vtbl[2], at) }
 
 // view là một trang web nằm trong cửa sổ.
-type view struct{ env, controller, page *object }
+type view struct {
+	env, controller, page *object
+	hidden                bool
+}
 
 type rect struct{ left, top, right, bottom int32 }
 
@@ -156,9 +160,12 @@ func openView(hwnd uintptr, dir, url string, ready func(*view, error)) {
 	// mọi địa chỉ khác được trỏ vào một proxy không tồn tại. Riêng dữ liệu chẩn đoán mà WebView2 gửi cho Microsoft thì
 	// không có tham số nào tắt được, xem docs/DESIGN-vi.md. Biến môi trường này cũng là chỗ chương trình khác có thể chèn
 	// tham số vào, nên luôn ghi đè; xong thì xóa để tiến trình con không thừa hưởng.
+	//
+	// Trang chỉ có chữ và vài đường biểu đồ nên vẽ bằng CPU là đủ. Dùng card đồ họa tốn thêm khoảng 20 MB RAM và 130 MB bộ nhớ
+	// xin trước, mà CPU không giảm.
 	const arguments = "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"
 	os.Setenv(arguments, "--disable-background-networking --disable-component-update --disable-domain-reliability --no-pings "+
-		"--proxy-server=http://127.0.0.1:9 --disable-features=AsyncDns,DnsOverHttpsUpgrade,msSmartScreenProtection")
+		"--disable-gpu --proxy-server=http://127.0.0.1:9 --disable-features=AsyncDns,DnsOverHttpsUpgrade,msSmartScreenProtection")
 	defer os.Unsetenv(arguments)
 	const installed = 0
 	r, _, _ := syscall.SyscallN(create, 1, installed, uintptr(unsafe.Pointer(wide(dir))), 0, w)
@@ -217,6 +224,28 @@ func (v *view) setup(url string) error {
 	return v.page.call(navigate, uintptr(unsafe.Pointer(wide(url))))
 }
 
+// thrift bảo WebView2 trả bớt RAM. Bản WebView2 cũ không có lựa chọn này thì bỏ qua.
+func (v *view) thrift(on bool) {
+	const query, setMemoryTarget, normal, low = 0, 120, 0, 1
+	level := uintptr(normal)
+	if on {
+		level = low
+	}
+	if p, err := v.page.child(query, uintptr(unsafe.Pointer(&iidWebView19))); err == nil {
+		p.call(setMemoryTarget, level)
+		p.release()
+	}
+}
+
+// tidy nhắc trang trả phần RAM đã lâu không dùng rồi trở lại mức thường. WebView2 giữ mọi thứ từng cần, kể cả các tab đã rời đi,
+// nên không nhắc thì con số chỉ có tăng. Làm thưa, vì mỗi lần đều tốn chút CPU.
+func (v *view) tidy() {
+	if v != nil && v.page != nil && !v.hidden {
+		v.thrift(true)
+		v.thrift(false)
+	}
+}
+
 func (v *view) place(r rect) {
 	const setBounds = 6
 	if v != nil && v.controller != nil {
@@ -236,6 +265,10 @@ func (v *view) show(on bool) {
 			visible = 1
 		}
 		v.controller.call(setVisible, visible)
+		if v.page != nil && v.hidden == on {
+			v.hidden = !on
+			v.thrift(!on)
+		}
 	}
 }
 

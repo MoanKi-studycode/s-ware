@@ -22,18 +22,20 @@ Go was chosen because a security tool with fewer dependencies is easier to audit
 | Metric | In the background | With the interface open |
 |---|---|---|
 | CPU target, average across the whole machine | below 0.5% | below 2% |
-| Measured | 0.02% | 0.05% |
+| Measured | 0.02% | 0.15%, including WebView2 |
 | Private RAM target for `S-ware.exe` | below 40 MB | below 80 MB |
-| Measured | 17.1 MB | 19.3 MB |
+| Measured | 17.1 MB | 21.5 MB |
 | Sampling interval | 5 seconds | 2 seconds |
 
 Measured on 26 December 2026 on one Windows 11 machine (build 26300, 12 CPU threads, about 270 processes) with the v0.5.0 code, over 14 to 25 seconds in each case, after the first round of signature checks was done. That round costs about 5 seconds of CPU on one thread, spread over less than a minute, because it covers services, tasks and startup items too. Every version must be measured again.
 
-The first time a new `.exe` runs, RAM can reach about 42 MB. The extra part is a 32 MB buffer for FIPS mode in Go's standard library. S-ware doesn't use it, and from the second run on it no longer takes up RAM.
+Go's standard library reserves a 32 MB buffer for FIPS mode. S-ware never uses it, but antivirus software reads through it when it scans a new `.exe`, and from then on it takes up RAM until S-ware quits. S-ware therefore gives it back to Windows once a minute.
 
 RAM here means the part that is actually in memory (Private Working Set), the same number Task Manager shows. The "Commit size" column is much higher, about 55 MB, because it counts the buffer above even though it is never used.
 
-The part that draws the page (WebView2) is measured separately and is not included: about 77 MB of RAM and 0.05% CPU with the window open, and nothing once the window is closed.
+The part that draws the page (WebView2) is measured separately and is not in the table. With the window open it takes about 75 MB, so S-ware as a whole is at about 97 MB, compared with 92 MB for Task Manager on the same computer. Right after visiting every tab it can reach 120 MB before it drops again. A minimized window takes less, and a closed window takes nothing.
+
+Before this work the total was 199 MB. Most of the savings are in the interface, not in the Go code: tables build only the rows in view, tabs you leave are dropped, the page is drawn by the CPU instead of the graphics card, and WebView2 is reminded to return RAM it has not used for a while. A rewrite in Rust that still used WebView2 would not change this part.
 
 How to stay within the targets:
 
@@ -108,6 +110,12 @@ A wrong deletion cannot be undone, so this part prefers to miss things:
 ### SSD life
 
 Once a day S-ware records the amount written and the wear percentage that the drive reports. After 7 days it averages the writes over up to 30 recent days and works out when the drive reaches its end of life. Before that it only gives the remaining hours of use, judging by the whole life of the drive. This is an estimate, not the day the drive fails: it may last much longer or fail earlier.
+
+### Turning off the WSL virtual machine
+
+The `vmmemWSL` process belongs to Windows and cannot be stopped directly, not even with administrator rights. The right way is `wsl --shutdown`, which needs no special rights. S-ware names the Linux distributions that will be stopped before it runs the command.
+
+Sometimes every distribution is off and `vmwp.exe` has exited, yet Windows still holds the RAM of the virtual machine. S-ware waits 15 seconds to see whether the RAM comes back. If not, it asks once more and restarts the WSL service with administrator rights. If that does not help either, it says that the computer must be restarted and does not claim success.
 
 ## Managing apps and services
 

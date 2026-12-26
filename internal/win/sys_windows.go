@@ -2,9 +2,12 @@
 package win
 
 import (
+	"context"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -35,6 +38,19 @@ var (
 // dll nạp thư viện bằng đường dẫn tuyệt đối trong System32, để DLL giả đặt cạnh S-ware.exe
 // (thường là thư mục tải về) không được nạp thay.
 func dll(name string) *syscall.LazyDLL { return syscall.NewLazyDLL(sysDir + `\` + name) }
+
+// run chạy một công cụ có sẵn trong System32 và trả về những gì nó in ra. Dùng đường dẫn tuyệt đối và môi trường sạch, vì biến
+// môi trường của người dùng có thể đã bị sửa để trỏ sang chỗ khác.
+func run(limit time.Duration, name string, args ...string) ([]byte, error) {
+	const noWindow = 0x08000000
+	ctx, stop := context.WithTimeout(context.Background(), limit)
+	defer stop()
+	cmd := exec.CommandContext(ctx, sysDir+`\`+name, args...)
+	cmd.Dir = sysDir
+	cmd.Env = []string{"SystemRoot=" + filepath.Dir(sysDir), "PATH=" + sysDir, "WSL_UTF8=1"}
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: noWindow}
+	return cmd.Output()
+}
 
 func systemDir() string {
 	buf := make([]uint16, 300)
