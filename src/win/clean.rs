@@ -33,10 +33,10 @@ fn stopped(stop: &Stop) -> Result<(), Fail> {
 }
 
 /// Hạ mức ưu tiên của luồng đang chạy, để quét ổ đĩa không làm khựng thứ người dùng đang mở.
-struct BelowNormal;
+pub(super) struct BelowNormal;
 
 impl BelowNormal {
-    fn start() -> Self {
+    pub(super) fn start() -> Self {
         unsafe { SetThreadPriority(GetCurrentThread(), -1) };
         BelowNormal
     }

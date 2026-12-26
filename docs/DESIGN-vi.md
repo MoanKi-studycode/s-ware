@@ -122,6 +122,16 @@ Xóa nhầm thì không lấy lại được, nên phần này thà bỏ sót:
 - Trình duyệt chỉ mất bộ nhớ đệm, và chỉ khi nó đang đóng.
 - Không dọn registry và Prefetch, vì việc đó không làm máy nhanh hơn mà có thể gây lỗi.
 
+### Thứ gì chiếm ổ đĩa
+
+S-ware chỉ đọc danh sách thư mục bằng quyền của người dùng. Nó không mở file nào và không có nút xóa: việc biết thứ gì còn cần là của bạn, còn phần dọn an toàn đã có ở tab Quét và dọn.
+
+- **Con số là phần thật sự nằm trên ổ.** File nén và file chỉ có trên OneDrive tính theo chỗ chúng đang chiếm. Một file mang nhiều tên chỉ tính một lần; nếu không, thư mục Windows sẽ trông lớn hơn thật nhiều GB. Ngoài thư mục Windows, chỉ file từ 1 MB mới được dò tên thứ hai.
+- **Không đi theo liên kết**, và không liệt kê thư mục chỉ có trên mạng, vì làm vậy là bắt chương trình đồng bộ gọi máy chủ. Ổ mạng không được đo.
+- **Ít tốn RAM.** Chỉ thư mục và file từ 10 MB được giữ lại, phần nhỏ hơn gộp thành một con số. Đo ngày 27/12/2026 trên ổ C: có 825.000 file, S-ware lên tới 73 MB trong lúc đo rồi về lại khoảng 35 MB. Lần đầu mất 28 giây, lần sau khoảng 5 giây vì Windows đã nhớ sẵn danh sách.
+- **Phần không xem được** là hiệu giữa số Windows báo đã dùng và tổng đo được, gồm điểm khôi phục, dữ liệu của hệ thống file và thư mục cần quyền quản trị. Con số này luôn được hiện để tổng khớp với ổ đĩa.
+- **Lời giải thích dựa vào tên và chỗ nằm**, không phải căn cứ để xóa. Thư mục hệ thống chỉ được nhận ra trên ổ chứa Windows, và thư mục `target` chỉ được coi là bản build khi bên trong có `debug` hoặc `release`.
+
 ### Tuổi thọ ổ SSD
 
 Mỗi ngày S-ware ghi lại một lần lượng đã ghi và phần trăm hao mòn mà ổ tự báo. Đủ 7 ngày thì tính lượng ghi trung bình của tối đa 30 ngày gần nhất, rồi suy ra ngày hết tuổi thọ. Chưa đủ thì chỉ nói số giờ bật máy còn lại, tính theo cả đời ổ. Đây là ước tính, không phải ngày ổ hỏng: ổ có thể chạy lâu hơn nhiều hoặc hỏng sớm hơn.

@@ -122,6 +122,16 @@ A wrong deletion cannot be undone, so this part prefers to miss things:
 - Browsers lose only their cache, and only while they are closed.
 - The registry and Prefetch are not cleaned, because that does not make a PC faster and can break things.
 
+### What fills the drive
+
+S-ware only reads folder listings with the user's own rights. It opens no files and has no delete button: only you know what you still need, and safe cleaning already lives in the Scan and clean tab.
+
+- **Sizes are what is really on the drive.** Compressed files and files that only exist on OneDrive count for the room they take. A file with several names counts once; otherwise the Windows folder would look many GB larger than it is. Outside the Windows folder, only files of 1 MB or more are checked for a second name.
+- **Links are not followed**, and folders that only exist online are not listed, because that makes the sync program contact its server. Network drives are not measured.
+- **Low memory use.** Only folders and files of 10 MB or more are kept; anything smaller is merged into one number. Measured on 2026-12-27 on a C: drive with 825,000 files, S-ware rose to 73 MB while measuring and returned to about 35 MB. The first run took 28 seconds, later ones about 5 seconds because Windows remembers the listing.
+- **The part that is not visible** is the difference between what Windows reports as used and what was measured. It covers restore points, file system data and folders that need administrator rights. It is always shown so the total matches the drive.
+- **Explanations go by name and location**, and are not a reason to delete anything. System folders are only recognized on the drive that holds Windows, and a `target` folder only counts as build output when it contains `debug` or `release`.
+
 ### SSD life
 
 Once a day S-ware records the amount written and the wear percentage that the drive reports. After 7 days it averages the writes over up to 30 recent days and works out when the drive reaches its end of life. Before that it only gives the remaining hours of use, judging by the whole life of the drive. This is an estimate, not the day the drive fails: it may last much longer or fail earlier.

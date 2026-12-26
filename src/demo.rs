@@ -625,6 +625,66 @@ impl Source for Demo {
         Ok(out)
     }
 
+    fn volumes(&self) -> Vec<Volume> {
+        let one = |name: &str, label: &str, total: u64, free: u64| Volume {
+            name: name.into(),
+            label: label.into(),
+            total: total << 30,
+            free: free << 30,
+            system: name == "C:",
+        };
+        vec![one("C:", "Windows", 476, 31), one("D:", "Dữ liệu", 931, 512)]
+    }
+
+    fn space(&self, drive: &str, stop: &Stop, seen: &dyn Fn(u64, u64)) -> Result<Space, Fail> {
+        let volume = self.volumes().into_iter().find(|v| *v.name == *drive).ok_or(Fail::Gone)?;
+        let used = volume.total - volume.free;
+        Demo::count(stop, &|n| seen(n as u64 * 30, used / 22080 * n as u64))?;
+        let at = now_ms();
+        let file = |name: &str, mb: u64| Place { name: name.into(), bytes: mb * MB, files: 1, at, ..Default::default() };
+        let dir = |name: &str, small: u64, inside: Vec<Place>| Place {
+            name: name.into(),
+            dir: true,
+            bytes: small * MB + inside.iter().map(|x| x.bytes).sum::<u64>(),
+            files: small / 2 + inside.iter().map(|x| x.files).sum::<u64>(),
+            at,
+            inside,
+        };
+        let root = if volume.system {
+            let local =
+                vec![dir("Temp", 3400, vec![]), dir("Packages", 5200, vec![]), dir("Google", 0, vec![dir("Chrome", 0, vec![dir("User Data", 6100, vec![])])])];
+            let me = vec![
+                dir("Videos", 0, vec![file("dam-cuoi-4k.mp4", 48200), file("quay-man-hinh.mkv", 21700)]),
+                dir(
+                    "code",
+                    0,
+                    vec![
+                        dir("shop", 210, vec![dir("node_modules", 1900, vec![])]),
+                        dir("may-tinh", 12, vec![dir("target", 0, vec![dir("debug", 7400, vec![])])]),
+                    ],
+                ),
+                dir("AppData", 0, vec![dir("Local", 900, local), dir("Roaming", 4300, vec![])]),
+                dir("Downloads", 640, vec![file("Win11_VietNam.iso", 6300), file("CaiDat.exe", 890)]),
+            ];
+            vec![
+                dir("Users", 0, vec![dir("An", 120, me)]),
+                dir("Program Files", 21000, vec![dir("Steam", 400, vec![dir("steamapps", 96000, vec![])])]),
+                dir("Windows", 9000, vec![dir("System32", 9200, vec![]), dir("WinSxS", 8100, vec![])]),
+                file("hiberfil.sys", 12800),
+                file("pagefile.sys", 9700),
+            ]
+        } else {
+            vec![dir("Ảnh", 61000, vec![]), dir("VMs", 0, vec![file("ubuntu.vhdx", 88000)])]
+        };
+        let mut s = Space { volume, root: dir(&format!(r"{drive}\"), 300, root), blind: 214, at };
+        fn sort(x: &mut Place) {
+            x.inside.sort_by_key(|i| std::cmp::Reverse(i.bytes));
+            x.inside.iter_mut().for_each(sort);
+        }
+        sort(&mut s.root);
+        Ok(s)
+    }
+
     fn clean(&self, picked: &[Junk], stop: &Stop) -> (u64, Result<(), Fail>) {
         let list = match self.junk(stop, &|_| ()) {
             Ok(l) => l,

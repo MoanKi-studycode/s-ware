@@ -18,6 +18,7 @@ impl Tab {
         match self {
             Check => "M9 2.5a6.5 6.5 0 1 0 6.2 4.5M6 9l2.5 2.5L15.5 4",
             Sweep => "M10.5 2.5 8 9.5M5 9.5h7l1.5 6H3.5zM7 12.5v3M10 12.5v3",
+            Space => "M2 10l2-6h10l2 6v5H2zM2 10h14M12 12.5h1.5",
             Procs => "M3 3h5v5H3zM11 3h4v5h-4zM3 11h5v4H3zM11 11h4v4h-4z",
             Perf => "M2 10h3l2-6 4 11 2-5h3",
             Boot => "M9 2v7M5 4.5a6 6 0 1 0 8 0",
@@ -141,6 +142,7 @@ impl Ui {
             Perf => self.draw_perf(body),
             Check => self.draw_check(body),
             Sweep => self.draw_sweep(body),
+            Space => self.draw_space(body),
             _ => self.draw_grid(body),
         }
     }
@@ -338,29 +340,13 @@ impl Ui {
         let mut left = page.x + 18.0 + w + 16.0;
         if self.tab == Procs {
             let texts = ["app", "time"].map(|k| (k, tr(&format!("views.{k}"))));
-            let ws = texts.map(|t| g.width(t.1, Font::Bold) + 24.0);
-            self.c.round(rect(left, mid - 16.0, ws[0] + ws[1] + 4.0, 32.0), 6.0, p.hover);
-            let mut x = left + 2.0;
-            for ((k, text), w) in texts.into_iter().zip(ws) {
-                let on = self.by_time == (k == "time");
-                let r = rect(x, mid - 14.0, w, 28.0);
-                let key = format!("view:{k}");
-                if on {
-                    self.c.round(r, 4.0, p.surface);
-                    self.c.frame(r, 4.0, 1.0, p.line);
-                }
-                let ink = if on || self.look(&key).hot { p.ink } else { p.muted };
-                self.c.text(text, r, if on { Font::Bold } else { Font::Body }, ink, Align::Center);
-                let h = self.push(r, &key, move |ui| {
-                    ui.by_time = k == "time";
-                    ui.save("group", k);
-                    ui.scroll_to(VIEW, 0.0);
-                    ui.stale();
-                });
-                (h.tip, h.name) = (tr(&format!("viewTip.{k}")).into(), text.into());
-                x += w;
-            }
-            left = x + 16.0;
+            let now = if self.by_time { "time" } else { "app" };
+            left += self.choices(left, mid, &texts, now, |ui, k| {
+                ui.by_time = k == "time";
+                ui.save("group", k);
+                ui.scroll_to(VIEW, 0.0);
+                ui.stale();
+            }) + 14.0;
         }
         if !self.tab.listed() {
             return y + tall;
@@ -425,6 +411,29 @@ impl Ui {
             x -= 4.0;
         }
         y + tall
+    }
+
+    /// Vài cách xem đứng cạnh nhau, chọn một. Trả về bề rộng.
+    pub fn choices(&mut self, x: f32, mid: f32, list: &[(&'static str, &'static str)], now: &str, go: fn(&mut Ui, &'static str)) -> f32 {
+        let p = self.p;
+        let ws: Vec<f32> = list.iter().map(|t| self.c.gear.width(t.1, Font::Bold) + 24.0).collect();
+        let all = ws.iter().sum::<f32>() + 4.0;
+        self.c.round(rect(x, mid - 16.0, all, 32.0), 6.0, p.hover);
+        let mut at = x + 2.0;
+        for ((k, text), w) in list.iter().copied().zip(ws) {
+            let r = rect(at, mid - 14.0, w, 28.0);
+            let key = format!("view:{k}");
+            if k == now {
+                self.c.round(r, 4.0, p.surface);
+                self.c.frame(r, 4.0, 1.0, p.line);
+            }
+            let ink = if k == now || self.look(&key).hot { p.ink } else { p.muted };
+            self.c.text(text, r, if k == now { Font::Bold } else { Font::Body }, ink, Align::Center);
+            let h = self.push(r, &key, move |ui| go(ui, k));
+            (h.tip, h.name) = (tr(&format!("viewTip.{k}")).into(), text.into());
+            at += w;
+        }
+        all
     }
 
     /// Lời nhắc hiện ở mọi tab: đang có chương trình lạ, hoặc phần mềm điều khiển từ xa.

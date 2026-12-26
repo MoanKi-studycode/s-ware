@@ -16,6 +16,7 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 ### Thêm
 
 - Cài và gỡ im lặng bằng `--silent`, để dùng được với winget. Windows vẫn hỏi quyền quản trị.
+- Tab Dung lượng cho biết thư mục và file nào chiếm nhiều chỗ nhất trên từng ổ, và những thứ thường thu gọn được kèm cách làm an toàn.
 - Tab Dịch vụ cho biết từng dịch vụ làm gì bằng một câu dễ hiểu, kèm hình theo loại việc.
 - Ứng dụng Store trong tab Ứng dụng khởi động có biểu tượng, nhà phát hành, và cho biết có đang chạy không.
 - Tab An toàn liệt kê những gì đã kiểm tra. Tab Quét và dọn cho biết sẽ xem những chỗ nào và nhớ kết quả lần quét trước.

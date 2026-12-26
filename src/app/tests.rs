@@ -129,6 +129,12 @@ impl Source for Fake {
         self.note(format!("trash {}", x.path));
         Ok(())
     }
+    fn volumes(&self) -> Vec<Volume> {
+        vec![]
+    }
+    fn space(&self, _: &str, _: &Stop, _: &dyn Fn(u64, u64)) -> Result<Space, Fail> {
+        Err(Fail::Gone)
+    }
     fn settings(&self, _: &str) -> Result<(), Fail> {
         Ok(())
     }

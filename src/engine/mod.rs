@@ -6,6 +6,7 @@ pub mod checkup;
 mod family;
 pub mod game;
 pub mod health;
+pub mod places;
 pub mod rules;
 pub mod signs;
 pub mod slow;

@@ -12,6 +12,7 @@ pub mod pane;
 pub mod perf;
 pub mod setup;
 pub mod shell;
+pub mod space;
 pub mod svc;
 pub mod sweep;
 pub mod theme;
@@ -39,6 +40,7 @@ use theme::{DARK, LIGHT, Palette};
 pub enum Tab {
     Check,
     Sweep,
+    Space,
     Procs,
     Perf,
     Boot,
@@ -51,13 +53,13 @@ pub enum Tab {
 }
 use Tab::*;
 
-pub const TABS: [Tab; 11] = [Check, Sweep, Procs, Perf, Boot, Services, Tasks, Safety, Hardware, Details, History];
+pub const TABS: [Tab; 12] = [Check, Sweep, Space, Procs, Perf, Boot, Services, Tasks, Safety, Hardware, Details, History];
 /// Thanh bên chia bốn cụm: xem máy, mở tắt, an toàn, tra cứu.
-const NAV: [&[Tab]; 4] = [&[Check, Sweep, Procs, Perf], &[Boot, Services, Tasks], &[Safety, Hardware], &[Details, History]];
+const NAV: [&[Tab]; 4] = [&[Check, Sweep, Space, Procs, Perf], &[Boot, Services, Tasks], &[Safety, Hardware], &[Details, History]];
 
 impl Tab {
     pub fn key(self) -> &'static str {
-        ["check", "sweep", "procs", "perf", "startup", "services", "tasks", "safety", "hardware", "details", "history"][self as usize]
+        ["check", "sweep", "space", "procs", "perf", "startup", "services", "tasks", "safety", "hardware", "details", "history"][self as usize]
     }
     pub fn from(key: &str) -> Option<Tab> {
         TABS.into_iter().find(|t| t.key() == key)
@@ -65,9 +67,9 @@ impl Tab {
     pub fn name(self) -> &'static str {
         tr(&format!("tabs.{}", self.key()))
     }
-    /// Có bảng danh sách không. Kiểm tra máy, Quét và dọn, Hiệu năng là các trang riêng.
+    /// Có bảng danh sách không. Kiểm tra máy, Quét và dọn, Dung lượng, Hiệu năng là các trang riêng.
     pub fn listed(self) -> bool {
-        !matches!(self, Check | Sweep | Perf)
+        !matches!(self, Check | Sweep | Space | Perf)
     }
     pub fn procs(self) -> bool {
         matches!(self, Procs | Details)
@@ -187,6 +189,7 @@ pub struct Ui {
     pub perf: perf::Perf,
     pub check: check::Check,
     pub sweep: sweep::Sweep,
+    pub room: space::Room,
 }
 
 pub fn hash(s: &str) -> u64 {
@@ -266,6 +269,7 @@ impl Ui {
             perf: Default::default(),
             check: Default::default(),
             sweep: Default::default(),
+            room: Default::default(),
             app,
         };
         ui.go(tab);
@@ -443,6 +447,7 @@ impl Ui {
         }
         match t {
             Check => self.load_check(),
+            Space => self.load_space(),
             t if t.listed() && !t.procs() => self.load(t),
             _ => {}
         }
@@ -795,6 +800,7 @@ impl Ui {
         const ENTER: u32 = 13;
         const ESC: u32 = 27;
         const SPACE: u32 = 32;
+        const BACK: u32 = 8;
         const UP: u32 = 38;
         const DOWN: u32 = 40;
         self.tipped = false;
@@ -841,6 +847,7 @@ impl Ui {
                 self.ring = false;
                 self.focus = 0;
             }
+            BACK if self.tab == Space => return self.space_up(),
             _ => return self.tab.listed() && self.grid_key(vk),
         }
         true

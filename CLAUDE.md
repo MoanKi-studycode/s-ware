@@ -53,6 +53,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/engine/family.rs` | Gom tiến trình thành nhóm theo chương trình đã mở chúng |
 | `src/engine/checkup.rs` | Mức dùng trung bình, thứ đang làm máy nặng, thứ tắt được |
 | `src/engine/autorun.rs`, `slow.rs`, `game.rs`, `wear.rs` | Mục tự chạy mới, đợt máy nặng, thứ tạm dừng được khi chơi game, tuổi thọ ổ SSD |
+| `src/engine/places.rs` | Nhận ra thư mục quen để giải thích nó là gì; câu chữ nằm ở khóa `place.` |
 | `src/app` | Phần giữa: nhớ, hỏi lại rồi mới làm |
 | `src/app/source.rs` | Trait `Source`: máy thật hoặc máy mô phỏng |
 | `src/app/act.rs` | Mọi việc làm thay đổi máy |
@@ -66,6 +67,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/ui/grid.rs`, `lines.rs`, `pane.rs` | Bảng, từng dòng của bảng, bảng chi tiết bên phải |
 | `src/ui/svc.rs` | Mỗi dịch vụ làm gì và hình của nó; câu chữ nằm ở khóa `does.` |
 | `src/ui/check.rs`, `perf.rs`, `sweep.rs` | Tab Kiểm tra máy, Hiệu năng, Quét và dọn |
+| `src/ui/space.rs` | Tab Dung lượng |
 | `src/ui/tray.rs` | Khay hệ thống và bảng xem nhanh |
 | `src/ui/setup.rs` | Cửa sổ của bộ cài |
 | `src/win/ffi.rs` | Khai báo hàm Windows, và test kích thước struct |
@@ -78,6 +80,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/win/posture.rs`, `deep.rs`, `blocklist.rs` | Chỗ mã độc hay bám, soi tiến trình, driver bị Microsoft chặn |
 | `src/win/perf.rs`, `hw.rs` | Số liệu hiệu năng, tình trạng phần cứng |
 | `src/win/watch.rs`, `clean.rs`, `linux.rs`, `install.rs` | Báo mục tự chạy mới, dọn và quét, WSL, cài và gỡ |
+| `src/win/space.rs` | Đo thư mục và file chiếm bao nhiêu chỗ trên ổ |
 | `src/win/share.rs` | Vùng nhớ chung để S-ware có quyền quản trị trả kết quả về |
 | `src/win/traffic.rs` | Tách byte gửi và nhận bằng ETW, phần có quyền quản trị chạy tới khi người dùng tắt |
 | `src/win/com.rs`, `xml.rs`, `reg.rs` | COM và WMI, XML, registry |
@@ -139,7 +142,7 @@ Mọi thứ thuộc giao diện (cửa sổ, khay, bộ cài) chạy ở luồng
 
 ## Tình trạng
 
-**Đã xong phần mã tới v0.6.0**, bản viết lại từ Go và WebView2 sang Rust và Win32. Đã có: mười một tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, báo mục mới tự chạy, nhật ký máy nặng, chế độ chơi game, quét file lạ và dọn máy, khay hệ thống, bộ cài, máy mô phỏng. Chưa có: hỗ trợ trình đọc màn hình, tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán".
+**Đã xong phần mã tới v0.6.0**, bản viết lại từ Go và WebView2 sang Rust và Win32. Đã có: mười hai tab trên dữ liệu thật, chấm điểm, chữ ký số, gói Store, bảy nhóm, xem dịch vụ, tác vụ, mục khởi động và bộ kích hoạt WMI, DLL giả, driver có lỗ hổng, lưu lượng mạng, sức khỏe phần cứng, tiếng Anh, dừng và tạm dừng, bật tắt và hoàn tác, báo mục mới tự chạy, nhật ký máy nặng, chế độ chơi game, quét file lạ và dọn máy, xem thứ gì chiếm ổ đĩa, khay hệ thống, bộ cài, máy mô phỏng. Chưa có: hỗ trợ trình đọc màn hình, tìm tiến trình ẩn, kiểm tra hàm bị móc, nút "Lưu báo cáo chẩn đoán".
 
 - Việc của từng bản nằm trong `docs/ROADMAP-vi.md`, quyết định và lý do nằm trong `docs/DESIGN-vi.md`.
 - Số phiên bản chỉ nằm ở `Cargo.toml`.

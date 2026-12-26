@@ -242,7 +242,7 @@ impl Ui {
         y + h + 1.0
     }
 
-    fn settings(&mut self, page: &'static str) {
+    pub fn settings(&mut self, page: &'static str) {
         self.work(
             move |a| a.src.settings(page),
             |ui, r| {

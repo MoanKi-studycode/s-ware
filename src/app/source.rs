@@ -3,7 +3,7 @@
 use crate::model::*;
 use crate::win::clean::Stop;
 use crate::win::window::Icon;
-use crate::win::{Machine, Sampler, change, clean, detail, hw, linux, procs, watch};
+use crate::win::{Machine, Sampler, change, clean, detail, hw, linux, procs, space, watch};
 use std::sync::Arc;
 
 /// Phần lấy mẫu, chỉ dùng trong một luồng.
@@ -38,6 +38,9 @@ pub trait Source: Send + Sync {
     fn clean(&self, list: &[Junk], stop: &Stop) -> (u64, Result<(), Fail>);
     fn trash(&self, x: &Stray) -> Result<(), Fail>;
     fn settings(&self, page: &str) -> Result<(), Fail>;
+    fn volumes(&self) -> Vec<Volume>;
+    /// Đo xem thứ gì chiếm ổ đĩa. seen nhận số file và số byte đã thấy.
+    fn space(&self, drive: &str, stop: &Stop, seen: &dyn Fn(u64, u64)) -> Result<Space, Fail>;
     fn linux(&self) -> Result<Vec<String>, Fail>;
     fn stop_linux(&self) -> Result<(), Fail>;
     /// Bật hoặc tắt việc đếm riêng byte gửi và byte nhận của từng tiến trình.
@@ -115,6 +118,12 @@ impl Source for Arc<Machine> {
     }
     fn settings(&self, page: &str) -> Result<(), Fail> {
         clean::settings(page)
+    }
+    fn volumes(&self) -> Vec<Volume> {
+        space::volumes()
+    }
+    fn space(&self, drive: &str, stop: &Stop, seen: &dyn Fn(u64, u64)) -> Result<Space, Fail> {
+        Machine::space(self, drive, stop, seen)
     }
     fn linux(&self) -> Result<Vec<String>, Fail> {
         linux::running()

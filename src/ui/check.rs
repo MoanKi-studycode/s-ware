@@ -140,11 +140,16 @@ impl Ui {
     }
 
     pub fn heading(&mut self, x: f32, y: f32, w: f32, title: &str, note: &str) -> f32 {
+        self.heading_in(x, y, w, title, note, w)
+    }
+
+    /// Như `heading`, nhưng chữ chỉ rộng tới room để chừa chỗ cho thứ nằm bên phải.
+    pub fn heading_in(&mut self, x: f32, y: f32, w: f32, title: &str, note: &str, room: f32) -> f32 {
         self.c.hline(x, y, w, self.p.line);
         let mut y = y + 20.0;
-        y += self.c.para(title, x, y, w, Font::Head, self.p.ink);
+        y += self.c.para(title, x, y, room, Font::Head, self.p.ink);
         if !note.is_empty() {
-            y += 4.0 + self.c.para(note, x, y + 4.0, w.min(640.0), Font::Body, self.p.muted);
+            y += 4.0 + self.c.para(note, x, y + 4.0, room.min(640.0), Font::Body, self.p.muted);
         }
         y + 8.0
     }
