@@ -81,7 +81,7 @@ Mục Kiểm tra máy là các luật chạy ngay trên máy, không phải mô 
 
 ### Báo khi có mục mới tự chạy
 
-S-ware nhờ Windows báo khi khóa registry, thư mục Startup, danh sách dịch vụ hoặc cây tác vụ thay đổi, nên không phải đọc lại liên tục. Danh sách đã biết nằm trong `tu-chay.json`, vì vậy mục được thêm lúc S-ware đang tắt vẫn được báo ở lần mở sau. Lần chạy đầu tiên chỉ ghi nhớ, không báo.
+S-ware nhờ Windows báo khi khóa registry, thư mục Startup, danh sách dịch vụ hoặc cây tác vụ thay đổi, nên không phải đọc lại liên tục. Khóa nào chưa có, như khóa `Run` của tài khoản Windows mới, thì S-ware canh khóa mẹ cho tới khi nó xuất hiện. Danh sách đã biết nằm trong `tu-chay.json`, vì vậy mục được thêm lúc S-ware đang tắt vẫn được báo ở lần mở sau. Lần chạy đầu tiên chỉ ghi nhớ, không báo.
 
 Không báo: phần của Windows và phần mềm bảo vệ, mục do chính người dùng vừa bật bằng S-ware, và bản mới của một chương trình đã biết có cùng người ký.
 

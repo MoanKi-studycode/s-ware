@@ -512,7 +512,8 @@ mod tests {
             assert!(same(&lnk_target(&fs::read(menu_link()).unwrap()).unwrap(), &exe));
             assert_eq!(info("UninstallString"), format!("\"{exe}\" --go-bo"));
             // Chỉ Windows và quản trị viên được ghi, và không có quyền nào lấy từ thư mục mẹ.
-            let acl = decode(&super::run(Duration::from_secs(20), "icacls.exe", &[dir]).unwrap());
+            // icacls ghi theo bảng mã của console, nhưng phần cần đếm chỉ là chữ ASCII.
+            let acl = String::from_utf8_lossy(&super::run(Duration::from_secs(20), "icacls.exe", &[dir]).unwrap()).into_owned();
             let n = |s: &str| acl.matches(s).count();
             assert_eq!((n("(I)"), n(":(OI)(CI)"), n("(F)"), n("(RX)")), (0, 3, 2, 1), "{acl}");
         }

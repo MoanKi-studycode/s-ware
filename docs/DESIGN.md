@@ -81,7 +81,7 @@ The PC check is a set of rules that run on the computer, not a language model:
 
 ### New items that run by themselves
 
-S-ware asks Windows to report changes to the registry keys, Startup folders, service list and task tree, so it does not have to read them over and over. The known items are kept in `tu-chay.json`, so something added while S-ware was closed is still reported the next time it opens. The very first run only remembers and reports nothing.
+S-ware asks Windows to report changes to the registry keys, Startup folders, service list and task tree, so it does not have to read them over and over. If a key does not exist yet, such as the `Run` key of a new Windows account, S-ware watches its parent until the key appears. The known items are kept in `tu-chay.json`, so something added while S-ware was closed is still reported the next time it opens. The very first run only remembers and reports nothing.
 
 Not reported: parts of Windows and security software, items the user just turned on with S-ware, and new versions of a known program with the same signer.
 

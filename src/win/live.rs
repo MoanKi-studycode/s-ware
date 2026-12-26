@@ -34,7 +34,7 @@ pub fn on_ci() {
 }
 
 /// Chạy công cụ có sẵn của Windows, để đối chiếu bằng thứ không phải mã của S-ware.
-fn tool(name: &str, args: &[&str]) -> String {
+pub fn tool(name: &str, args: &[&str]) -> String {
     let out = Command::new(format!(r"{}\{name}", *SYS_DIR)).args(args).output().unwrap();
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     assert!(out.status.success(), "{name} {args:?}\n{text}{}", String::from_utf8_lossy(&out.stderr));
@@ -42,10 +42,10 @@ fn tool(name: &str, args: &[&str]) -> String {
 }
 
 /// Dọn thứ test đã tạo, kể cả khi test hỏng giữa chừng.
-struct Undo(&'static str, Vec<String>);
+pub struct Undo(&'static str, Vec<String>);
 
 impl Undo {
-    fn new(name: &'static str, args: &[&str]) -> Undo {
+    pub fn new(name: &'static str, args: &[&str]) -> Undo {
         Undo(name, args.iter().map(|a| a.to_string()).collect())
     }
 }
