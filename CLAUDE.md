@@ -142,7 +142,7 @@ Thêm phương thức vào `model.Source` thì phải viết ở cả `internal/
 - Màu lấy từ biến CSS ở `:root` và `[data-theme=dark]`. Kiểm tra cả nền sáng và nền tối.
 - Không báo trạng thái chỉ bằng màu, luôn kèm chữ.
 - Mọi câu chữ nằm trong `web/vi.js` và `web/en.js`, hoặc `internal/lang` nếu do Go hiện ra. Thêm câu nào thì thêm ở cả hai thứ tiếng. Tên dễ hiểu của tiến trình Windows nằm trong bảng `ABOUT`.
-- Lưu lựa chọn của người dùng bằng `store` trong `app.js`, không dùng `localStorage`: mỗi lần chạy S-ware dùng một cổng khác nên trình duyệt quên hết.
+- Lưu lựa chọn của người dùng bằng `store` trong `base.js`, không dùng `localStorage`: mỗi lần chạy S-ware dùng một cổng khác nên trình duyệt quên hết.
 
 ## Tình trạng
 

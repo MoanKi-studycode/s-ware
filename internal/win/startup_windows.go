@@ -473,6 +473,12 @@ func describeService(manager uintptr, p *paths, s *model.Service) {
 			s.Command, s.User = k.text("ImagePath"), k.text("ObjectName")
 			s.Start = serviceStarts[k.number("Start")]
 			k.close()
+			if k, ok := openKey(syscall.HKEY_LOCAL_MACHINE, servicesKey+s.Name+`\TriggerInfo`); ok {
+				if s.Start == "manual" && len(k.keys()) > 0 {
+					s.Start = "trigger"
+				}
+				k.close()
+			}
 			s.Path = p.serviceFile(s.Name)
 		}
 		return
