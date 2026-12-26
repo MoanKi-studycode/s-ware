@@ -582,6 +582,8 @@ impl Ui {
                 tr("empty.loading")
             } else if t == Safety && self.lists.safety.as_ref().is_some_and(|s| s.items.is_empty()) {
                 tr(if self.lists.safety.as_ref().unwrap().pending { "checking" } else { "clean" })
+            } else if t == History && self.lists.history.as_ref().is_some_and(|l| l.is_empty()) {
+                tr("empty.changes")
             } else {
                 tr("empty.none")
             };

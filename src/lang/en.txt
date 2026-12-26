@@ -651,6 +651,7 @@ d.more = and {0} more connections
 locked = This is a core part of Windows. Stopping it can shut the computer down suddenly. S-ware only lets you view it.
 waiting = Please answer the S-ware confirmation dialog.
 
+empty.changes = You have not changed anything with S-ware yet. What you turn on or off will be listed here, with an undo button.
 empty.none = Nothing matches. Try clearing the search box or selecting All.
 empty.loading = Reading from Windows
 

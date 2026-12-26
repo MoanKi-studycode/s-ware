@@ -644,6 +644,7 @@ d.more = và {0} kết nối khác
 locked = Đây là phần lõi của Windows, dừng nó có thể làm máy tắt đột ngột. S-ware chỉ cho xem.
 waiting = Hãy trả lời hộp xác nhận của S-ware.
 
+empty.changes = Bạn chưa thay đổi gì bằng S-ware. Thứ bạn bật, tắt sẽ nằm ở đây, kèm nút hoàn tác.
 empty.none = Không có mục nào khớp. Thử xóa ô tìm kiếm hoặc chọn Tất cả.
 empty.loading = Đang đọc từ Windows
 
