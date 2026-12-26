@@ -3,6 +3,7 @@
 use super::ffi::*;
 use super::paths::Paths;
 use super::reg::Key;
+use super::startup::load_string;
 use super::sys::*;
 use crate::engine::text::file_name;
 use crate::model::{Fail, Service};
@@ -129,9 +130,25 @@ pub fn all(p: &Paths) -> Result<Vec<Service>, Fail> {
     let one = |e: Entry| {
         let mut s = Service { name: e.name.into(), display: e.display.into(), pid: e.pid, state: state_name(e.state), ..Default::default() };
         describe(&m, p, &mut s);
+        if s.display == s.name
+            && let Some(name) = family_name(&s.name)
+        {
+            s.display = name.into();
+        }
         s
     };
     Ok(list(&m)?.into_iter().map(one).collect())
+}
+
+/// Dịch vụ theo người dùng như "cbdhsvc_4f3a1" chỉ có tên máy. Tên cho người đọc nằm ở mục gốc.
+fn family_name(name: &str) -> Option<String> {
+    let (base, tail) = name.rsplit_once('_')?;
+    if base.is_empty() || tail.is_empty() || !tail.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let name = Key::open(HKLM, &format!(r"{SERVICES}\{base}"))?.text("DisplayName");
+    let name = if name.starts_with('@') { load_string(&name)? } else { name };
+    (!name.is_empty()).then_some(name)
 }
 
 fn describe(manager: &Sc, p: &Paths, s: &mut Service) {

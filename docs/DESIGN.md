@@ -160,6 +160,8 @@ A task can run several commands. S-ware checks each one and sorts the task by it
 
 Many Store apps don't sign each `.exe`. The signature is in `AppxSignature.p7x`, which signs the hash of `AppxBlockMap.xml`, and that file lists the hash of every 64 KB block of every file in the package. S-ware checks all three steps, so a file replaced inside the package folder won't match.
 
+The startup entry of a Store app only names the package. S-ware reads `AppxManifest.xml` to learn which file will run, then checks that file like any other. A manifest that points outside the package folder is ignored. The package folder changes with every version, so alerts about new entries go by the package name to avoid a false alarm after each update.
+
 ### Actions
 
 | Item | How it is enabled and disabled |
@@ -186,6 +188,8 @@ General rules:
 ### Services inside `svchost.exe`
 
 Many services share `svchost.exe`, which is always a Microsoft file. S-ware must read `ServiceDll` from the registry and check the signature of that DLL. Otherwise a malicious service would look like part of Windows.
+
+A service writes its own name and description, so anyone can pick a name that looks like Windows. S-ware only uses its own explanation and picture when the file's signature has been checked against Microsoft's root certificate. Other services are shown in their own words, and "Describes itself as" is added when the signature is not valid.
 
 ## Detecting malware
 

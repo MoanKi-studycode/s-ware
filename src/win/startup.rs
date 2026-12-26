@@ -5,8 +5,9 @@ use super::ffi::*;
 use super::paths::{COMMON_STARTUP, Paths, STARTUP, folder, split_args};
 use super::reg::{Key, REG_DWORD};
 use super::sys::*;
+use super::xml::Node;
 use super::{Machine, paths};
-use crate::model::Startup;
+use crate::model::{Startup, Str};
 use std::collections::HashMap;
 
 pub const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -114,16 +115,24 @@ fn folders() -> Vec<Startup> {
 fn store() -> Vec<Startup> {
     let mut out = vec![];
     let Some(k) = Key::open(HKCU, STORE) else { return out };
-    let names = package_names();
+    let known = packages();
     for pkg in k.keys() {
         let Some(pk) = Key::open(k.0, &pkg) else { continue };
+        let found = known.get(&pkg.to_lowercase());
+        let mut parts: Option<Vec<StoreTask>> = None; // chỉ đọc bản kê của gói có mục khởi động
         for task in pk.keys() {
             let Some((REG_DWORD, b)) = Key::open(pk.0, &task).and_then(|t| t.raw("State")) else { continue };
-            let name = names.get(&pkg.to_lowercase()).map_or_else(|| pkg.split('_').next().unwrap_or(""), |s| s);
+            let name = found.map(|f| &*f.name).filter(|n| !n.is_empty()).unwrap_or_else(|| pkg.split('_').next().unwrap_or(""));
+            let root = found.map_or("", |f| &f.root);
+            let parts = parts.get_or_insert_with(|| if root.is_empty() { vec![] } else { store_tasks(&manifest(root)) });
+            let part = parts.iter().find(|t| t.id == task);
+            let full = |file: &str| if file.is_empty() { Str::default() } else { format!(r"{root}\{file}").into() };
             out.push(Startup {
                 id: format!("store|{pkg}!{task}").into(),
                 name: name.into(),
                 command: format!("{pkg}!{task}").into(),
+                path: part.map_or(Str::default(), |t| full(&t.exe)),
+                icon: part.map_or(Str::default(), |t| full(&t.app)),
                 from: "store",
                 enabled: matches!(u32at(&b, 0), 2 | 4),
                 ..Default::default()
@@ -139,20 +148,61 @@ pub fn load_string(source: &str) -> Option<String> {
     (unsafe { SHLoadIndirectString(wide(source).as_ptr(), buf.as_mut_ptr(), buf.len() as u32, 0) } == 0).then(|| from_wide(&buf))
 }
 
-/// Tên hiển thị của các gói đã cài, theo mã họ gói viết thường.
-fn package_names() -> HashMap<String, String> {
+/// Một mục khởi động ghi trong bản kê của gói.
+#[derive(PartialEq, Debug)]
+struct StoreTask {
+    id: String,
+    exe: String, // file sẽ được chạy
+    app: String, // file chính của ứng dụng
+}
+
+fn manifest(root: &str) -> String {
+    const MOST: u64 = 4 << 20;
+    let file = format!(r"{root}\AppxManifest.xml");
+    let small = std::fs::metadata(&file).is_ok_and(|m| m.len() <= MOST);
+    small.then(|| std::fs::read_to_string(&file).ok()).flatten().unwrap_or_default()
+}
+
+fn store_tasks(xml: &str) -> Vec<StoreTask> {
+    // Đường dẫn luôn tính từ thư mục của gói. Có ".." hoặc ổ đĩa thì không phải bản kê hợp lệ.
+    let inside = |s: &str| {
+        let s = s.replace('/', r"\");
+        if s.contains(':') || s.starts_with('\\') || s.split('\\').any(|d| d == "..") { String::new() } else { s }
+    };
+    let Some(n) = Node::parse(xml.trim_start_matches('\u{feff}')) else { return vec![] };
+    let mut out = vec![];
+    for app in n.at("Applications").iter().flat_map(|a| a.all("Application")) {
+        let main = inside(app.attr("Executable"));
+        for e in app.at("Extensions").iter().flat_map(|e| e.all("Extension")).filter(|e| e.attr("Category") == "windows.startupTask") {
+            let own = inside(e.attr("Executable"));
+            for t in e.all("StartupTask") {
+                out.push(StoreTask { id: t.attr("TaskId").into(), exe: if own.is_empty() { main.clone() } else { own.clone() }, app: main.clone() });
+            }
+        }
+    }
+    out
+}
+
+struct Package {
+    name: String,
+    root: String,
+}
+
+/// Các gói đã cài, theo mã họ gói viết thường.
+fn packages() -> HashMap<String, Package> {
     let mut out = HashMap::new();
     let Some(k) = Key::open(HKCU, PACKAGES) else { return out };
     for full in k.keys() {
         // Tên đầy đủ: tên_phiênbản_kiếntrúc_tàinguyên_mãhãng. Mã họ gói: tên_mãhãng.
         let part: Vec<&str> = full.split('_').collect();
-        let Some(mut name) = Key::open(k.0, &full).map(|k| k.text("DisplayName")) else { continue };
+        let Some(pk) = Key::open(k.0, &full).filter(|_| part.len() == 5) else { continue };
+        let (mut name, root) = (pk.text("DisplayName"), pk.text("PackageRootFolder"));
         if name.starts_with("@{") {
-            let Some(s) = load_string(&name) else { continue };
-            name = s;
+            name = load_string(&name).unwrap_or_default();
         }
-        if part.len() == 5 && !name.is_empty() {
-            out.insert(format!("{}_{}", part[0], part[4]).to_lowercase(), name);
+        // Gói tài nguyên cùng họ không chứa chương trình nào.
+        if part[3].is_empty() && !(name.is_empty() && root.is_empty()) {
+            out.insert(format!("{}_{}", part[0], part[4]).to_lowercase(), Package { name, root });
         }
     }
     out
@@ -271,6 +321,24 @@ mod tests {
         for alive in [here.as_str(), &format!("rundll32.exe \"{gone}\",x"), "khongco.exe -a", r"\\may-khac\x\a.exe", r"%KHONG_CO%\a.exe", ""] {
             assert!(!dead(&p, alive), "{alive}");
         }
+    }
+
+    #[test]
+    fn store_manifests() {
+        let app = |exe: &str, own: &str| {
+            format!(
+                r#"<Package xmlns:u="x"><Applications><Application Id="A" Executable="{exe}"><Extensions><u:Extension Category="windows.protocol"/><u:Extension Category="windows.startupTask"{own}><u:StartupTask TaskId="T" Enabled="false"/></u:Extension></Extensions></Application></Applications></Package>"#
+            )
+        };
+        let one = |xml: &str| store_tasks(xml).pop().map(|t| (t.id, t.exe, t.app));
+        let want = |exe: &str, app: &str| Some(("T".to_string(), exe.to_string(), app.to_string()));
+        assert_eq!(one(&app("gui/a.exe", r#" Executable="agent\b.exe""#)), want(r"agent\b.exe", r"gui\a.exe"));
+        assert_eq!(one(&format!("\u{feff}{}", app("a.exe", ""))), want("a.exe", "a.exe"));
+        // Bản kê không được trỏ ra ngoài thư mục của gói.
+        for bad in [r"..\x.exe", r"a\..\..\x.exe", r"C:\x.exe", r"\\may\x.exe"] {
+            assert_eq!(one(&app(bad, "")), want("", ""), "{bad}");
+        }
+        assert!(store_tasks("").is_empty() && store_tasks("<Package>").is_empty());
     }
 
     #[test]

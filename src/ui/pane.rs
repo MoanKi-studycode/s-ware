@@ -71,8 +71,7 @@ impl Ui {
         // Đầu bảng: biểu tượng, tên, nút đóng.
         let mut left = x;
         if !matches!(self.tab, Hardware | History) {
-            let path = self.path_of(&l);
-            self.icon(&path, rect(x, y, 32.0, 32.0), p.muted);
+            self.portrait(&l, rect(x, y, 32.0, 32.0));
             left += 44.0;
         }
         let room = x + w - left - 34.0;
@@ -170,10 +169,6 @@ impl Ui {
                     a => a.into(),
                 }
             }
-            Services => match &*self.lists.services.as_ref().unwrap()[l.first].about {
-                "" => l.sub.clone(),
-                a => a.into(),
-            },
             Tasks => match &*self.lists.tasks.as_ref().unwrap()[l.first].about {
                 "" => l.sub.clone(),
                 a => a.into(),
@@ -215,7 +210,7 @@ impl Ui {
             }
             Boot => {
                 let x = &self.lists.startup.as_ref().unwrap()[l.first];
-                if x.from == "store" {
+                if x.from == "store" && x.path.is_empty() {
                     String::new()
                 } else if x.dead {
                     tr("deadHint").into()
@@ -495,6 +490,9 @@ impl Ui {
                     list.push(f(tr("col.user"), &*x.user));
                 }
                 list.push(chip(tr("col.cat"), cat(x.cat), x.cat.into()));
+                if !x.about.is_empty() && *x.about != l.sub {
+                    list.push(f(tr("d.ownWords"), &*x.about));
+                }
                 vec![part(head, list), part(tr("d.file"), self.file_facts(&x.file, &x.path, &x.command))]
             }
             Tasks => {
@@ -539,7 +537,10 @@ impl Ui {
                     list.push(f(tr("d.via"), via(&x.via, x.inline)));
                 }
                 list.push(chip(tr("col.cat"), cat(x.cat), x.cat.into()));
-                let file = if x.from == "store" { vec![f(tr("d.pkg"), &*x.command)] } else { self.file_facts(&x.file, &x.path, &x.command) };
+                let file = match (x.from == "store", x.path.is_empty()) {
+                    (true, true) => vec![f(tr("d.pkg"), &*x.command)],
+                    (store, _) => self.file_facts(&x.file, &x.path, if store { "" } else { &x.command }),
+                };
                 vec![part(head, list), part(tr("d.file"), file)]
             }
         }

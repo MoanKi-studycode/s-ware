@@ -49,8 +49,10 @@ impl Autorun {
 
 pub fn of_startup(s: &Startup) -> Option<Autorun> {
     let f = s.file.as_deref();
-    let mut a =
-        Autorun { kind: "startup", id: s.id.clone(), name: s.name.to_string(), cat: s.cat, ..Default::default() }.fill(&s.path, &s.command, s.inline, f);
+    // Thư mục của gói Store đổi theo từng phiên bản, nên nhận ra nó bằng tên gói. Tên đó đã gắn với người ký.
+    let path = if s.from == "store" { &Str::default() } else { &s.path };
+    let mut a = Autorun { kind: "startup", id: s.id.clone(), name: s.name.to_string(), cat: s.cat, ..Default::default() }.fill(path, &s.command, s.inline, f);
+    a.path = s.path.clone();
     if let Some(f) = f.filter(|f| !a.signer.is_empty() && !f.title.is_empty()) {
         a.name = f.title.to_string();
     }

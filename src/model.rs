@@ -254,6 +254,7 @@ pub struct Startup {
     pub name: Str,
     pub command: Str,
     pub path: Str,
+    pub icon: Str,          // file có biểu tượng của ứng dụng, khi path chỉ là trình khởi chạy không có hình
     pub from: &'static str, // user, machine, machine32, folder, folderAll, store, wmi
     pub enabled: bool,
     pub system: bool,

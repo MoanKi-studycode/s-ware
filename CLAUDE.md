@@ -64,6 +64,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/ui/d2d.rs`, `theme.rs`, `fmt.rs` | Vẽ, màu, đổi số thành chữ |
 | `src/ui/shell.rs` | Đầu cửa sổ, thanh bên, thanh lệnh |
 | `src/ui/grid.rs`, `lines.rs`, `pane.rs` | Bảng, từng dòng của bảng, bảng chi tiết bên phải |
+| `src/ui/svc.rs` | Mỗi dịch vụ làm gì và hình của nó; câu chữ nằm ở khóa `does.` |
 | `src/ui/check.rs`, `perf.rs`, `sweep.rs` | Tab Kiểm tra máy, Hiệu năng, Quét và dọn |
 | `src/ui/tray.rs` | Khay hệ thống và bảng xem nhanh |
 | `src/ui/setup.rs` | Cửa sổ của bộ cài |

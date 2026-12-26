@@ -17,6 +17,7 @@ pub struct Line {
     pub sub: String,
     pub icon: Str,
     pub depth: u8,
+    pub two: bool,         // sub nằm riêng ở dòng dưới, để đọc được cả câu
     pub leaf: bool,        // không mở thêm được
     pub items: Vec<usize>, // vị trí trong State::rows
     pub first: usize,      // tiến trình đại diện, hoặc vị trí trong danh sách của tab
@@ -48,6 +49,11 @@ pub fn about_of(r: &Row) -> &'static str {
     } else {
         ""
     }
+}
+
+/// File để lấy biểu tượng của một mục khởi động.
+pub fn icon_of(x: &Startup) -> Str {
+    if x.icon.is_empty() { x.path.clone() } else { x.icon.clone() }
 }
 
 fn file_of(r: &Row) -> String {
@@ -445,7 +451,7 @@ impl Ui {
                         } else {
                             (called, &*x.name)
                         };
-                        (Line { key: startup_key(x), name: name.into(), sub: sub.into(), icon: x.path.clone(), first: i, ..Default::default() }, x.enabled)
+                        (Line { key: startup_key(x), name: name.into(), sub: sub.into(), icon: icon_of(x), first: i, ..Default::default() }, x.enabled)
                     })
                     .filter(|(l, _)| {
                         self.hits_query(&[&l.name, &l.sub, &self.startup_pub(l.first).0, &self.lists.startup.as_ref().unwrap()[l.first].command, &l.icon])
@@ -465,7 +471,7 @@ impl Ui {
                     })
                     .filter(|(_, x)| {
                         let (pid, by) = (x.pid.to_string(), publisher_of(&x.path, &x.file).0);
-                        self.hits_query(&[&x.display, &x.name, &by, &x.path, &x.command, &x.about, if x.pid > 0 { &pid } else { "" }])
+                        self.hits_query(&[&x.display, &x.name, &by, &x.path, &x.command, &x.about, &svc::does(x), if x.pid > 0 { &pid } else { "" }])
                     })
                     .map(|(i, x)| {
                         let name = if x.display.is_empty() { &x.name } else { &x.display };
@@ -473,7 +479,8 @@ impl Ui {
                             Line {
                                 key: x.name.to_string(),
                                 name: name.to_string(),
-                                sub: x.name.to_string(),
+                                sub: svc::does(x),
+                                two: true,
                                 icon: x.path.clone(),
                                 first: i,
                                 ..Default::default()
@@ -569,7 +576,7 @@ impl Ui {
 
     pub fn startup_pub(&self, i: usize) -> (String, Option<bool>) {
         let x = &self.lists.startup.as_ref().unwrap()[i];
-        if x.from == "store" {
+        if x.path.is_empty() && x.from == "store" {
             (String::new(), None)
         } else if x.inline {
             (tf!("via", x.via), Some(true))
@@ -585,7 +592,10 @@ impl Ui {
             return false;
         }
         let path = x.path.to_lowercase();
-        let dir = &path[..path.rfind('\\').map_or(0, |i| i + 1)];
+        // Một gói Store là một ứng dụng, nên tính cả thư mục của gói.
+        const STORE: &str = r"\windowsapps\";
+        let pack = path.find(STORE).filter(|_| x.from == "store").and_then(|i| path[i + STORE.len()..].find('\\').map(|n| i + STORE.len() + n));
+        let dir = &path[..pack.or(path.rfind('\\')).map_or(0, |i| i + 1)];
         let signer = x.file.as_ref().filter(|f| f.valid() && !x.system).map_or("", |f| &f.sig.signer);
         self.st
             .rows

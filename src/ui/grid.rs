@@ -10,6 +10,7 @@ use crate::lang::{bits, bytes, percent, title};
 use std::cmp::Ordering;
 
 pub const ROW: f32 = 32.0;
+const TWO: f32 = 48.0;
 const SECTION: f32 = 42.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -299,7 +300,7 @@ impl Ui {
                 let x = &self.lists.startup.as_ref().unwrap()[l.first];
                 match c {
                     C::Flip => Flip(x.enabled, tr(if x.enabled { "onNow" } else { "offNow" }).into()),
-                    C::Now if x.from == "store" || x.inline || x.path.is_empty() => Text(String::new()),
+                    C::Now if x.inline || x.path.is_empty() => Text(String::new()),
                     C::Now if x.dead => Chip(tr("deadNow").into(), Tone::Warn),
                     C::Now if self.running_now(x) => Chip(tr("running").into(), Tone::On),
                     C::Now => Chip(tr("notRunning").into(), Tone::Off),
@@ -499,7 +500,7 @@ impl Ui {
         if center {
             self.scroll_to(VIEW, y - room / 2.0);
         } else {
-            self.scroll_to(VIEW, now.min(y).max(y + ROW - room));
+            self.scroll_to(VIEW, now.min(y).max(y + tall(&g.lines[*at]) - room));
         }
     }
 
@@ -545,7 +546,7 @@ impl Ui {
         let p = self.p;
         // Ẩn bớt cột phụ để cột Tên luôn đọc được.
         let mut show: Vec<&Col> = cols(t).iter().collect();
-        let want = if t == Procs { 330.0 } else { 230.0 };
+        let want = if matches!(t, Procs | Services) { 330.0 } else { 230.0 };
         let used = |show: &[&Col]| show.iter().map(|c| c.w).sum::<f32>();
         while r.w - used(&show) < want {
             let Some(i) = (0..show.len()).filter(|i| show[*i].keep > 0).min_by_key(|i| show[*i].keep) else { break };
@@ -592,6 +593,14 @@ impl Ui {
                 tr("empty.none")
             };
             y += 40.0 + self.c.para(text, body.x + 18.0, body.y + 36.0 - top, (body.w - 36.0).min(640.0), Font::Body, p.muted);
+        }
+        if t == Safety
+            && let Some(s) = self.lists.safety.clone()
+        {
+            // Danh sách thường trống, nên nói rõ đã tìm những gì thay vì để cả trang trắng.
+            let (x, w, at) = (body.x + 18.0, (body.w - 42.0).min(1000.0), body.y + y + 18.0 - top);
+            let from = self.heading(x, at, w, tr("safetySeen"), &Self::seen_note(&s));
+            y += self.probe_list(x, from, w, &s).0 - at + 18.0;
         }
         let blind: &[&str] = match t {
             Safety => self.lists.safety.as_ref().map_or(&[], |s| &s.blind),
@@ -779,14 +788,14 @@ impl Ui {
             (h.stop, h.name) = (false, tr("expand").into());
         }
         x += 26.0;
-        let mut empty = p.muted;
-        if self.tab.procs() {
-            empty = p.tone(self.st.rows[l.first].cat.into());
-        }
         if self.tab != Hardware && self.tab != History {
-            self.icon(&l.icon, rect(x, mid - 8.0, 16.0, 16.0), empty);
-            x += 24.0;
+            let size = if l.two { 20.0 } else { 16.0 };
+            self.portrait(l, rect(x, mid - size / 2.0, size, size));
+            x += size + if l.two { 12.0 } else { 8.0 };
         }
+        // Dòng hai tầng: tên ở trên, câu giải thích ở dưới.
+        let below = rect(x, mid, r.right() - 10.0 - x, 20.0);
+        let (r, mid) = if l.two { (rect(r.x, mid - 21.0, r.w, 22.0), mid - 10.0) } else { (r, mid) };
         let end = r.right() - 10.0;
         let count = if many { format!("({})", l.items.len()) } else { String::new() };
         // Nhãn cảnh báo, và trạng thái khi cột Trạng thái không còn chỗ.
@@ -826,12 +835,34 @@ impl Ui {
         for (text, ink, back) in tags {
             x += self.tag(text, x, mid, (end - x).max(0.0), ink, back) + 8.0;
         }
-        if end - x > 30.0 {
+        if l.two {
+            self.c.text(&l.sub, below, Font::Body, p.muted, Align::Left);
+        } else if end - x > 30.0 {
             self.c.text(&l.sub, rect(x, r.y, end - x, r.h), Font::Body, p.muted, Align::Left);
         }
-        if self.pointed(r).is_some() {
+        if self.pointed(r).is_some() || l.two && self.pointed(below).is_some() {
             let whole = if l.sub.is_empty() { l.name.clone() } else { format!("{}\n{}", l.name, l.sub) };
             self.tip_on(&format!("row:{}", l.key), &whole);
+        }
+    }
+
+    /// Biểu tượng của một dòng. Dịch vụ của Windows không có biểu tượng riêng nên dùng hình theo loại việc.
+    pub fn portrait(&mut self, l: &Line, r: Rect) {
+        let p = self.p;
+        match self.tab {
+            Services => {
+                let x = &self.lists.services.as_ref().unwrap()[l.first];
+                let ink = p.tone(x.cat.into());
+                match svc::picture(x) {
+                    Some(d) => self.c.glyph(d, r.x, r.y, r.w, ink),
+                    None => self.icon_or(&l.icon, r, ink, Some(svc::GEAR)),
+                }
+            }
+            Procs | Details => {
+                let empty = p.tone(self.st.rows[l.first].cat.into());
+                self.icon(&l.icon, r, empty);
+            }
+            _ => self.icon(&l.icon, r, p.muted),
         }
     }
 
@@ -873,5 +904,11 @@ pub fn of_state(s: &str) -> Tone {
 }
 
 fn tall(l: &Line) -> f32 {
-    if l.section.is_some() { SECTION } else { ROW }
+    if l.section.is_some() {
+        SECTION
+    } else if l.two {
+        TWO
+    } else {
+        ROW
+    }
 }

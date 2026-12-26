@@ -16,6 +16,9 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 ### Thêm
 
 - Cài và gỡ im lặng bằng `--silent`, để dùng được với winget. Windows vẫn hỏi quyền quản trị.
+- Tab Dịch vụ cho biết từng dịch vụ làm gì bằng một câu dễ hiểu, kèm hình theo loại việc.
+- Ứng dụng Store trong tab Ứng dụng khởi động có biểu tượng, nhà phát hành, và cho biết có đang chạy không.
+- Tab An toàn liệt kê những gì đã kiểm tra. Tab Quét và dọn cho biết sẽ xem những chỗ nào và nhớ kết quả lần quét trước.
 - Cột Ổ đĩa cho biết ổ phải làm việc bao nhiêu phần trăm thời gian cho từng chương trình. Tab Kiểm tra máy và nhật ký máy nặng cũng dùng số này để nêu tên.
 - Ổ SSD còn không quá 40% tuổi thọ, hoặc dự kiến hết trong một năm, được ghi "Nên để ý".
 - Xóa mục khởi động trong registry khi chương trình của nó không còn trên máy, và hoàn tác được.
