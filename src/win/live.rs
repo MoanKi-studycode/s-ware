@@ -230,7 +230,11 @@ fn live_trash() {
     let before = bin_size().0;
     m.trash(&stray(meta.len() as i64)).unwrap();
     assert!(!path.exists() && bin_size().0 > before, "file phải nằm trong Thùng rác để còn lấy lại được");
-    let (freed, r) = m.clean(&["bin".into()], &Default::default());
+    let (bytes, files) = bin_size();
+    let bin = |files| [Junk { kind: "bin", bytes, files, ..Default::default() }];
+    assert_eq!(m.clean(&bin(files + 1), &Default::default()), (0, Err(Fail::Stale)), "Thùng rác khác lúc quét thì phải để yên");
+    assert_eq!(bin_size(), (bytes, files));
+    let (freed, r) = m.clean(&bin(files), &Default::default());
     assert!(freed > 0 && r.is_ok() && bin_size().0 == 0, "{freed} {r:?}");
 }
 

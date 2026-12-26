@@ -35,7 +35,7 @@ pub trait Source: Send + Sync {
     fn autoruns(&self, changed: &dyn Fn(&'static str));
     fn junk(&self, stop: &Stop, seen: &dyn Fn(usize)) -> Result<Vec<Junk>, Fail>;
     fn hunt(&self, stop: &Stop, seen: &dyn Fn(usize)) -> Result<Vec<Stray>, Fail>;
-    fn clean(&self, kinds: &[String], stop: &Stop) -> (u64, Result<(), Fail>);
+    fn clean(&self, list: &[Junk], stop: &Stop) -> (u64, Result<(), Fail>);
     fn trash(&self, x: &Stray) -> Result<(), Fail>;
     fn settings(&self, page: &str) -> Result<(), Fail>;
     fn linux(&self) -> Result<Vec<String>, Fail>;
@@ -103,8 +103,8 @@ impl Source for Arc<Machine> {
     fn hunt(&self, stop: &Stop, seen: &dyn Fn(usize)) -> Result<Vec<Stray>, Fail> {
         Machine::hunt(self, stop, seen)
     }
-    fn clean(&self, kinds: &[String], stop: &Stop) -> (u64, Result<(), Fail>) {
-        Machine::clean(self, kinds, stop)
+    fn clean(&self, list: &[Junk], stop: &Stop) -> (u64, Result<(), Fail>) {
+        Machine::clean(self, list, stop)
     }
     fn trash(&self, x: &Stray) -> Result<(), Fail> {
         Machine::trash(self, x)

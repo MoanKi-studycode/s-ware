@@ -746,6 +746,7 @@ errors.unsaved = The setting could not be saved to disk. It will be back to the 
 errors.held = Linux is off, but Windows still has not returned the RAM. Restart the computer to get it back.
 errors.nopick = Pick at least one program first.
 errors.sweeping = A scan or clean-up is still running. Wait for it to finish, then try again.
+errors.stale = The Recycle Bin has changed since the scan, so S-ware deleted nothing. Scan again to see exactly what would be lost.
 errors.inuse = The file is in use. Stop that program, then try again.
 errors.failed = That did not work. Try again in a few seconds.
 

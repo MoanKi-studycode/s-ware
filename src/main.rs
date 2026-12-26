@@ -7,6 +7,8 @@ mod app;
 mod codec;
 mod demo;
 mod engine;
+#[cfg(test)]
+mod guard;
 mod json;
 mod model;
 mod sha;

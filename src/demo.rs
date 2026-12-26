@@ -595,13 +595,13 @@ impl Source for Demo {
         Ok(out)
     }
 
-    fn clean(&self, kinds: &[String], stop: &Stop) -> (u64, Result<(), Fail>) {
+    fn clean(&self, picked: &[Junk], stop: &Stop) -> (u64, Result<(), Fail>) {
         let list = match self.junk(stop, &|_| ()) {
             Ok(l) => l,
             Err(e) => return (0, Err(e)),
         };
-        self.m.lock().unwrap().gone.extend(kinds.iter().cloned());
-        (list.iter().filter(|x| kinds.iter().any(|k| k == x.kind)).map(|x| x.bytes).sum(), Ok(()))
+        self.m.lock().unwrap().gone.extend(picked.iter().map(|x| x.kind.to_string()));
+        (list.iter().filter(|x| picked.iter().any(|p| p.kind == x.kind)).map(|x| x.bytes).sum(), Ok(()))
     }
 
     fn trash(&self, x: &Stray) -> Result<(), Fail> {

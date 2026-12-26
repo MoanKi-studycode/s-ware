@@ -52,6 +52,7 @@ impl Drop for BelowNormal {
 #[derive(Default, Clone)]
 struct Dump {
     kind: &'static str,
+    base: String, // thư mục của tài khoản chứa nó, theo lời Windows
     dir: String,
     age: i64,          // phải cũ chừng này mới được xóa
     exe: &'static str, // trình duyệt sở hữu; nó đang mở thì để yên
@@ -81,7 +82,7 @@ fn dumps(local: &str, low: &str) -> Vec<Dump> {
     if local.is_empty() {
         return vec![];
     }
-    let old = |kind, dir, age| Dump { kind, dir, age, ..Default::default() };
+    let old = |kind, dir, age| Dump { kind, base: local.into(), dir, age, ..Default::default() };
     let mut out = vec![
         old("temp", format!(r"{local}\Temp"), TEMP_AGE),
         old("crash", format!(r"{local}\CrashDumps"), TEMP_AGE),
@@ -93,7 +94,7 @@ fn dumps(local: &str, low: &str) -> Vec<Dump> {
     }
     if !low.is_empty() {
         for d in [r"NVIDIA\PerDriverVersion\DXCache", r"Intel\ShaderCache", r"AMD\DxCache"] {
-            out.push(old("shader", format!(r"{low}\{d}"), CACHE_AGE));
+            out.push(Dump { base: low.into(), ..old("shader", format!(r"{low}\{d}"), CACHE_AGE) });
         }
     }
     for (name, exe, dir) in [
@@ -105,13 +106,13 @@ fn dumps(local: &str, low: &str) -> Vec<Dump> {
         for profile in subfolders(&format!(r"{local}\{dir}")) {
             // Chỉ có bộ nhớ đệm. Cookie, mật khẩu, lịch sử và dữ liệu của trang web nằm ở thư mục khác.
             for c in [r"Cache\Cache_Data", r"Code Cache\js", r"Code Cache\wasm", "GPUCache"] {
-                out.push(Dump { kind: "browser", dir: format!(r"{local}\{dir}\{profile}\{c}"), age: 0, exe, name });
+                out.push(Dump { exe, name, ..old("browser", format!(r"{local}\{dir}\{profile}\{c}"), 0) });
             }
         }
     }
     let firefox = format!(r"{local}\Mozilla\Firefox\Profiles");
     for profile in subfolders(&firefox) {
-        out.push(Dump { kind: "browser", dir: format!(r"{firefox}\{profile}\cache2\entries"), age: 0, exe: "firefox.exe", name: "Mozilla Firefox" });
+        out.push(Dump { exe: "firefox.exe", name: "Mozilla Firefox", ..old("browser", format!(r"{firefox}\{profile}\cache2\entries"), 0) });
     }
     out
 }
@@ -124,10 +125,11 @@ struct Heap {
     dirs: Vec<String>, // từ ngoài vào trong
     bytes: u64,
     newest: i64,
-    whole: bool, // đã xem được hết và không có liên kết nào
+    whole: bool, // đã xem được hết, không có liên kết và không có file chỉ đọc
 }
 
 fn gather(root: &str, name: String, meta: Metadata, stop: &Stop) -> Heap {
+    const READ_ONLY: u32 = 0x1;
     let mut h = Heap { whole: true, ..Default::default() };
     let mut todo = vec![(name, meta)];
     while let Some((path, m)) = todo.pop() {
@@ -139,6 +141,9 @@ fn gather(root: &str, name: String, meta: Metadata, stop: &Stop) -> Heap {
         h.newest = h.newest.max(unix_ms(m.last_write_time().max(m.creation_time())));
         if !m.is_dir() {
             h.bytes += m.len();
+            // Windows không cho xóa file chỉ đọc, cũng không cho biết nó có đang mở không. Xóa phần còn lại thì chỉ làm hỏng
+            // thứ đang nguyên vẹn, ví dụ một kho mã đặt tạm ở đó.
+            h.whole &= m.file_attributes() & READ_ONLY == 0;
             h.files.push((path, m.len()));
             continue;
         }
@@ -158,9 +163,17 @@ fn gather(root: &str, name: String, meta: Metadata, stop: &Stop) -> Heap {
     h
 }
 
-/// Duyệt từng heap trong một dump. Bản thân dump là liên kết thì bỏ qua.
+/// Đường dẫn thật của dump. None nếu nó, hoặc một thư mục nằm giữa nó và thư mục của tài khoản, đã bị đổi thành liên kết trỏ đi
+/// nơi khác: thứ ở nơi đó không chắc là đồ thừa.
+fn real_dir(d: &Dump) -> Option<String> {
+    let real = |path: &str| open_file(path, 0, BACKUP_SEMANTICS).map(|h| final_path(&h)).filter(|r| !r.is_empty());
+    let want = real(&d.base)? + d.dir.strip_prefix(&d.base)?;
+    real(&d.dir).filter(|r| r.to_lowercase() == want.to_lowercase())
+}
+
+/// Duyệt từng heap trong một dump.
 fn each_heap(d: &Dump, stop: &Stop, mut f: impl FnMut(Heap)) -> Result<(), Fail> {
-    if !std::fs::symlink_metadata(&d.dir).is_ok_and(|m| m.is_dir() && !odd(&m)) {
+    if real_dir(d).is_none() {
         return Ok(());
     }
     for e in entries(&d.dir) {
@@ -203,19 +216,24 @@ impl Machine {
         Ok(out.into())
     }
 
-    /// Dọn các loại trong kinds. Trả về số byte đã giải phóng, kể cả khi dừng giữa chừng.
-    pub fn clean(&self, kinds: &[String], stop: &Stop) -> (u64, Result<(), Fail>) {
+    /// Dọn các loại trong list, vốn là kết quả đo mà người dùng đã xem. Trả về số byte đã giải phóng, kể cả khi dừng giữa chừng.
+    pub fn clean(&self, list: &[Junk], stop: &Stop) -> (u64, Result<(), Fail>) {
         let _low = BelowNormal::start();
+        let bin = list.iter().find(|x| x.kind == "bin");
+        // Thùng rác không có tuổi để xét. Thứ vừa được bỏ vào thêm thì người dùng chưa đồng ý mất nó.
+        if bin.is_some_and(|x| bin_size() != (x.bytes, x.files)) {
+            return (0, Err(Fail::Stale));
+        }
         let mut freed = 0;
         for d in dumps(&folder(&LOCAL), &folder(&LOCAL_LOW)) {
-            if !kinds.iter().any(|k| k == d.kind) || !d.exe.is_empty() && self.running(d.exe) {
+            if !list.iter().any(|x| x.kind == d.kind) || !d.exe.is_empty() && self.running(d.exe) {
                 continue;
             }
             if let Err(e) = sweep(&d, stop, &mut freed) {
                 return (freed, Err(e));
             }
         }
-        if kinds.iter().any(|k| k == "bin") {
+        if bin.is_some() {
             const QUIET: u32 = 1 | 2 | 4; // không hỏi, không hiện tiến độ, không kêu
             let (before, _) = bin_size();
             let _com = Com::start(MULTI_THREADED);
@@ -248,10 +266,10 @@ fn open_alone(path: &str, access: u32) -> Option<Handle> {
     (h != INVALID).then_some(Handle(h))
 }
 
+/// File đang mở, hoặc thư mục mà một chương trình đang đứng trong đó. Bị từ chối quyền thì không biết chắc, nên cũng coi là có.
 fn in_use(path: &str) -> bool {
     const READ_WRITE: u32 = 0xC000_0000;
-    // Bị từ chối là do file chỉ đọc, không phải đang mở; bước xóa sẽ tự biết.
-    open_alone(path, READ_WRITE | DELETE).is_none() && last_error() != ERROR_ACCESS_DENIED
+    open_alone(path, READ_WRITE | DELETE).is_none()
 }
 
 /// Xóa đúng thứ nằm ở root\path. real là đường dẫn thật của root. Thư mục chỉ xóa được khi đã rỗng, nên file vừa được thêm vào
@@ -268,9 +286,10 @@ fn remove(root: &str, real: &str, path: &str) -> bool {
 
 /// Xóa các heap đã đủ cũ trong một dump.
 fn sweep(d: &Dump, stop: &Stop, freed: &mut u64) -> Result<(), Fail> {
-    let Some(real) = open_file(&d.dir, 0, BACKUP_SEMANTICS).map(|h| final_path(&h)).filter(|r| !r.is_empty()) else { return Ok(()) };
+    let Some(real) = real_dir(d) else { return Ok(()) };
     each_heap(d, stop, |h| {
-        if !h.whole || now_ms() - h.newest < d.age || h.files.iter().any(|(f, _)| in_use(&format!(r"{}\{f}", d.dir))) {
+        let mut all = h.files.iter().map(|(f, _)| f).chain(&h.dirs);
+        if !h.whole || now_ms() - h.newest < d.age || all.any(|f| in_use(&format!(r"{}\{f}", d.dir))) {
             return;
         }
         for (f, size) in &h.files {
@@ -486,7 +505,7 @@ mod tests {
 
     fn clean(d: &Dir, age: i64) -> u64 {
         let mut freed = 0;
-        sweep(&Dump { dir: format!(r"{}\dump", d.0), age, ..Default::default() }, &Stop::new(false), &mut freed).unwrap();
+        sweep(&Dump { base: d.0.clone(), dir: format!(r"{}\dump", d.0), age, ..Default::default() }, &Stop::new(false), &mut freed).unwrap();
         freed
     }
 
@@ -505,7 +524,46 @@ mod tests {
         assert!(d.has("dump") && !d.has(r"dump\a.tmp") && !d.has(r"dump\goi"));
         assert!(d.has(r"dump\dang-mo\c.tmp") && d.has(r"dump\dang-mo\d.tmp"), "một file đang mở thì giữ nguyên cả thư mục");
         drop(held);
+        // Chương trình đang đứng trong thư mục thì sắp cần tới file ở đó, dù chưa mở file nào.
+        let inside = open_file(&format!(r"{}\dump\dang-mo", d.0), READ, BACKUP_SEMANTICS).unwrap();
+        assert_eq!(clean(&d, 0), 0);
+        drop(inside);
         assert_eq!(clean(&d, 0), 2);
+    }
+
+    #[test]
+    fn sweep_keeps_folders_with_read_only_files() {
+        let d = Dir::new("read-only");
+        let locked = d.put(r"dump\kho\a.idx", b"1");
+        d.put(r"dump\kho\b.txt", b"23");
+        let set = |on| {
+            let mut p = fs::metadata(&locked).unwrap().permissions();
+            p.set_readonly(on);
+            fs::set_permissions(&locked, p).unwrap();
+        };
+        set(true);
+        let freed = clean(&d, 0);
+        let kept = d.has(r"dump\kho\a.idx") && d.has(r"dump\kho\b.txt");
+        set(false); // để thư mục của test xóa được
+        assert!(freed == 0 && kept, "không xóa được hết thì phải giữ hết");
+        assert_eq!(clean(&d, 0), 3);
+    }
+
+    #[test]
+    fn sweep_ignores_moved_parents() {
+        let d = Dir::new("moved");
+        d.put(r"quy\cache\anh.jpg", b"gia dinh");
+        fs::create_dir_all(format!(r"{}\local", d.0)).unwrap();
+        let link = format!(r"{}\local\hang", d.0);
+        let made =
+            std::process::Command::new(format!(r"{}\cmd.exe", *SYS_DIR)).args(["/d", "/c", "mklink", "/j", &link, &format!(r"{}\quy", d.0)]).output().unwrap();
+        assert!(made.status.success() && fs::exists(format!(r"{link}\cache\anh.jpg")).unwrap());
+        let x = Dump { base: format!(r"{}\local", d.0), dir: format!(r"{link}\cache"), ..Default::default() };
+        let (mut freed, mut seen) = (0, 0);
+        sweep(&x, &Stop::new(false), &mut freed).unwrap();
+        each_heap(&x, &Stop::new(false), |_| seen += 1).unwrap();
+        assert!(freed == 0 && seen == 0 && d.has(r"quy\cache\anh.jpg"), "thư mục mẹ là liên kết thì không đo và không dọn");
+        fs::remove_dir(link).unwrap();
     }
 
     #[test]
@@ -567,6 +625,7 @@ mod tests {
             assert!(x.dir.starts_with(&d.0), "{}", x.dir);
             assert!(!x.dir.ends_with("Default") && !x.dir.contains("Cookies") && !x.dir.contains("Login"), "{}", x.dir);
             assert!(x.age > 0 || !x.exe.is_empty(), "{}", x.dir);
+            assert!(!x.base.is_empty() && x.dir.starts_with(&x.base), "{}", x.dir);
         }
         assert!(dumps("", "").is_empty(), "không biết thư mục ở đâu thì không dọn gì");
     }

@@ -121,8 +121,8 @@ impl Source for Fake {
     fn hunt(&self, _: &Stop, _: &dyn Fn(usize)) -> Result<Vec<Stray>, Fail> {
         Ok(self.d.lock().unwrap().strays.clone())
     }
-    fn clean(&self, kinds: &[String], _: &Stop) -> (u64, Result<(), Fail>) {
-        self.note(format!("clean {}", kinds.join(" ")));
+    fn clean(&self, list: &[Junk], _: &Stop) -> (u64, Result<(), Fail>) {
+        self.note(format!("clean {}", list.iter().map(|x| x.kind).collect::<Vec<_>>().join(" ")));
         (1, Ok(()))
     }
     fn trash(&self, x: &Stray) -> Result<(), Fail> {
