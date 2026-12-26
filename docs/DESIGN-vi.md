@@ -175,7 +175,7 @@ Quy tắc chung:
 - Công tắc trên từng dòng chỉ đổi sau khi đọc lại trạng thái từ Windows, không đổi ngay lúc bấm. Mục không đổi được có viền chấm và cho biết lý do.
 - Trước khi dừng dịch vụ, liệt kê các dịch vụ khác phụ thuộc vào nó.
 - Lưu trạng thái cũ trước khi đổi, để hoàn tác được từng mục.
-- Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị. S-ware mở lại chính nó với đúng các bước cần làm, làm xong thì thoát.
+- Chỉ xin quyền quản trị cho thao tác cần tới, không chạy cả ứng dụng bằng quyền quản trị. S-ware mở lại chính nó với đúng các bước cần làm, làm xong thì thoát. Riêng việc [tách gửi và nhận](#lưu-lượng-của-từng-ứng-dụng) thì phần đó chạy tới khi người dùng tắt.
 - Trạng thái hiện tại khác với lúc bạn đồng ý thì dừng lại, để không ghi đè thay đổi của chương trình khác.
 - Nhật ký hoàn tác nằm trong thư mục của người dùng nên chương trình khác sửa được. Vì vậy hộp xác nhận nêu đúng mục sẽ bị đổi, và hoàn tác cũng không tắt được phần lõi của Windows.
 - Phần có quyền quản trị tự xét lại phần lõi trước khi làm. Chương trình khác có mượn S-ware để xin quyền thì cũng không tắt được phần đó.
@@ -197,7 +197,7 @@ Nhiều dịch vụ chạy chung trong `svchost.exe`, file này luôn là của 
 | DLL giả cạnh ứng dụng thật | Chương trình có ký nạp DLL không ký ở thư mục người dùng | Ứng dụng nhỏ không ký DLL của mình |
 | Driver có lỗ hổng | Đối chiếu mã băm, tên gốc, phiên bản và chứng chỉ với danh sách chặn của Microsoft | Công cụ chỉnh quạt, ép xung đời cũ |
 | Thay ruột tiến trình | Phần đầu của chương trình trong bộ nhớ khác với file trên đĩa | Ứng dụng vừa tự cập nhật, phần mềm chống sao chép xóa phần đầu |
-| Bán băng thông (proxyware) | Tên file của phần mềm đã biết, hoặc lưu lượng đều đặn từ chương trình không ký và không mở cửa sổ | Ứng dụng đồng bộ, chia sẻ file |
+| Bán băng thông (proxyware) | Tên file của phần mềm đã biết, lưu lượng đều đặn từ chương trình không ký và không mở cửa sổ, hoặc gửi ra gần bằng nhận vào khi người dùng bật tách hai chiều | Ứng dụng đồng bộ, chia sẻ file, VPN |
 
 Vài chi tiết rút ra khi thử trên máy thật:
 
@@ -220,6 +220,15 @@ Danh sách chặn của Microsoft có sẵn trong `System32\CodeIntegrity\driver
 ### Lưu lượng của từng ứng dụng
 
 Windows đếm sẵn số byte mỗi tiến trình truyền qua mạng để tính pin. Đây là cách duy nhất không cần quyền quản trị, nhưng chỉ có một tổng, không tách gửi với nhận. Đo trên máy thật trong 20 giây, tổng của các tiến trình khớp với card mạng, lệch dưới 1%. Tiến trình của tài khoản khác thì để trống, vì Windows không cho xem.
+
+Người dùng tách được gửi và nhận từ bảng chi tiết. Muốn vậy phải nghe sự kiện mạng của nhân (ETW), và Windows chỉ cho quản trị viên nghe:
+
+- Hỏi quyền quản trị đúng lúc người dùng bật, không hỏi lúc mở S-ware và không nhớ lựa chọn này cho lần sau.
+- Một S-ware thứ hai chạy bằng quyền quản trị và chỉ cộng số byte. Nó không đọc nội dung gói tin, và thoát khi người dùng tắt hoặc khi S-ware chính đóng.
+- Số đếm đi qua một vùng nhớ không tên do bên quyền thường tạo. Bên quyền quản trị chỉ nhân bản đúng handle đó, nên không ai mượn nó để ghi vào chỗ vốn không ghi được. Nó cũng từ chối nếu bên gọi không phải là cùng file `S-ware.exe`.
+- Dữ liệu chạy vòng trong máy không được tính.
+
+Phần mềm bán đường mạng nhận bao nhiêu thì gửi ra gần bấy nhiêu. Tải về, tải lên và đồng bộ đều lệch hẳn về một chiều. Khi chiều nhỏ bằng ít nhất 70% chiều lớn trong hơn 10 phút, và chương trình không có cửa sổ, S-ware ghi một dấu hiệu. VPN cũng có thể như vậy, nên riêng dấu hiệu này chưa đủ để thành đáng ngờ.
 
 ### Phần cứng
 

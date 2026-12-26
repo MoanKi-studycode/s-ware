@@ -40,6 +40,8 @@ pub trait Source: Send + Sync {
     fn settings(&self, page: &str) -> Result<(), Fail>;
     fn linux(&self) -> Result<Vec<String>, Fail>;
     fn stop_linux(&self) -> Result<(), Fail>;
+    /// Bật hoặc tắt việc đếm riêng byte gửi và byte nhận của từng tiến trình.
+    fn split(&self, on: bool) -> Result<(), Fail>;
 }
 
 impl Sampling for Sampler {
@@ -117,5 +119,8 @@ impl Source for Arc<Machine> {
     }
     fn stop_linux(&self) -> Result<(), Fail> {
         linux::stop()
+    }
+    fn split(&self, on: bool) -> Result<(), Fail> {
+        Machine::split(self, on)
     }
 }

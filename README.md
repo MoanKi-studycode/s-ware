@@ -87,6 +87,7 @@ The table below holds the values used in the code. They will be tuned as more re
 | Unsigned program using a lot of CPU or GPU for over 5 minutes with no window | 25 | |
 | Unsigned program file sitting directly in a data folder such as `AppData\Roaming` | 25 | |
 | Unsigned program file marked hidden inside a user folder | 25 | |
+| Program with no window sending about as much as it receives for over 10 minutes, checked only while you split sent and received | 25 | |
 | CPU or GPU use drops the moment Task Manager opens, twice in a row | 30 | |
 | Per-user COM registration points to an unsigned file | 30 | |
 | A signed app loads an unsigned DLL next to it, in a user folder | 30 | |

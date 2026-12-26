@@ -14,7 +14,7 @@ pub type Trust<'a> = &'a dyn Fn(&str) -> bool;
 
 /// Khóa, điểm, và có phải bằng chứng mà việc bấm "tin cậy" không xóa được hay không. Xếp cùng thứ tự với bảng điểm trong
 /// README; test đối chiếu hai bên với nhau. Câu chữ hiện cho người dùng nằm trong phần ngôn ngữ, theo khóa.
-pub const RULES: [(&str, i32, bool); 22] = [
+pub const RULES: [(&str, i32, bool); 23] = [
     ("unsigned", 10, false),
     ("temp", 15, false),
     ("replaced", 20, false),
@@ -22,6 +22,7 @@ pub const RULES: [(&str, i32, bool); 22] = [
     ("busy", 25, false),
     ("lair", 25, false),
     ("stash", 25, false),
+    ("resell", 25, false),
     ("dodge", 30, false),
     ("com", 30, false),
     ("sideload", 30, false),

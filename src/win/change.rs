@@ -343,12 +343,11 @@ pub fn read_exit(code: u32, most: usize) -> (usize, Result<(), Fail>) {
     }
 }
 
-/// Chạy lại chính S-ware bằng quyền quản trị với đúng một việc rồi chờ mã thoát. Cửa sổ chính không bao giờ có quyền cao.
-pub fn run_elevated(job: &str) -> Result<u32, Fail> {
+/// Chạy lại chính S-ware bằng quyền quản trị với đúng một việc. Cửa sổ chính không bao giờ có quyền cao.
+pub fn launch_elevated(job: &str) -> Result<Handle, Fail> {
     const KEEP_PROCESS: u32 = 0x40;
     const NO_ASYNC: u32 = 0x100;
     const CANCELLED: u32 = 1223;
-    const PATIENCE: u32 = 3 * 60 * 1000;
     let exe = std::env::current_exe().map_err(|_| Fail::Gone)?;
     let (verb, file, params, dir) = (wide("runas"), wide(&exe.to_string_lossy()), wide(&format!("--thuc-hien {job}")), wide(&SYS_DIR));
     let mut info = ShellExec {
@@ -367,10 +366,13 @@ pub fn run_elevated(job: &str) -> Result<u32, Fail> {
     if ok == 0 {
         return Err(if last_error() == CANCELLED { Fail::Declined } else { os_fail("ShellExecuteEx") });
     }
-    if info.process == 0 {
-        return Err(Fail::Denied);
-    }
-    let h = Handle(info.process);
+    if info.process == 0 { Err(Fail::Denied) } else { Ok(Handle(info.process)) }
+}
+
+/// Như trên, rồi chờ mã thoát.
+pub fn run_elevated(job: &str) -> Result<u32, Fail> {
+    const PATIENCE: u32 = 3 * 60 * 1000;
+    let h = launch_elevated(job)?;
     let mut code = 0;
     unsafe {
         if WaitForSingleObject(h.0, PATIENCE) != 0 {
@@ -382,6 +384,9 @@ pub fn run_elevated(job: &str) -> Result<u32, Fail> {
 
 /// Phần việc của tiến trình có quyền quản trị. Trả về mã thoát.
 pub fn run_job(arg: &str) -> i32 {
+    if let Some(rest) = arg.strip_prefix(super::traffic::JOB) {
+        return super::traffic::run_job(rest);
+    }
     if arg.starts_with('!') {
         return super::install::run_job(arg, crate::VERSION);
     }

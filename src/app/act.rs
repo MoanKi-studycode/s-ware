@@ -116,6 +116,14 @@ impl<'a> Catalog<'a> {
 }
 
 impl App {
+    /// Đếm riêng byte gửi và byte nhận. Việc này cần một S-ware khác chạy bằng quyền quản trị suốt lúc bật, nên phải nói trước.
+    pub fn split_traffic(&self, on: bool) -> Result<(), Fail> {
+        if on {
+            self.confirm(tr("say.split"), tr("say.splitAsk"))?;
+        }
+        self.src.split(on)
+    }
+
     /// Dừng, tạm dừng hoặc cho chạy tiếp các tiến trình.
     pub fn process(&self, act: Act, ids: &[Id]) -> Result<(), Fail> {
         let (ask, note) = match act {

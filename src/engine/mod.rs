@@ -41,6 +41,8 @@ struct Track {
     sent: u64, // tổng byte qua mạng ở lần chụp trước
     net: f64,  // byte mỗi giây
     relay: i64,
+    flow: Option<Flow>,
+    mirror: i64, // thời gian gửi ra gần bằng nhận vào
     name: Str,
     path: Str,
     seen: u64,
@@ -50,6 +52,14 @@ struct Track {
     risk: Option<Arc<Risk>>,
     family: Option<family::Family>,
     usage: Usage,
+}
+
+/// Hai chiều mạng của một tiến trình, chỉ có khi người dùng bật việc tách.
+#[derive(Clone, Copy)]
+struct Flow {
+    last: (u64, u64),
+    up: f64, // byte mỗi giây
+    down: f64,
 }
 
 /// Bộ đếm của lần chụp trước.
@@ -145,6 +155,16 @@ impl Engine {
                 }
             }
             (t.cpu_time, t.read, t.written, t.sent) = (p.cpu_time, p.read, p.written, p.net);
+            // Vừa bật thì lần này chỉ là mốc, chưa tính được tốc độ.
+            t.flow = p.flow.map(|now| match t.flow {
+                Some(f) if valid => Flow {
+                    last: now,
+                    up: f.up + weight * (rate(now.0, f.last.0, seconds) - f.up),
+                    down: f.down + weight * (rate(now.1, f.last.1, seconds) - f.down),
+                },
+                Some(f) => Flow { last: now, ..f },
+                None => Flow { last: now, up: 0.0, down: 0.0 },
+            });
             (t.seen, t.gpu) = (self.turn, p.gpu);
             t.exempt = p.locked || signs::genuine(p.system, p.file.as_deref()) || behavior::shown(p, &s.procs, &self.index);
             if valid {
@@ -154,6 +174,8 @@ impl Engine {
                 }
                 t.busy = behavior::worn(t.busy, Load { cpu: t.cpu, gpu: t.gpu }.heavy(), dt, 2 * behavior::BUSY_FOR);
                 t.relay = behavior::worn(t.relay, t.net >= behavior::RELAY_RATE, dt, 2 * behavior::RELAY_FOR);
+                let passing = t.flow.is_some_and(|f| behavior::mirrored(f.up, f.down));
+                t.mirror = behavior::worn(t.mirror, passing, dt, 2 * behavior::RELAY_FOR);
             }
             t.risk = behavior::risk(p, t, &self.habits, &self.trusted);
             if valid {
@@ -178,6 +200,7 @@ impl Engine {
                 read: t.rd as u64,
                 write: t.wr as u64,
                 net: t.net as u64,
+                flow: t.flow.map(|f| (f.up as u64, f.down as u64)),
                 cpu_time: p.cpu_time / SECOND,
                 threads: p.threads,
                 handles: p.handles,

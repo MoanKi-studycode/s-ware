@@ -25,6 +25,7 @@ struct Prog {
     after: i64, // mili giây sau khi mở máy giả thì mới xuất hiện
     gpu: f64,   // phần trăm card đồ họa trên mỗi phần trăm CPU
     net: f64,   // byte mỗi giây
+    out: f64,   // phần gửi đi trong số đó
 }
 
 struct Inner {
@@ -35,6 +36,7 @@ struct Inner {
     out: Sample,
     states: HashMap<String, String>, // trạng thái người dùng đã đổi
     gone: HashSet<String>,           // file thừa và file lạ đã dọn
+    split: bool,
 }
 
 /// Một máy giả. odd thêm vài chương trình có dấu hiệu lạ.
@@ -74,7 +76,7 @@ impl Inner {
             arch: "x64",
             ..Default::default()
         };
-        self.apps.push(Prog { p, load, wave, ..Default::default() });
+        self.apps.push(Prog { p, load, wave, out: 0.08, ..Default::default() });
         self.apps.last_mut().unwrap()
     }
 
@@ -135,7 +137,8 @@ impl Inner {
         let side = Module { file: Some(file_of(&dll, false)), path: dll.into() };
         self.add(7300, 3100, "ZaloCall.exe", &format!(r"{HOME}AppData\Local\Programs\Zalo\ZaloCall.exe"), 0.2, 0.1, 40, 6).p.side = Arc::new(vec![side]);
         self.add(7400, 3100, "OneDrive.exe", &format!(r"{HOME}AppData\Local\Microsoft\OneDrive\OneDrive.exe"), 0.3, 0.2, 52, 9).p.swapped = true;
-        self.add(7500, 3100, "EarnApp.exe", r"C:\Program Files (x86)\EarnApp\EarnApp.exe", 0.6, 0.4, 88, 21).net = 300e3;
+        let seller = self.add(7500, 3100, "EarnApp.exe", r"C:\Program Files (x86)\EarnApp\EarnApp.exe", 0.6, 0.4, 88, 21);
+        (seller.net, seller.out) = (300e3, 0.49);
         let start = filetime(self.born + 12_000);
         let late = self.add(8800, 7100, "updater.exe", &format!(r"{HOME}AppData\Roaming\WinUpdate\updater.exe"), 6.0, 2.0, 64, 6);
         (late.after, late.p.id.start) = (12_000, start);
@@ -154,6 +157,7 @@ impl Inner {
             if a.p.file.is_none() && !a.p.path.is_empty() {
                 a.p.file = Some(file_of(&a.p.path, a.p.system));
             }
+            a.p.flow = self.split.then(|| a.p.flow.unwrap_or_default());
             if !a.p.suspended {
                 let mut r = || random(&mut self.seed);
                 a.p.read += (a.load * 40_000.0 * r()) as u64;
@@ -163,7 +167,12 @@ impl Inner {
                 a.p.cpu_time += spent;
                 busy += spent;
                 a.p.gpu = pct * a.gpu;
-                a.p.net += (a.net * seconds * 2.0 * r()) as u64;
+                let moved = a.net * seconds * 2.0 * r();
+                a.p.net += moved as u64;
+                if let Some((up, down)) = &mut a.p.flow {
+                    *up += (moved * a.out) as u64;
+                    *down += (moved * (1.0 - a.out)) as u64;
+                }
             }
             used += a.p.mem;
             self.out.procs.push(a.p.clone());
@@ -243,7 +252,16 @@ impl Demo {
     }
 
     fn at(odd: bool, now: i64) -> Demo {
-        let mut m = Inner { seed: 88172645463325252, born: now, last: now, apps: vec![], out: Sample::default(), states: HashMap::new(), gone: HashSet::new() };
+        let mut m = Inner {
+            seed: 88172645463325252,
+            born: now,
+            last: now,
+            apps: vec![],
+            split: false,
+            out: Sample::default(),
+            states: HashMap::new(),
+            gone: HashSet::new(),
+        };
         m.windows();
         m.user();
         if odd {
@@ -617,6 +635,11 @@ impl Source for Demo {
     }
     fn stop_linux(&self) -> Result<(), Fail> {
         self.m.lock().unwrap().apps.retain(|a| &*a.p.name != "vmmemWSL");
+        Ok(())
+    }
+
+    fn split(&self, on: bool) -> Result<(), Fail> {
+        self.m.lock().unwrap().split = on;
         Ok(())
     }
 }
