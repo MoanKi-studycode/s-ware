@@ -2,8 +2,11 @@
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 #![allow(dead_code)] // tạm thời, cho tới khi mọi phần đã được nối với nhau
 
+mod codec;
 mod engine;
+mod json;
 mod model;
 mod sha;
+mod win;
 
 fn main() {}
