@@ -161,6 +161,11 @@ fn as_admin(job: String) -> Result<(), Fail> {
 pub fn install(dir: &str, desktop: bool) -> Result<(), Fail> {
     as_admin(Job { dir: dir.into(), desktop }.arg(INSTALL))
 }
+/// Cài mà không hỏi nơi cài. Trống thì dùng nơi đã cài hoặc Program Files; lối tắt trên màn hình nền giữ như cũ.
+pub fn install_here(dir: &str) -> Result<(), Fail> {
+    let t = check_target(dir);
+    if t.problem.is_empty() { install(&t.dir, has_desktop_link()) } else { Err(Fail::Gone) }
+}
 /// Gỡ bản đã cài. Dữ liệu của người dùng được giữ, vì nhật ký ở đó là đường duy nhất để biết đã đổi gì.
 pub fn uninstall() -> Result<(), Fail> {
     as_admin(Job::default().arg(REMOVE))
@@ -265,6 +270,7 @@ fn put(job: &Job, version: &str) -> Result<(), Fail> {
         gone(fs::remove_file(desktop_link()))?;
     }
     let command = format!("\"{exe}\" --go-bo");
+    let silent = format!("{command} --silent");
     for (name, v) in [
         ("DisplayName", "S-ware"),
         ("DisplayVersion", version),
@@ -272,6 +278,7 @@ fn put(job: &Job, version: &str) -> Result<(), Fail> {
         ("DisplayIcon", &exe),
         ("InstallLocation", &dir),
         ("UninstallString", &command),
+        ("QuietUninstallString", &silent),
         ("URLInfoAbout", "https://github.com/MoanKi-studycode/s-ware"),
     ] {
         let b: Vec<u8> = wide(v).into_iter().flat_map(u16::to_le_bytes).collect();
@@ -511,6 +518,7 @@ mod tests {
             let exe = format!(r"{dir}\{EXE}");
             assert!(same(&lnk_target(&fs::read(menu_link()).unwrap()).unwrap(), &exe));
             assert_eq!(info("UninstallString"), format!("\"{exe}\" --go-bo"));
+            assert_eq!(info("QuietUninstallString"), format!("\"{exe}\" --go-bo --silent"));
             // Chỉ Windows và quản trị viên được ghi, và không có quyền nào lấy từ thư mục mẹ.
             // icacls ghi theo bảng mã của console, nhưng phần cần đếm chỉ là chữ ASCII.
             let acl = String::from_utf8_lossy(&super::run(Duration::from_secs(20), "icacls.exe", &[dir]).unwrap()).into_owned();

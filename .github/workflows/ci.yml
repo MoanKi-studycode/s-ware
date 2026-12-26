@@ -64,3 +64,22 @@ jobs:
           Invoke-Job "$dir\S-ware.exe" '!go-bo:' @{ Dir = '' }
           foreach ($i in 1..100) { if (-not (Test-Path $dir)) { break }; Start-Sleep -Milliseconds 200 }
           if (Test-Path $dir) { throw 'gỡ rồi mà thư mục vẫn còn' }
+      # Máy của GitHub mới tinh ở mỗi lần chạy, nên đây cũng là lần thử trên máy sạch. Bộ cài được lấy từ chính máy này,
+      # vì winget chỉ nhận địa chỉ http và bản này chưa phát hành.
+      - name: Cài và gỡ bằng winget
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          bash scripts/winget.sh http://localhost:8099/
+          winget --version
+          winget validate --manifest dist/winget --disable-interactivity
+          winget settings --enable LocalManifestFiles
+          $web = Start-Process python -ArgumentList '-m', 'http.server', '8099', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru
+          try {
+            $dir = 'C:\Programs\S-ware'
+            winget install --manifest dist/winget --silent --location $dir --accept-package-agreements --accept-source-agreements --disable-interactivity
+            if (-not (Test-Path "$dir\S-ware.exe")) { throw 'winget báo xong mà chưa cài' }
+            winget uninstall --manifest dist/winget --silent --accept-source-agreements --disable-interactivity
+            foreach ($i in 1..100) { if (-not (Test-Path $dir)) { break }; Start-Sleep -Milliseconds 200 }
+            if (Test-Path $dir) { throw 'winget gỡ rồi mà thư mục vẫn còn' }
+          } finally { Stop-Process $web -Force }

@@ -37,6 +37,7 @@ The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from 
 4. Download the test version and complete the checklist below on real Windows.
 5. If there are problems, fix them and create `rc.2`. If not, create the `vX.Y.Z` tag.
 6. Review the draft, then publish it.
+7. Submit the manifest to winget, see [below](#winget).
 
 ## Checklist
 
@@ -54,6 +55,29 @@ The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from 
 Until the file is signed, Windows SmartScreen may show a warning when it is opened. The release notes must say so and explain how to check the hash.
 
 The planned route is to apply to the [SignPath Foundation](https://signpath.org/), which signs approved open source projects for free. Signing is a requirement for v1.0.0.
+
+Measured against [their conditions](https://signpath.org/terms):
+
+| Condition | S-ware |
+|---|---|
+| Open source license, no closed parts | Met: MIT, no third-party libraries |
+| Automated build from the code in the repository | Met: `release.yml` |
+| Can be uninstalled, warns before changing the system, sends no data | Met |
+| Same product name and version in every file | Met: `build.rs` |
+| Already released in the form that will be signed | Not yet: v0.6.0 must be published first |
+| Two-factor authentication on the GitHub and SignPath accounts | For the maintainer to check |
+| A "Code signing policy" section on the home page | To be written once approved, because it has to name who signs |
+| No features that look for security vulnerabilities | Worth asking first: S-ware reports drivers that are on Microsoft's block list |
+
+The certificate names SignPath Foundation, not this project. A person still has to approve the signing of each release.
+
+## winget
+
+`bash scripts/winget.sh` writes the manifest to `dist/winget`, using the hash in `SHA256SUMS.txt`. Each `release.yml` run also leaves this folder in its download. On every pull request, CI validates the manifest, then installs and uninstalls S-ware with winget on a fresh machine.
+
+After publishing the release, open a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) with those four files in `manifests/m/MoanKi-studycode/S-ware/X.Y.Z`. `-rc` test versions are not submitted.
+
+winget runs `S-ware-Setup.exe --silent`, adds `--dir "folder"` when the user picks a location, and uninstalls with `S-ware.exe --go-bo --silent`. S-ware shows no window of its own, but Windows still asks for administrator rights. Exit code 1602 means the user declined, 1603 is any other error.
 
 ## When a published release has a problem
 

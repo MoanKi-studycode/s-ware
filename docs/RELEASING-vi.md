@@ -37,6 +37,7 @@ File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lê
 4. Tải bản thử về, làm hết danh sách kiểm tra bên dưới trên Windows thật.
 5. Có lỗi thì sửa và ra `rc.2`. Không có lỗi thì tạo tag `vX.Y.Z`.
 6. Đọc lại bản nháp, rồi bấm phát hành.
+7. Gửi manifest lên winget, xem [bên dưới](#winget).
 
 ## Danh sách kiểm tra
 
@@ -54,6 +55,29 @@ File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lê
 Trước khi được ký, Windows SmartScreen có thể cảnh báo khi mở file. Ghi chú phát hành phải nói rõ điều này và hướng dẫn kiểm tra mã băm.
 
 Hướng đi dự kiến là nộp đơn cho [SignPath Foundation](https://signpath.org/), nơi ký miễn phí cho dự án mã nguồn mở được duyệt. Việc ký là điều kiện của v1.0.0.
+
+So với [điều kiện của họ](https://signpath.org/terms):
+
+| Điều kiện | S-ware |
+|---|---|
+| Giấy phép mã nguồn mở, không kèm phần đóng | Đạt: MIT, không có thư viện ngoài |
+| Bản build tự động từ mã trong kho | Đạt: `release.yml` |
+| Có cách gỡ cài đặt, báo trước khi đổi máy, không gửi dữ liệu | Đạt |
+| Tên và phiên bản sản phẩm giống nhau trong mọi file | Đạt: `build.rs` |
+| Đã phát hành ở đúng dạng sẽ được ký | Chưa: phải phát hành v0.6.0 trước |
+| Bật xác thực hai lớp cho tài khoản GitHub và SignPath | Người giữ dự án tự kiểm tra |
+| Trang chính có mục "Code signing policy" | Viết khi được duyệt, vì mục này phải nói ai đang ký |
+| Không có chức năng tìm lỗ hổng bảo mật | Nên hỏi trước: S-ware báo driver nằm trong danh sách chặn của Microsoft |
+
+Chứng chỉ mang tên SignPath Foundation, không mang tên dự án. Mỗi bản phát hành vẫn cần người bấm duyệt ký.
+
+## winget
+
+`bash scripts/winget.sh` viết manifest vào `dist/winget`, dùng mã băm trong `SHA256SUMS.txt`. Lần chạy của `release.yml` cũng để sẵn thư mục này trong phần tải về. Mỗi pull request đều được CI kiểm tra manifest, rồi cài và gỡ S-ware bằng winget trên máy mới.
+
+Sau khi bấm phát hành, tạo pull request vào [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) với bốn file đó trong `manifests/m/MoanKi-studycode/S-ware/X.Y.Z`. Bản thử `-rc` thì không gửi.
+
+winget gọi `S-ware-Setup.exe --silent`, thêm `--dir "thư mục"` nếu người dùng chọn nơi cài, và gỡ bằng `S-ware.exe --go-bo --silent`. S-ware không hiện cửa sổ nào, nhưng Windows vẫn hỏi quyền quản trị. Mã thoát 1602 là người dùng từ chối, 1603 là lỗi khác.
 
 ## Khi bản đã phát hành có lỗi
 

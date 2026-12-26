@@ -33,6 +33,10 @@ jobs:
       - name: Đóng gói
         shell: bash
         run: bash scripts/package.sh "$GITHUB_REF_NAME"
+      # Chỉ nằm trong phần tải về của lần chạy này. Gửi lên winget là việc của người, sau khi bấm phát hành.
+      - name: Manifest cho winget
+        shell: bash
+        run: bash scripts/winget.sh
       - name: Ghi chú phát hành
         shell: bash
         run: bash scripts/release-notes.sh "$GITHUB_REF_NAME" > dist/notes.md

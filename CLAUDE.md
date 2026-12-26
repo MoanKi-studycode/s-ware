@@ -23,6 +23,7 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 bash scripts/check-docs.sh                   # tài liệu hai thứ tiếng có khớp nhau không
 bash scripts/package.sh                      # đóng gói vào dist: S-ware.exe, S-ware-Setup.exe và SHA256SUMS.txt
+bash scripts/winget.sh                       # viết manifest của winget vào dist/winget, chạy sau package.sh
 ```
 
 - Cần Rust bản ổn định mới cho `x86_64-pc-windows-msvc` (đã thử với 1.100). Chỉ build và chạy được trên Windows.
@@ -81,7 +82,7 @@ Test giả chữ ký Microsoft (thêm một chứng chỉ gốc giả vào kho c
 | `src/win/live.rs` | Test chạm vào Windows thật |
 | `src/lang/vi.txt`, `src/lang/en.txt` | Mọi câu chữ |
 | `src/demo.rs` | Máy mô phỏng |
-| `scripts/package.sh`, `scripts/release-notes.sh` | Đóng gói, ghi chú phát hành |
+| `scripts/package.sh`, `scripts/winget.sh`, `scripts/release-notes.sh` | Đóng gói, manifest của winget, ghi chú phát hành |
 
 Luồng dữ liệu: `Source::sample()` → `Engine::feed()` → `App::state()` → `window::new_state()` báo cửa sổ vẽ lại. Lấy mẫu mỗi 2 giây khi giao diện mở, 5 giây khi chạy nền.
 

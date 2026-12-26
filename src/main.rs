@@ -36,6 +36,15 @@ fn main() {
     {
         exit(win::change::run_job(job));
     }
+    // Cho trình quản lý gói như winget. Không hiện cửa sổ nào của S-ware, nhưng Windows vẫn hỏi quyền quản trị.
+    let quiet = has("silent");
+    if quiet && has("go-bo") {
+        exit(code(install::uninstall().map(|()| install::drop_old_cache())));
+    }
+    if quiet && option_env!("SWARE_SETUP").is_some() {
+        let at = args.iter().position(|a| a == "--dir").and_then(|i| args.get(i + 1));
+        exit(code(install::install_here(at.map_or("", String::as_str))));
+    }
     let dir = Some(paths::data_dir()).filter(|d| !d.is_empty()).map(PathBuf::from);
     lang::set(&app::store::Prefs::open(dir.as_ref().map(|d| d.join(app::store::PREFS))).get("lang"));
     let done = if has("demo") {
@@ -50,6 +59,15 @@ fn main() {
     };
     if let Err(text) = done {
         stop(&text);
+    }
+}
+
+/// Mã thoát mà các trình quản lý gói đều hiểu: người dùng từ chối, hoặc lỗi khác.
+fn code(r: Result<(), Fail>) -> i32 {
+    match r {
+        Ok(()) => 0,
+        Err(Fail::Declined) => 1602,
+        Err(_) => 1603,
     }
 }
 
