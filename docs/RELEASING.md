@@ -64,7 +64,7 @@ Measured against [their conditions](https://signpath.org/terms):
 | Automated build from the code in the repository | Met: `release.yml` |
 | Can be uninstalled, warns before changing the system, sends no data | Met |
 | Same product name and version in every file | Met: `build.rs` |
-| Already released in the form that will be signed | Not yet: v0.6.0 must be published first |
+| Already released in the form that will be signed | Met: since v0.6.0 |
 | Two-factor authentication on the GitHub and SignPath accounts | For the maintainer to check |
 | A "Code signing policy" section on the home page | To be written once approved, because it has to name who signs |
 | No features that look for security vulnerabilities | Worth asking first: S-ware reports drivers that are on Microsoft's block list |

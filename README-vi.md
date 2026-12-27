@@ -7,7 +7,16 @@ S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy nhữ
 S-ware viết bằng Rust và gọi thẳng Win32, không nhúng trình duyệt và không dùng thư viện ngoài. Cả chương trình là một file `.exe` chưa tới 2 MB, và dùng khoảng 26 MB RAM khi mở cửa sổ. Task Manager trên cùng máy dùng khoảng 80 MB.
 
 > [!IMPORTANT]
-> Bản công khai đầu tiên, v0.6.0, đang được thử và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. S-ware mới được thử trên Windows 11, chưa thử trên Windows 10. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> v0.6.0 là bản công khai đầu tiên. S-ware mới được thử trên Windows 11, chưa thử trên Windows 10. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+
+## Tải về
+
+Tải từ [trang phát hành](https://github.com/MoanKi-studycode/s-ware/releases/latest):
+
+- `S-ware-Setup.exe` cài S-ware vào thư mục bạn chọn, và gỡ được trong Cài đặt của Windows.
+- `S-ware.exe` chạy ngay, không cần cài.
+
+Hai file này chưa có chữ ký số, nên Windows SmartScreen có thể cảnh báo khi bạn mở. Ghi chú phát hành có cách kiểm tra file tải về đúng là được build từ kho mã này.
 
 ## Hiện đã có
 
@@ -38,7 +47,7 @@ Chọn một dòng để xem dòng lệnh, chữ ký, phiên bản, kết nối 
 
 Bật, tắt mục khởi động dùng đúng cơ chế của Task Manager nên không xóa gì. Phần lõi của Windows chỉ xem. S-ware lưu trạng thái cũ vào `%LOCALAPPDATA%\S-ware\thay-doi.json` trước khi thay đổi, nên vẫn hoàn tác được sau khi khởi động lại máy.
 
-## S-ware sẽ làm gì
+## S-ware làm gì
 
 - **Xem** mọi tiến trình, dịch vụ, tác vụ theo lịch và mục khởi động trong một chỗ, chia theo nhóm dễ hiểu.
 - **Xác minh** nguồn gốc từng chương trình bằng chữ ký số, không dựa vào tên hay biểu tượng.
