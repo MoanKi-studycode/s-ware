@@ -7,7 +7,7 @@ S-ware is a Windows app that shows you what is running on your PC, whether each 
 S-ware is written in Rust and calls Win32 directly, with no embedded browser and no external libraries. The whole program is one `.exe` under 2 MB, and it uses about 26 MB of RAM with the window open. Task Manager uses about 80 MB on the same computer.
 
 > [!IMPORTANT]
-> The first public version, v0.6.0, is being tested and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. Progress is tracked in the [roadmap](docs/ROADMAP.md).
+> The first public version, v0.6.0, is being tested and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. S-ware has been tested on Windows 11 but not on Windows 10. Progress is tracked in the [roadmap](docs/ROADMAP.md).
 
 ## What works today
 

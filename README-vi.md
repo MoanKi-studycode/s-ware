@@ -7,7 +7,7 @@ S-ware là ứng dụng Windows giúp bạn biết máy mình đang chạy nhữ
 S-ware viết bằng Rust và gọi thẳng Win32, không nhúng trình duyệt và không dùng thư viện ngoài. Cả chương trình là một file `.exe` chưa tới 2 MB, và dùng khoảng 26 MB RAM khi mở cửa sổ. Task Manager trên cùng máy dùng khoảng 80 MB.
 
 > [!IMPORTANT]
-> Bản công khai đầu tiên, v0.6.0, đang được thử và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
+> Bản công khai đầu tiên, v0.6.0, đang được thử và chưa có bản tải về. Phần xem đã dùng được trên máy thật. Phần bật, tắt, hoàn tác, chấm điểm và cảnh báo đã có. S-ware mới được thử trên Windows 11, chưa thử trên Windows 10. Tiến độ nằm ở [lộ trình](docs/ROADMAP-vi.md).
 
 ## Hiện đã có
 

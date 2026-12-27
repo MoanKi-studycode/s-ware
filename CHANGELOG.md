@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## 0.6.0
 
+### Not tested yet
+
+- S-ware has been tested on Windows 11 but **not on Windows 10**. If you use Windows 10 and something goes wrong, please [report it](https://github.com/MoanKi-studycode/s-ware/issues/new/choose).
+
 ### Changed since the test versions up to v0.5.0-rc.1
 
 - Everything is rewritten in Rust and Win32, with no embedded browser. An open window takes about 26 MB of RAM instead of 97 MB, and the `.exe` is under 2 MB. Settings, the trust list and the undo history of the old version keep working.
