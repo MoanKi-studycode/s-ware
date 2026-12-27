@@ -14,10 +14,10 @@ ma=$(sed -n 's/^\([0-9a-f]\{64\}\)  S-ware-Setup\.exe$/\1/p' dist/SHA256SUMS.txt
 ten="MoanKi-studycode.S-ware"
 rm -rf dist/winget; mkdir -p dist/winget
 viet() { # tên file, loại manifest; phần thân đọc từ đầu vào
-  { echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$2.1.10.0.schema.json"
+  { echo "# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$2.1.28.0.schema.json"
     printf 'PackageIdentifier: %s\nPackageVersion: %s\n' "$ten" "$ban"
     cat
-    printf 'ManifestType: %s\nManifestVersion: 1.10.0\n' "$2"
+    printf 'ManifestType: %s\nManifestVersion: 1.28.0\n' "$2"
   } > "dist/winget/$ten$1.yaml"
 }
 

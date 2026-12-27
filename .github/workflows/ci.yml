@@ -72,7 +72,16 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           bash scripts/winget.sh http://localhost:8099/
           winget --version
-          winget validate --manifest dist/winget --disable-interactivity
+          # winget trên máy của GitHub có thể cũ hơn schema mà winget-pkgs yêu cầu. Khi đó nó chỉ cảnh báo là chưa
+          # biết địa chỉ schema. Chỉ bỏ qua đúng cảnh báo này; cảnh báo hay lỗi khác vẫn dừng lại.
+          $PSNativeCommandUseErrorActionPreference = $false
+          $ra = @(winget validate --manifest dist/winget --disable-interactivity)
+          $ma = $LASTEXITCODE
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ra
+          $la = $ra | Where-Object { $_ -match 'Manifest (Warning|Error)' -and $_ -notmatch 'schema header URL does not match' }
+          $canhBao = -1978335192 # 0x8A150028: hợp lệ nhưng có cảnh báo
+          if ($la -or $ma -notin 0, $canhBao) { throw "Manifest của winget chưa đạt, mã $ma" }
           winget settings --enable LocalManifestFiles
           $web = Start-Process python -ArgumentList '-m', 'http.server', '8099', '--bind', '127.0.0.1', '--directory', 'dist' -PassThru
           try {
