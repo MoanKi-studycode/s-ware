@@ -25,6 +25,8 @@ viet "" version <<END
 DefaultLocale: en-US
 END
 
+# elevationRequired: winget xin quyền quản trị trước rồi mới chạy bộ cài. Microsoft cài thử bằng tài khoản thường, ở đó không
+# có ai bấm vào hộp hỏi quyền mà bộ cài tự mở.
 # 1602 là mã S-ware trả về khi người dùng bấm từ chối trong hộp xin quyền của Windows.
 viet .installer installer <<END
 Platform:
@@ -45,7 +47,7 @@ ExpectedReturnCodes:
   ReturnResponse: cancelledByUser
 UpgradeBehavior: install
 ProductCode: S-ware
-ElevationRequirement: elevatesSelf
+ElevationRequirement: elevationRequired
 AppsAndFeaturesEntries:
 - DisplayName: S-ware
   Publisher: MoanKi-studycode

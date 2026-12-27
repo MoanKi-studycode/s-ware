@@ -1,6 +1,10 @@
 // S-ware: xem gì đang chạy trên máy, của ai, và có gì lạ không.
 #![cfg_attr(not(test), windows_subsystem = "windows")]
 
+// Bản thiếu cờ này vẫn chạy trên mọi máy có Visual Studio, kể cả máy của GitHub, nên test không thấy lỗi.
+#[cfg(not(target_feature = "crt-static"))]
+compile_error!("thiếu cờ crt-static, S-ware sẽ cần VCRUNTIME140.dll: xem .cargo/config.toml");
+
 #[macro_use]
 mod lang; // đứng đầu để các phần sau dùng được tf!
 mod app;

@@ -1,0 +1,4 @@
+# Gói luôn thư viện C vào file .exe. Không có dòng này thì S-ware cần VCRUNTIME140.dll, thứ đi kèm Visual Studio chứ không có
+# sẵn trong Windows, nên không mở được trên máy mới cài. Lệnh đóng gói đặt RUSTFLAGS, thứ thay hẳn mục này, nên phải ghi lại ở đó.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

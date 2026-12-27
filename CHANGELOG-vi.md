@@ -4,6 +4,17 @@
 
 Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## 0.6.1
+
+### Đã sửa
+
+- S-ware và bộ cài không mở được trên máy chưa có thư viện Visual C++ của Microsoft, và Windows báo thiếu `VCRUNTIME140.dll`. Thư viện này giờ nằm sẵn trong file `.exe`, nên không cần cài thêm gì.
+- Khi cài bằng winget, winget xin quyền quản trị trước khi chạy bộ cài, nên bộ cài không phải hỏi riêng nữa.
+
+### Chưa thử
+
+- S-ware vẫn chưa được thử trên Windows 10. Nếu bạn dùng Windows 10 và gặp lỗi, hãy [báo cho dự án](https://github.com/MoanKi-studycode/s-ware/issues/new/choose).
+
 ## 0.6.0
 
 ### Chưa thử
