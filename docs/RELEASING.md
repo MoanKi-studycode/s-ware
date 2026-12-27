@@ -44,6 +44,7 @@ The `.exe` is only ever built by GitHub Actions from a tag, never uploaded from 
 - [ ] CI is green on `main`.
 - [ ] The hash of the downloaded file matches `SHA256SUMS.txt`.
 - [ ] Opens on Windows 10 and Windows 11, with a standard account and an administrator account. If a Windows version could not be tested, say so in the CHANGELOG.
+- [ ] The `.exe` needs only DLLs that come with Windows. A machine with Visual Studio hides this mistake, so try one without it.
 - [ ] No system file is reported as suspicious.
 - [ ] Disable and then undo one startup item and one service (from v0.3.0).
 - [ ] Install, install again over it, then uninstall from Windows Settings.

@@ -4,6 +4,17 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow [Semantic Versioning](https://semver.org/).
 
+## 0.6.1
+
+### Fixed
+
+- S-ware and its installer did not open on computers without the Microsoft Visual C++ runtime, and Windows said `VCRUNTIME140.dll` was missing. The runtime is now part of the `.exe`, so nothing else has to be installed.
+- When installing with winget, winget asks for administrator rights before it runs the installer, so the installer no longer has to ask by itself.
+
+### Not tested yet
+
+- S-ware has still not been tested on Windows 10. If you use Windows 10 and something goes wrong, please [report it](https://github.com/MoanKi-studycode/s-ware/issues/new/choose).
+
 ## 0.6.0
 
 ### Not tested yet

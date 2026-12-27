@@ -12,8 +12,9 @@ if [ "$ban" != "$ma" ] && ! [[ "$ban" =~ ^"$ma"-rc\.[1-9][0-9]*$ ]]; then
   exit 1
 fi
 
+# RUSTFLAGS đặt ở đây thay hẳn .cargo/config.toml, nên phải nhắc lại phần gói thư viện C vào file.
 # Cùng một chương trình, chỉ khác là bản cài mở lên thì hỏi nơi cài. Hai thư mục riêng nên build song song được.
-export SWARE_VERSION="$ban" RUSTFLAGS="--remap-path-prefix=$(cygpath -w "$PWD" 2>/dev/null || pwd)=s-ware"
+export SWARE_VERSION="$ban" RUSTFLAGS="-C target-feature=+crt-static --remap-path-prefix=$(cygpath -w "$PWD" 2>/dev/null || pwd)=s-ware"
 build() { cargo build --release --locked --quiet --target-dir "target/$1"; }
 build ban & chinh=$!
 SWARE_SETUP=1 build cai & cai=$!
