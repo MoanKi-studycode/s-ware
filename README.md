@@ -7,7 +7,16 @@ S-ware is a Windows app that shows you what is running on your PC, whether each 
 S-ware is written in Rust and calls Win32 directly, with no embedded browser and no external libraries. The whole program is one `.exe` under 2 MB, and it uses about 26 MB of RAM with the window open. Task Manager uses about 80 MB on the same computer.
 
 > [!IMPORTANT]
-> The first public version, v0.6.0, is being tested and there is nothing to download yet. Viewing already works on a real machine. Turning things on and off with undo, scoring and warnings are in place. S-ware has been tested on Windows 11 but not on Windows 10. Progress is tracked in the [roadmap](docs/ROADMAP.md).
+> v0.6.0 is the first public version. S-ware has been tested on Windows 11 but not on Windows 10. Progress is tracked in the [roadmap](docs/ROADMAP.md).
+
+## Download
+
+Get it from the [releases page](https://github.com/MoanKi-studycode/s-ware/releases/latest):
+
+- `S-ware-Setup.exe` installs S-ware into a folder you choose, and can be removed in Windows Settings.
+- `S-ware.exe` runs right away without installing.
+
+These files are not digitally signed yet, so Windows SmartScreen may show a warning when you open them. The release notes explain how to check that your download was built from this repository.
 
 ## What works today
 
@@ -38,7 +47,7 @@ Select a row to see its command line, signature, version, network connections an
 
 Turning startup items on and off uses the same mechanism as Task Manager, so nothing is deleted. Core parts of Windows are view only. S-ware saves the previous state to `%LOCALAPPDATA%\S-ware\thay-doi.json` before each change, so it can still be undone after a restart.
 
-## What S-ware will do
+## What S-ware does
 
 - **Show** every process, service, scheduled task and startup item in one place, in easy-to-read groups.
 - **Verify** where each program comes from using digital signatures, not its name or icon.
@@ -107,7 +116,7 @@ The table below holds the values used in the code. They will be tuned as more re
 
 ## Running from source
 
-You need Windows and stable [Rust](https://rustup.rs/), with the Visual Studio C++ build tools that rustup tells you to install. The packaging command runs in Git Bash. To switch the interface to English, select **English** at the bottom left.
+You need Windows and stable [Rust](https://rustup.rs/), with the Visual Studio C++ build tools that rustup tells you to install. The packaging command runs in Git Bash.
 
 ```
 cargo run --release

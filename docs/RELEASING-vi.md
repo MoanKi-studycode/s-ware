@@ -64,7 +64,7 @@ So với [điều kiện của họ](https://signpath.org/terms):
 | Bản build tự động từ mã trong kho | Đạt: `release.yml` |
 | Có cách gỡ cài đặt, báo trước khi đổi máy, không gửi dữ liệu | Đạt |
 | Tên và phiên bản sản phẩm giống nhau trong mọi file | Đạt: `build.rs` |
-| Đã phát hành ở đúng dạng sẽ được ký | Chưa: phải phát hành v0.6.0 trước |
+| Đã phát hành ở đúng dạng sẽ được ký | Đạt: từ v0.6.0 |
 | Bật xác thực hai lớp cho tài khoản GitHub và SignPath | Người giữ dự án tự kiểm tra |
 | Trang chính có mục "Code signing policy" | Viết khi được duyệt, vì mục này phải nói ai đang ký |
 | Không có chức năng tìm lỗ hổng bảo mật | Nên hỏi trước: S-ware báo driver nằm trong danh sách chặn của Microsoft |
