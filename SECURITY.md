@@ -16,7 +16,7 @@ The project is small, so no response time is promised yet. Vulnerabilities take 
 
 ## Supported versions
 
-Nothing has been released yet. Later, only the latest version will receive security fixes.
+Only the latest version receives security fixes.
 
 ## What counts as a vulnerability
 

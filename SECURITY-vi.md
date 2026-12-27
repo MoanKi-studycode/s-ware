@@ -16,7 +16,7 @@ Dự án còn nhỏ nên chưa hứa được thời hạn trả lời. Lỗ h�
 
 ## Phiên bản được hỗ trợ
 
-Chưa có bản nào được phát hành. Sau này chỉ bản mới nhất nhận bản vá bảo mật.
+Chỉ bản mới nhất nhận bản vá bảo mật.
 
 ## Thế nào là lỗ hổng
 
