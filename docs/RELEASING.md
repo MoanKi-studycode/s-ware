@@ -2,7 +2,7 @@
 
 # Releasing
 
-Nothing has been released yet. Building and drafting a release is automated in `.github/workflows/release.yml`; publishing is always done by hand.
+Building and drafting a release is automated in `.github/workflows/release.yml`; publishing is always done by hand.
 
 ## Version numbers
 

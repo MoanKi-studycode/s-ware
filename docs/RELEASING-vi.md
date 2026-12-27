@@ -2,7 +2,7 @@
 
 # Phát hành
 
-Chưa có bản nào được phát hành. Việc build và tạo bản nháp do `.github/workflows/release.yml` tự làm, còn bấm phát hành luôn là việc của người.
+Việc build và tạo bản nháp do `.github/workflows/release.yml` tự làm, còn bấm phát hành luôn là việc của người.
 
 ## Đánh số
 
