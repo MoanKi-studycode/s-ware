@@ -6,6 +6,10 @@ Trình bày theo [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), đán
 
 ## 0.6.0
 
+### Chưa thử
+
+- S-ware mới được thử trên Windows 11, **chưa thử trên Windows 10**. Nếu bạn dùng Windows 10 và gặp lỗi, hãy [báo cho dự án](https://github.com/MoanKi-studycode/s-ware/issues/new/choose).
+
 ### Thay đổi so với các bản thử tới v0.5.0-rc.1
 
 - Viết lại toàn bộ bằng Rust và Win32, không còn nhúng trình duyệt. Mở cửa sổ chỉ tốn khoảng 26 MB RAM thay vì 97 MB, và file `.exe` chưa tới 2 MB. Lựa chọn, danh sách tin cậy và nhật ký hoàn tác của bản cũ vẫn dùng tiếp được.
