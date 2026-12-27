@@ -43,7 +43,7 @@ File `.exe` chỉ được build trên GitHub Actions từ tag, không tải lê
 
 - [ ] CI xanh trên `main`.
 - [ ] Mã băm của file tải về khớp `SHA256SUMS.txt`.
-- [ ] Mở được trên Windows 10 và Windows 11, bằng tài khoản thường và tài khoản quản trị. Chưa thử được trên bản Windows nào thì ghi rõ trong CHANGELOG.
+- [ ] Mở được trên Windows 10 và Windows 11, bằng tài khoản thường và tài khoản quản trị. Nếu có bản Windows chưa thử được thì ghi rõ trong CHANGELOG.
 - [ ] Không có file hệ thống nào bị báo đáng ngờ.
 - [ ] Tắt rồi hoàn tác một mục khởi động và một dịch vụ (từ v0.3.0).
 - [ ] Cài, cài đè lên, rồi gỡ trong Cài đặt của Windows.
